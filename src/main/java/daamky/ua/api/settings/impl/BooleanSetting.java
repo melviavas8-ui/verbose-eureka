@@ -10,10 +10,6 @@ public class BooleanSetting extends Setting<Boolean> {
       super(name, description, defaultValue, SettingType.BOOLEAN);
    }
 
-   public void toggle() {
-      this.setValue(!Boolean.TRUE.equals(this.getValue()));
-   }
-
    @Override
    public JsonElement toJson() {
       return new JsonPrimitive(this.getValue());
