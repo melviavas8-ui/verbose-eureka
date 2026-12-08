@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "id": "daamky",
-  "version": "1.0.0",
+  "version": "${version}",
   "name": "daamky",
   "description": "Cheat client for Fabric 1.21.11",
   "authors": [
-    "Me!"
+    "klodovka"
   ],
   "contact": {
-    "homepage": "https://fabricmc.net/",
-    "sources": "https://github.com/FabricMC/fabric-example-mod"
+    "homepage": "https://daamkydlc.ru/#home",
+    "sources": "t.me/daamkydlc"
   },
   "license": "CC0-1.0",
   "icon": "assets/daamky/ui/icon.png",

@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -46,7 +46,9 @@ jobs:
               *) cp "$f" out/ ;;
             esac
           done
-          ls -lah out
+          ls -lah out || true
+          echo "=== build/libs ==="
+          ls -lah build/libs || true
 
       - name: Upload build
         if: always()

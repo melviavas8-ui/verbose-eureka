@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.14-SNAPSHOT'
+    id 'fabric-loom' version '1.14.10'
     id 'maven-publish'
 }
 
@@ -13,6 +13,14 @@ base {
 
 repositories {
     mavenCentral()
+    maven {
+        name = "Fabric"
+        url = "https://maven.fabricmc.net/"
+    }
+    maven {
+        name = "Mojang"
+        url = "https://libraries.minecraft.net/"
+    }
 }
 
 dependencies {
@@ -21,12 +29,12 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-    // Nested jars (jar-in-jar, see "jars" in fabric.mod.json): needed on the classpath for compilation.
+    // Nested jars (jar-in-jar, see "jars" in fabric.mod.json)
     compileOnly fileTree(dir: 'src/main/resources/META-INF/jars', include: ['*.jar'])
     runtimeOnly fileTree(dir: 'src/main/resources/META-INF/jars', include: ['*.jar'])
 
-    compileOnly 'org.projectlombok:lombok:1.18.42'
-    annotationProcessor 'org.projectlombok:lombok:1.18.42'
+    compileOnly 'org.projectlombok:lombok:1.18.36'
+    annotationProcessor 'org.projectlombok:lombok:1.18.36'
 }
 
 loom {
@@ -59,9 +67,13 @@ tasks.register('bakeDaamkyFonts', Exec) {
             file('tools/MsdfBaker.java').absolutePath,
             daamkyFontsDir.absolutePath,
             daamkyBakedOut.absolutePath
+    doFirst {
+        daamkyBakedOut.mkdirs()
+    }
 }
 
 sourceSets.main.resources.srcDir(daamkyBakedRoot)
+
 tasks.named('processResources') {
     dependsOn tasks.named('bakeDaamkyFonts')
     inputs.property('version', project.version)
