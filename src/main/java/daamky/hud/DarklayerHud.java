@@ -104,7 +104,7 @@ public final class DarklayerHud {
             drawTotems(matrix, mc);
             drawArmor(matrix, mc);
             drawInventory(matrix, mc);
-            drawPotions(matrix, mc);
+            drawPotions(matrix, mc, chat);
             drawTarget(matrix, mc, hud);
         } finally {
             RenderItem.flush();
