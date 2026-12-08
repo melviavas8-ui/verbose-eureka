@@ -104,7 +104,7 @@ public final class DarklayerHud {
             drawTotems(matrix, mc);
             drawArmor(matrix, mc);
             drawInventory(matrix, mc);
-            drawPotions(matrix, mc);
+            drawPotions(matrix, mc, chat);
             drawTarget(matrix, mc, hud);
         } finally {
             RenderItem.flush();
@@ -341,7 +341,7 @@ public final class DarklayerHud {
         if (effects.isEmpty()) return;
         effects.sort((a, b) -> {
             boolean goodA = a.getEffect().value().getCategory() == MobEffectCategory.BENEFICIAL;
-            boolean goodB = b.getEffect().value().getCategory() == MobEffectCategory.BENEFICIAL;
+            boolean goodB = b.getEffect().value().getCategory() == MobEffectCategory.HARMFUL;
             if (goodA != goodB) return goodA ? -1 : 1;
             return Integer.compare(b.getDuration(), a.getDuration());
         });

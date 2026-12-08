@@ -431,7 +431,7 @@ public final class SystemGuiScreen extends Screen {
             strong(m, value, x + w - 8 - Txt.wBold(value, 7f), y + 14, 7f, C_MUTED);
             float sx = x + 8, sy = y + 25, sw = w - 16;
             rect(m, sx, sy, sw, 3, 2, C_OFF);
-            float ratio = (number.getValue() - number.getMin()) / Math.max(0.0001, number.getMax() - number.getMin());
+            float ratio = (float) ((number.getValue() - number.getMin()) / Math.max(0.0001, number.getMax() - number.getMin()));
             rect(m, sx, sy, sw * (float)Math.max(0, Math.min(1, ratio)), 3, 2, C_ON);
             addHitClipped(sx, y + 20, sw, 18, () -> { draggingNumber = number; draggingX = sx; draggingW = sw; applyNumberDrag(mouseX); }, null, x, clipY, w, clipH);
         } else if (setting instanceof ModeSetting mode) {
@@ -535,7 +535,7 @@ public final class SystemGuiScreen extends Screen {
 
     private static String format(double value) {
         if (Math.abs(value - Math.round(value)) < 0.0001) return Long.toString(Math.round(value));
-        return String.format(Locale.ROOT, "%.2f", value).replaceAll("0+$", "").replaceAll("\\.$", "");
+        return String.format(Locale.ROOT, "%.2f", value).replaceAll("0+\( ", "").replaceAll("\\. \)", "");
     }
 
     private static Color nextColor(Color current) {
