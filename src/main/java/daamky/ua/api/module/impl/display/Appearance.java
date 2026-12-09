@@ -3,21 +3,14 @@ package daamky.ua.api.module.impl.display;
 import daamky.ua.api.module.Module;
 import daamky.ua.api.module.ModuleCategory;
 import daamky.ua.api.drag.impl.ClientLanguage;
+import daamky.ua.api.settings.impl.GuiLayerSetting;
 import daamky.ua.api.settings.impl.GuiTypeSetting;
 import daamky.ua.api.settings.impl.ModeSetting;
 import daamky.ua.api.settings.impl.ThemeSetting;
-import daamky.gui.GuiStyle;
 
 public final class Appearance extends Module {
    private final ThemeSetting theme = this.register(new ThemeSetting());
-   private final ModeSetting style = this.register(new ModeSetting(
-      "Style", "Choose the client interface style.", false, GuiStyle.uiStyle(), "Darklayer", "Legacy"
-   ) {
-      @Override
-      public boolean isPersistent() {
-         return false;
-      }
-   });
+   private final GuiLayerSetting layer = this.register(new GuiLayerSetting());
    private final GuiTypeSetting type = this.register(new GuiTypeSetting());
 
    private final ModeSetting language = this.register(
@@ -26,8 +19,8 @@ public final class Appearance extends Module {
 
    public Appearance() {
       super("Appearance", "Client interface themes.", ModuleCategory.DISPLAY);
-      this.style.addListener((setting, oldValue, newValue) -> GuiStyle.selectUiStyle(newValue));
-      this.type.visibleWhen(() -> this.style.is("Legacy"));
+      // The Window / DropDown / Radial choice only exists in the Legacy style.
+      this.type.visibleWhen(() -> !daamky.gui.GuiStyle.darklayer());
       this.language.addListener((setting, oldValue, newValue) -> {
          for (ClientLanguage.Lang lang : ClientLanguage.Lang.values()) {
             if (lang.title().equals(newValue)) {
@@ -47,8 +40,8 @@ public final class Appearance extends Module {
       return this.theme;
    }
 
-   public ModeSetting style() {
-      return this.style;
+   public GuiLayerSetting guiLayer() {
+      return this.layer;
    }
 
    public GuiTypeSetting guiType() {

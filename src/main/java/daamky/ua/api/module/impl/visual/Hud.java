@@ -62,12 +62,8 @@ public class Hud extends Module {
    private final BooleanSetting guiTargetHud = this.register(new BooleanSetting("GUI Target HUD", "Show target information.", true));
    private final BooleanSetting guiTargetHudTest = this.register(new BooleanSetting("GUI Target HUD Test", "Show a preview target when no target exists.", false));
    private final BooleanSetting guiPotions = this.register(new BooleanSetting("GUI Potions", "Show active potion effects.", true));
+   private final BooleanSetting guiCooldowns = this.register(new BooleanSetting("GUI Cooldowns", "Show item cooldowns.", true));
    private final BooleanSetting guiKeybinds = this.register(new BooleanSetting("GUI Keybinds", "Show active module keybinds.", true));
-   private final BooleanSetting guiCoordinates = this.register(new BooleanSetting("GUI Coordinates", "Show player coordinates.", true));
-   private final BooleanSetting guiTimer = this.register(new BooleanSetting("GUI Timer", "Show timer multiplier.", true));
-   private final BooleanSetting guiTotems = this.register(new BooleanSetting("GUI Totems", "Show totem count.", true));
-   private final BooleanSetting guiArmor = this.register(new BooleanSetting("GUI Armor", "Show equipped armor.", true));
-   private final BooleanSetting guiInventory = this.register(new BooleanSetting("GUI Inventory", "Show inventory preview.", true));
    private final List<HudElement> elementsList = List.of(
       new Watermark(),
       new Hotbar(),
@@ -99,23 +95,6 @@ public class Hud extends Module {
    public static Hud getInstance() {
       return instance;
    }
-
-   public boolean guiWatermarkEnabled() { return this.guiWatermark.getValue(); }
-   public boolean guiWatermarkLowercase() { return this.guiWatermarkLowercase.getValue(); }
-   public float guiWatermarkSize() { return this.guiWatermarkSize.getFloat(); }
-   public boolean guiArrayListEnabled() { return this.guiArrayList.getValue(); }
-   public boolean guiArrayListLowercase() { return this.guiArrayListLowercase.getValue(); }
-   public boolean guiArrayListGlowEnabled() { return this.guiArrayListGlow.getValue(); }
-   public boolean guiStaffViewerEnabled() { return this.guiStaffViewer.getValue(); }
-   public boolean guiTargetHudEnabled() { return this.guiTargetHud.getValue(); }
-   public boolean guiTargetHudTestEnabled() { return this.guiTargetHudTest.getValue(); }
-   public boolean guiPotionsEnabled() { return this.guiPotions.getValue(); }
-   public boolean guiKeybindsEnabled() { return this.guiKeybinds.getValue(); }
-   public boolean guiCoordinatesEnabled() { return this.guiCoordinates.getValue(); }
-   public boolean guiTimerEnabled() { return this.guiTimer.getValue(); }
-   public boolean guiTotemsEnabled() { return this.guiTotems.getValue(); }
-   public boolean guiArmorEnabled() { return this.guiArmor.getValue(); }
-   public boolean guiInventoryEnabled() { return this.guiInventory.getValue(); }
 
    public static boolean shouldRenderCustomHotbar() {
       // The replacement HUD intentionally does not draw a custom hotbar.
@@ -173,10 +152,6 @@ public class Hud extends Module {
    }
 
    public void renderHudLayer(DrawEvent event) {
-      // DarklayerHud is rendered by HudRenderLayer; do not draw the legacy elements on top of it.
-      if (daamky.gui.GuiStyle.isDarklayer()) {
-         return;
-      }
       if (mc.player != null && mc.level != null && mc.getWindow() != null && !LoadingVisualGuard.shouldSuppressHud(mc)) {
          ElementScreen screen = ElementScreen.current();
          ElementManager elementManager = ElementManager.getInstance();

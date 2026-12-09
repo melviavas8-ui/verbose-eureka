@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import daamky.ua.api.drag.core.ElementManager;
-import daamky.gui.GuiStyle;
+import daamky.ua.api.module.impl.visual.Hud;
 import daamky.ua.utils.render.ui.Render2DCoordinateSpace;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -25,9 +25,7 @@ public abstract class ChatScreenMixin {
       require = 0
    )
    private void daamky$dragMouseClicked(MouseButtonEvent event, boolean doubled, CallbackInfoReturnable<Boolean> cir) {
-      if (GuiStyle.isDarklayer() && ElementManager.getInstance().handleMouseClicked(this.daamky$toDragEvent(event))) {
-         cir.setReturnValue(true);
-      }
+      // Legacy HUD elements are no longer rendered or interactive; DaamkyHud handles its own dragging.
    }
 
    @Inject(

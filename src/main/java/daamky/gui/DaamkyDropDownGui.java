@@ -438,7 +438,7 @@ public class DaamkyDropDownGui extends Screen {
         super.tick();
         if (closing) {
             if (openT <= 0f) super.onClose();
-        } else if (GuiStyle.isDarklayer() || !GuiStyle.isDropDown()) {
+        } else if (!GuiStyle.isDropDown()) {
             // The Type setting was switched to another style.
             saveStates();
             if (minecraft != null) minecraft.setScreen(GuiStyle.create());

@@ -1,721 +1,1782 @@
 package daamky.gui;
 
+import daamky.gui.Modules.BindValue;
+import daamky.gui.Modules.Bool;
+import daamky.gui.Modules.Button;
+import daamky.gui.Modules.ColorValue;
+import daamky.gui.Modules.Group;
+import daamky.gui.Modules.Mod;
+import daamky.gui.Modules.Mode;
+import daamky.gui.Modules.Multi;
+import daamky.gui.Modules.Section;
+import daamky.gui.Modules.Setting;
+import daamky.gui.Modules.Slider;
+import daamky.gui.Modules.TextValue;
+import daamky.render.FontAtlas;
+import daamky.render.Fonts;
 import daamky.render.Gfx;
+import daamky.render.Icons;
+import daamky.render.MsdfText;
 import daamky.render.SdfRect;
 import daamky.render.Txt;
-import daamky.ua.api.module.Module;
-import daamky.ua.api.module.ModuleCategory;
-import daamky.ua.api.settings.Setting;
-import daamky.ua.api.settings.impl.BindSetting;
-import daamky.ua.api.settings.impl.BooleanSetting;
-import daamky.ua.api.settings.impl.ButtonSetting;
-import daamky.ua.api.settings.impl.ColorSetting;
-import daamky.ua.api.settings.impl.ModeSetting;
-import daamky.ua.api.settings.impl.MultiModeSetting;
-import daamky.ua.api.settings.impl.NumberSetting;
-import daamky.ua.api.settings.impl.StringSetting;
-import daamky.ua.api.theme.ClientTheme;
-import daamky.ua.api.theme.ThemeManager;
-import daamky.ua.manager.Manager;
-import daamky.ua.screens.csgui.CsAutoBuyPanel;
-import daamky.ua.utils.render.item.RenderItem;
-import daamky.ua.utils.render.ui.Render2D;
 import daamky.ua.api.settings.bind.KeyBind;
+import java.awt.Color;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import org.joml.Matrix3x2f;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
+import org.joml.Vector2f;
 
-import java.awt.Color;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
+/**
+ * Daamky "System" style ClickGUI (v2): fully animated.
+ * <p>
+ * It is NOT drawn from Screen#extractRenderState. Like the old menu, it is drawn from the
+ * ScreenRenderEvent that MenuModule receives (see {@link #renderTop(Ctx)}),
+ * because that is the phase where the project's own shaders/fonts are allowed to draw.
+ * <p>
+ * Animations: window open/close (fade + scale + slide), staggered sidebar and panels,
+ * sliding selection pill, title cross-fade, panel glide when the layout changes,
+ * smooth collapse of panels, dropdowns, groups and colour pickers, toggle ripple,
+ * checkbox pop, smooth sliders, hover fades everywhere, scrollbar fade, caret blink.
+ */
+public class SystemGuiScreen extends Screen {
+   private final Minecraft mc = Minecraft.getInstance();
 
-/** Darklayer / System ClickGUI. It uses Daamky's current module and setting APIs. */
-public final class SystemGuiScreen extends Screen {
-    private static final float W = 620f;
-    private static final float H = 360f;
-    private static final float SIDEBAR = 132f;
-    private static final float LIST_X = 144f;
-    private static final float LIST_W = 220f;
-    private static final float DETAIL_X = 374f;
-    private static final float DETAIL_W = 232f;
-    private static final float CONTENT_TOP = 58f;
-    private static final float CONTENT_BOTTOM = 348f;
+   // ---- layout (logical units, same unit system as NLMenuScreen) ----
+   private static final float W = 560.0F;
+   private static final float H = 316.0F;
+   private static final float SB = 0.0F;
+   private static final float PAD = 6.0F;
+   private static final float TOP = 46.0F;
+   private static final float GAP = 6.0F;
+   private static final float HEAD = 22.0F;
+   private static final float NAME_H = 10.0F;
+   private static final float DESC_LH = 6.6F;
 
-    private static final int C_WINDOW = 0xFF09090A;
-    private static final int C_SIDEBAR = 0xFF070708;
-    private static final int C_PANEL = 0xFF0E0E10;
-    private static final int C_FIELD = 0xFF151518;
-    private static final int C_HOVER = 0xFF202023;
-    private static final int C_BORDER = 0xFF29292D;
-    private static final int C_WHITE = 0xFFF0F0F2;
-    private static final int C_MUTED = 0xFF929298;
-    private static final int C_DIM = 0xFF66666D;
-    private static final int C_ON = 0xFFDCDCE0;
-    private static final int C_OFF = 0xFF39393E;
+   // ---- palette: black / graphite, calm light accent ----
+   private static final Col C_WIN = new Col(9, 9, 10, 255);
+   private static final Col C_SIDE = new Col(7, 7, 8, 255);
+   private static final Col C_PANEL = new Col(14, 14, 15, 255);
+   private static final Col C_FIELD = new Col(20, 20, 22, 255);
+   private static final Col C_HOVER = new Col(26, 26, 29, 255);
+   private static final Col C_BORDER = new Col(33, 33, 37, 255);
+   private static final Col C_TEXT = new Col(238, 238, 241, 255);
+   private static final Col C_MUTED = new Col(142, 142, 150, 255);
+   private static final Col C_DIM = new Col(92, 92, 99, 255);
+   private static final Col C_ACCENT = new Col(236, 236, 240, 255);
+   private static final Col C_OFF = new Col(40, 40, 45, 255);
+   private static final Col C_KNOB_ON = new Col(12, 12, 13, 255);
 
-    private static final ModuleCategory[] CATEGORIES = {
-            ModuleCategory.COMBAT, ModuleCategory.MOVEMENT, ModuleCategory.VISUAL,
-            ModuleCategory.PLAYER, ModuleCategory.WORLD, ModuleCategory.MISC,
-            ModuleCategory.DISPLAY
-    };
-    private static final String[] CATEGORY_NAMES = {
-            "Combat", "Movement", "Visual", "Player", "World", "Misc", "Appearance"
-    };
+   /** Modules.Mod#category ids: 0 Combat, 1 Movement, 2 Render, 3 Player, 4 Misc, 6 Themes (Display), 7 AutoBuy. */
+   private static final int[] CATEGORIES = {0, 1, 2, 3, 4, 7, 6};
+   private static final String[] CAT_NAMES = {"Combat", "Movement", "Render", "Player", "Misc", "AutoBuy", "Themes"};
 
-    private record Hit(float x, float y, float w, float h, Runnable left, Runnable right) {
-        boolean contains(float px, float py) {
-            return px >= x && px <= x + w && py >= y && py <= y + h;
-        }
-    }
+   private record K(Object o, String t) {
+   }
 
-    private final List<Hit> hits = new ArrayList<>();
-    private final java.util.IdentityHashMap<MultiModeSetting, Integer> multiModeCursor = new java.util.IdentityHashMap<>();
-    private final CsAutoBuyPanel autoBuyPanel = new CsAutoBuyPanel();
-    private ModuleCategory category = ModuleCategory.COMBAT;
-    private Module selectedModule;
-    private Setting<?> bindingSetting;
-    private boolean searchFocused;
-    private boolean themesPage;
-    private boolean autoBuyPage;
-    private String search = "";
-    private String editingText = "";
-    private String originalText = "";
-    private StringSetting textSetting;
-    private float scale = 1f;
-    private float originX;
-    private float originY;
-    private float mouseX;
-    private float mouseY;
-    private float moduleScroll;
-    private float settingsScroll;
-    private float maxModuleScroll;
-    private float maxSettingsScroll;
-    private NumberSetting draggingNumber;
-    private float draggingX;
-    private float draggingW;
-    private float lastFrameDelta = 0.016f;
-    private long lastFrameNanos;
-    private float openProgress;
-    private boolean closing;
+   private static final class Hit {
+      final float x;
+      final float y;
+      final float w;
+      final float h;
+      final boolean content;
+      final Runnable left;
+      final Runnable right;
+      final Runnable middle;
 
-    public SystemGuiScreen() {
-        super(Component.literal("Daamky System"));
-        selectFirstModule();
-    }
+      Hit(float x, float y, float w, float h, boolean content, Runnable left, Runnable right, Runnable middle) {
+         this.x = x;
+         this.y = y;
+         this.w = w;
+         this.h = h;
+         this.content = content;
+         this.left = left;
+         this.right = right;
+         this.middle = middle;
+      }
 
-    @Override
-    protected void init() {
-        super.init();
-        this.selectFirstModule();
-    }
+      boolean contains(float px, float py) {
+         return px >= this.x && px <= this.x + this.w && py >= this.y && py <= this.y + this.h;
+      }
+   }
 
-    @Override
-    public boolean isPauseScreen() {
-        return false;
-    }
+   private interface DragFn {
+      void apply(float ratio);
+   }
 
-    @Override
-    public void tick() {
-        super.tick();
-        if (!GuiStyle.isDarklayer() && Minecraft.getInstance().screen == this) {
-            Minecraft.getInstance().setScreen(GuiStyle.create());
-        }
-    }
+   // ---- animation state ----
+   private final Map<Object, float[]> states = new HashMap<>();
+   private final Map<Object, float[]> pos = new HashMap<>();
+   private final Map<Object, long[]> appear = new HashMap<>();
+   private final Map<Mod, Boolean> lastState = new HashMap<>();
+   private final Map<Mod, Long> toggledAt = new HashMap<>();
+   private final Map<Object, Boolean> collapsed = new HashMap<>();
+   private final Set<Setting> opened = new HashSet<>();
+   private final Map<String, List<String>> wrapCache = new HashMap<>();
+   private final Map<Object, Float> heightCache = new HashMap<>();
+   private final Map<Mod, List<Setting>> settingsCache = new HashMap<>();
+   private final List<Hit> hits = new ArrayList<>();
 
-    private void selectFirstModule() {
-        List<Module> modules = modulesForPage();
-        if (selectedModule == null || !modules.contains(selectedModule)) {
-            selectedModule = modules.isEmpty() ? null : modules.getFirst();
-            settingsScroll = 0f;
-        }
-    }
+   private int category = -1;
+   private String search = "";
+   private boolean searchFocus;
+   private float scroll;
+   private float scrollTarget;
+   private float maxScroll;
+   private long scrollAt;
+   private Mod bindModule;
+   private BindValue bindSetting;
+   private TextValue editText;
+   private DragFn drag;
+   private float dragX;
+   private float dragW;
+   private long lastSliderSound;
+   private boolean mouseDown;
+   private char pendingChar;
+   private long pendingAt;
 
-    private List<Module> modulesForPage() {
-        if (Manager.getModules() == null || themesPage || autoBuyPage || category == null) return List.of();
-        String query = search.trim().toLowerCase(Locale.ROOT);
-        List<Module> out = new ArrayList<>();
-        for (Module module : Manager.getModules().getByCategory(category)) {
-            if (module == null || module.isHidden()) continue;
-            if (category == ModuleCategory.DISPLAY && !module.getName().equalsIgnoreCase("Appearance")) continue;
-            if (!query.isEmpty() && !module.getName().toLowerCase(Locale.ROOT).contains(query)
-                    && !module.getDescription().toLowerCase(Locale.ROOT).contains(query)) continue;
-            out.add(module);
-        }
-        out.sort(Comparator.comparing(module -> module.getName().toLowerCase(Locale.ROOT)));
-        return out;
-    }
+   private boolean closing;
+   private boolean finished;
+   private boolean reported;
+   private float openV;
+   private int epoch;
+   private int page;
 
-    private void selectCategory(ModuleCategory next) {
-        this.autoBuyPanel.onGuiClosed();
-        this.category = next;
-        this.themesPage = false;
-        this.autoBuyPage = false;
-        this.search = "";
-        this.searchFocused = false;
-        this.moduleScroll = 0f;
-        this.settingsScroll = 0f;
-        this.selectFirstModule();
-    }
+   // time
+   private long openedAt = System.currentTimeMillis();
+   private long lastNs;
+   private long now = System.currentTimeMillis();
+   private long animUntil;
+   private float dt = 0.016F;
+   private int frame;
+   private int scissorDepth;
 
-    private void selectThemes() {
-        this.autoBuyPanel.onGuiClosed();
-        this.themesPage = true;
-        this.autoBuyPage = false;
-        this.search = "";
-        this.searchFocused = false;
-        this.moduleScroll = 0f;
-        this.selectedModule = null;
-    }
+   // transform of the last rendered frame
+   private float ox;
+   private float oy;
+   private float scale = 1.0F;
+   private float alpha = 1.0F;
+   private float localAlpha = 1.0F;
+   private float rowOn = 1.0F;
+   private boolean hitsOn = true;
+   private float mx;
+   private float my;
 
-    private void selectAutoBuy() {
-        this.autoBuyPanel.onGuiClosed();
-        this.autoBuyPage = true;
-        this.themesPage = false;
-        this.search = "";
-        this.searchFocused = false;
-        this.moduleScroll = 0f;
-        this.selectedModule = null;
-    }
+   public SystemGuiScreen() {
+      super(Component.empty());
+   }
 
-    @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float deltaTicks) {
-        long now = System.nanoTime();
-        lastFrameDelta = lastFrameNanos == 0L ? 0.016f : Math.min(0.05f, (now - lastFrameNanos) / 1.0E9f);
-        lastFrameNanos = now;
-        openProgress = Math.min(1f, openProgress + lastFrameDelta * 4.8f);
+   // =====================================================================
+   //  tiny animation toolkit
+   // =====================================================================
 
-        Gfx.ctx = graphics;
-        Gfx.scissor = null;
-        hits.clear();
-        float fit = Math.min(1f, Math.min((this.width - 18f) / W, (this.height - 18f) / H));
-        float guiScale = (float) Minecraft.getInstance().getWindow().getGuiScale();
-        scale = Math.min(fit, Math.min(2f / Math.max(1f, guiScale), fit));
-        if (scale <= 0f) scale = 1f;
-        originX = (this.width - W * scale) * 0.5f;
-        originY = (this.height - H * scale) * 0.5f;
-        this.mouseX = (mouseX - originX) / scale;
-        this.mouseY = (mouseY - originY) / scale;
+   private float smooth(Object key, float target, float speed) {
+      float[] s = this.states.get(key);
+      if (s == null) {
+         s = new float[]{target, this.frame};
+         this.states.put(key, s);
+         return target;
+      }
 
-        graphics.fill(0, 0, this.width, this.height, 0x65000000);
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(originX, originY);
-        graphics.pose().scale(scale, scale);
-        Matrix3x2f matrix = new Matrix3x2f(graphics.pose());
+      if ((int)s[1] != this.frame) {
+         s[0] += (target - s[0]) * (1.0F - (float)Math.exp(-this.dt * speed));
+         if (Math.abs(target - s[0]) < 0.002F) {
+            s[0] = target;
+         }
 
-        float a = easeOutCubic(openProgress);
-        drawWindow(matrix, a);
-        drawSidebar(matrix, a);
-        drawHeader(matrix, a);
-        if (themesPage) drawThemes(matrix, a);
-        else if (autoBuyPage) drawAutoBuy(graphics);
-        else {
-            drawModuleList(matrix, a);
-            drawDetails(matrix, a);
-        }
+         s[1] = this.frame;
+      }
 
-        graphics.pose().popMatrix();
-        Gfx.scissor = null;
-    }
+      return s[0];
+   }
 
-    private static float easeOutCubic(float t) {
-        float v = Math.max(0f, Math.min(1f, t));
-        return 1f - (float)Math.pow(1f - v, 3);
-    }
+   private float anim(Object key, boolean on, float speed) {
+      return Mth.clamp(this.smooth(key, on ? 1.0F : 0.0F, speed), 0.0F, 1.0F);
+   }
 
-    private void rect(Matrix3x2f m, float x, float y, float w, float h, float radius, int color) {
-        SdfRect.fill(m, x, y, w, h, radius, color);
-    }
+   private static float ease(float t) {
+      float c = Mth.clamp(t, 0.0F, 1.0F);
+      float i = 1.0F - c;
+      return 1.0F - i * i * i;
+   }
 
-    private void outline(Matrix3x2f m, float x, float y, float w, float h, float radius, int color) {
-        SdfRect.border(m, x, y, w, h, radius, 1f, color);
-    }
+   /** 0..1 progress of an entrance that starts delayMs after the window opened. */
+   private float stage(long delayMs, long durMs) {
+      return ease((this.now - this.openedAt - delayMs) / (float)durMs);
+   }
 
-    private void label(Matrix3x2f m, String text, float x, float y, float size, int color) {
-        Txt.reg(m, text, x, y, size, color);
-    }
+   private Col k(Col c) {
+      float a = this.alpha * this.localAlpha;
+      return a >= 0.999F ? c : c.a(a);
+   }
 
-    private void strong(Matrix3x2f m, String text, float x, float y, float size, int color) {
-        Txt.bold(m, text, x, y, size, color);
-    }
+   private Col txtCol() {
+      return C_MUTED.mix(C_TEXT, this.rowOn);
+   }
 
-    private void addHit(float x, float y, float w, float h, Runnable left, Runnable right) {
-        hits.add(new Hit(x, y, w, h, left, right));
-    }
+   // =====================================================================
+   //  sounds (the same events the old menu used)
+   // =====================================================================
 
-    private void addHitClipped(float x, float y, float w, float h, Runnable left, Runnable right,
-                               float clipX, float clipY, float clipW, float clipH) {
-        float x1 = Math.max(x, clipX);
-        float y1 = Math.max(y, clipY);
-        float x2 = Math.min(x + w, clipX + clipW);
-        float y2 = Math.min(y + h, clipY + clipH);
-        if (x2 > x1 && y2 > y1) hits.add(new Hit(x1, y1, x2 - x1, y2 - y1, left, right));
-    }
+   private void sfx(int id) {
+   }
 
-    private void setScissor(float x, float y, float w, float h) {
-        int left = (int)Math.floor(originX + x * scale);
-        int top = (int)Math.floor(originY + y * scale);
-        int right = (int)Math.ceil(originX + (x + w) * scale);
-        int bottom = (int)Math.ceil(originY + (y + h) * scale);
-        Gfx.scissor = new ScreenRectangle(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
-    }
+   // =====================================================================
+   //  drawing helpers
+   // =====================================================================
 
-    private boolean hovered(float x, float y, float w, float h) {
-        return mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
-    }
+   private void rr(Ctx c, float x, float y, float w, float h, float r, Col col) {
+      c.drawRoundedRect(x, y, w, h, r, this.k(col));
+   }
 
-    private void drawWindow(Matrix3x2f m, float alpha) {
-        rect(m, 0, 0, W, H, 9f, C_WINDOW);
-        outline(m, 0, 0, W, H, 9f, (Math.round(alpha * 255f) << 24) | 0x303035);
-        rect(m, 0, 0, SIDEBAR, H, 9f, C_SIDEBAR);
-        rect(m, SIDEBAR - 2, 0, 2, H, 0f, C_SIDEBAR);
-        rect(m, SIDEBAR, 0, 1f, H, 0f, C_BORDER);
-    }
+   private void bd(Ctx c, float x, float y, float w, float h, float r, Col col) {
+      c.drawRoundedBorder(x, y, w, h, 0.5F, r, this.k(col));
+   }
 
-    private void drawSidebar(Matrix3x2f m, float alpha) {
-        strong(m, "daamky", 16, 20, 13f, C_WHITE);
-        label(m, "DARKLAYER", 17, 34, 6.2f, C_MUTED);
-        label(m, "MODULES", 16, 62, 6.1f, C_DIM);
-        for (int i = 0; i < CATEGORIES.length; i++) {
-            final ModuleCategory target = CATEGORIES[i];
-            float y = 67f + i * 27f;
-            boolean active = !themesPage && !autoBuyPage && category == target;
-            boolean hover = hovered(8, y, 116, 26);
-            if (active) {
-                rect(m, 8, y, 116, 26, 6f, C_HOVER);
-                rect(m, 8, y + 6, 2f, 14f, 1f, C_WHITE);
-            } else if (hover) {
-                rect(m, 8, y, 116, 26, 6f, 0xFF151518);
+   private void txt(Ctx c, Fnt f, String s, float x, float y, Col col) {
+      if (s != null && !s.isEmpty()) {
+         c.drawText(f, s, x, y, this.k(col));
+      }
+   }
+
+   private static Fnt fTitle() {
+      return Fnt.of("newsemibold", 6.6F);
+   }
+
+   private static Fnt fHead() {
+      return Fnt.of("newsemibold", 5.8F);
+   }
+
+   private static Fnt fName() {
+      return Fnt.of("newmedium", 5.4F);
+   }
+
+   private static Fnt fDesc() {
+      return Fnt.of("newregular", 4.5F);
+   }
+
+   private boolean over(float x, float y, float w, float h) {
+      return this.mx >= x && this.mx <= x + w && this.my >= y && this.my <= y + h;
+   }
+
+   private void clip(Ctx c, float x, float y, float w, float h) {
+      c.draw();
+      c.enableScissor(x, y, x + Math.max(0.0F, w), y + Math.max(0.0F, h));
+      this.scissorDepth++;
+   }
+
+   private void unclip(Ctx c) {
+      c.draw();
+      c.disableScissor();
+      this.scissorDepth--;
+   }
+
+   private void hit(Ctx c, boolean content, float x, float y, float w, float h, Runnable left, Runnable right) {
+      this.hit3(c, content, x, y, w, h, left, right, null);
+   }
+
+   private void hit3(Ctx c, boolean content, float x, float y, float w, float h, Runnable left, Runnable right, Runnable middle) {
+      if (c != null && this.hitsOn) {
+         this.hits.add(new Hit(x, y, w, h, content, left, right, middle));
+      }
+   }
+
+   private List<String> wrap(Fnt f, String text, float maxW, int maxLines) {
+      if (text == null || text.isEmpty()) {
+         return List.of();
+      }
+
+      String key = text + "|" + (int)maxW + "|" + maxLines;
+      List<String> cached = this.wrapCache.get(key);
+      if (cached != null) {
+         return cached;
+      }
+
+      List<String> out = new ArrayList<>();
+      String[] words = text.split(" ");
+      StringBuilder line = new StringBuilder();
+      for (String word : words) {
+         String test = line.length() == 0 ? word : line + " " + word;
+         if (f.width(test) <= maxW || line.length() == 0) {
+            line = new StringBuilder(test);
+         } else {
+            out.add(line.toString());
+            line = new StringBuilder(word);
+         }
+      }
+
+      if (line.length() > 0) {
+         out.add(line.toString());
+      }
+
+      if (out.size() > maxLines) {
+         List<String> cut = new ArrayList<>(out.subList(0, maxLines));
+         StringBuilder tail = new StringBuilder(cut.get(maxLines - 1));
+         for (int i = maxLines; i < out.size(); i++) {
+            tail.append(' ').append(out.get(i));
+         }
+
+         cut.set(maxLines - 1, f.clip(tail.toString(), maxW));
+         out = cut;
+      }
+
+      for (int i = 0; i < out.size(); i++) {
+         if (f.width(out.get(i)) > maxW) {
+            out.set(i, f.clip(out.get(i), maxW));
+         }
+      }
+
+      this.wrapCache.put(key, out);
+      return out;
+   }
+
+   /** Called after any change that can alter heights; heights are re-measured every frame while animating. */
+   private void invalidate() {
+      this.heightCache.clear();
+      this.animUntil = System.currentTimeMillis() + 650L;
+   }
+
+   private static String keyLabel(int code) {
+      return code <= 0 ? "None" : KeyBind.keyboard(code).getDisplayName();
+   }
+
+
+   // =====================================================================
+   //  data
+   // =====================================================================
+
+   private List<Mod> visibleModules() {
+      String q = this.search.trim().toLowerCase(Locale.ROOT);
+      List<Mod> out = new ArrayList<>();
+      for (Mod m : Modules.ALL) {
+         if (m == null) {
+            continue;
+         }
+
+         if (this.category < 0 ? m.category == 6 : m.category != this.category) {
+            continue;
+         }
+
+         if (!q.isEmpty() && !m.name.toLowerCase(Locale.ROOT).contains(q)) {
+            continue;
+         }
+
+         out.add(m);
+      }
+
+      out.sort(Comparator.comparing(m -> m.name.toLowerCase(Locale.ROOT)));
+      return out;
+   }
+
+   private static List<Setting> visibleSettings(List<Setting> all) {
+      List<Setting> out = new ArrayList<>();
+      for (Setting s : all) {
+         if (s != null && s.isVisible() && !(s instanceof BindValue b && "Module Bind".equals(b.name))) {
+            out.add(s);
+         }
+      }
+
+      return out;
+   }
+
+   // =====================================================================
+   //  lifecycle (driven by MenuModule)
+   // =====================================================================
+
+   /** Starts the closing animation. The module keeps running until {@link #isFinish()} turns true. */
+   public void requestClose() {
+      if (!this.closing) {
+         this.closing = true;
+         this.searchFocus = false;
+         this.editText = null;
+         this.bindModule = null;
+         this.bindSetting = null;
+         this.drag = null;
+         this.sfx(2);
+      }
+   }
+
+   /** True while a text field, the search box or a key capture is active (the menu key must not toggle the menu then). */
+   public boolean isCapturingInput() {
+      return this.searchFocus || this.editText != null || this.bindModule != null || this.bindSetting != null;
+   }
+
+   public boolean isFinish() {
+      return this.closing && this.openV <= 0.02F;
+   }
+
+   @Override
+   public void onClose() {
+      this.requestClose();
+   }
+
+   // =====================================================================
+   //  render
+   // =====================================================================
+
+   @Override
+   public boolean isPauseScreen() {
+      return false;
+   }
+
+   @Override
+   public void tick() {
+      super.tick();
+      if (this.isFinish()) {
+         super.onClose();
+      } else if (!this.closing && !GuiStyle.darklayer() && this.minecraft != null) {
+         // Appearance -> Style was switched to Legacy
+         this.minecraft.setScreen(GuiStyle.create());
+      }
+   }
+
+   @Override
+   public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+      Modules.refreshFromTarget();
+      Gfx.ctx = g;
+      MsdfText.msdfMode = Modules.useMsdf();
+      MsdfText.baseWeight = Modules.weight();
+      this.renderTop(new Ctx(g, mouseX, mouseY));
+   }
+
+   private void renderTop(Ctx c) {
+      try {
+         this.renderFrame(c);
+      } catch (Throwable t) {
+         while (this.scissorDepth > 0) {
+            c.disableScissor();
+            this.scissorDepth--;
+         }
+
+         if (!this.reported) {
+            this.reported = true;
+            t.printStackTrace();
+         }
+      }
+   }
+
+   private void renderFrame(Ctx c) {
+      long ns = System.nanoTime();
+      this.dt = this.lastNs == 0L ? 0.016F : Math.min(0.05F, (ns - this.lastNs) / 1.0E9F);
+      this.lastNs = ns;
+      this.now = System.currentTimeMillis();
+      this.frame++;
+
+      float gw = mc.getWindow().getGuiScaledWidth();
+      float gh = mc.getWindow().getGuiScaledHeight();
+      float fit = Math.min(1.0F, Math.min(gw * 0.94F / W, gh * 0.92F / H));
+
+      // window open / close animation
+      this.openV += ((this.closing ? 0.0F : 1.0F) - this.openV) * (1.0F - (float)Math.exp(-this.dt * (this.closing ? 16.0F : 13.0F)));
+      if (!this.closing && this.openV > 0.995F) {
+         this.openV = 1.0F;
+      }
+
+      float o = Mth.clamp(this.openV, 0.0F, 1.0F);
+      this.alpha = o;
+      this.localAlpha = 1.0F;
+      this.scale = fit * (0.93F + 0.07F * o);
+      this.ox = (gw - W * this.scale) / 2.0F;
+      this.oy = (gh - H * this.scale) / 2.0F + (1.0F - o) * 14.0F * fit;
+      this.mx = (c.mouseX - this.ox) / this.scale;
+      this.my = (c.mouseY - this.oy) / this.scale;
+
+      if (this.frame % 40 == 0) {
+         this.settingsCache.clear();
+         if (this.now >= this.animUntil) {
+            this.heightCache.clear();
+         }
+      }
+
+      float f = 1.0F - (float)Math.exp(-this.dt * 14.0F);
+      this.scroll += (this.scrollTarget - this.scroll) * f;
+      if (Math.abs(this.scrollTarget - this.scroll) < 0.04F) {
+         this.scroll = this.scrollTarget;
+      }
+
+      if (this.pendingChar != 0 && this.now - this.pendingAt > 70L) {
+         // a key was pressed but no character event followed: type it ourselves
+         char pc = this.pendingChar;
+         this.pendingChar = 0;
+         this.typeChar(pc);
+      }
+
+      this.hits.clear();
+      this.hitsOn = !this.closing;
+      c.pushMatrix();
+      try {
+         c.pose().translate(this.ox, this.oy);
+         c.pose().scale(this.scale, this.scale);
+
+         // window: graphite body, darker header strip
+         this.rr(c, 0.0F, 0.0F, W, H, 12.0F, C_WIN);
+         this.rr(c, 0.0F, TOP, W, 0.5F, 0.0F, C_BORDER);
+         this.bd(c, 0.0F, 0.0F, W, H, 12.0F, C_BORDER);
+
+         this.drawHeader(c);
+         this.drawContent(c);
+         c.draw();
+      } finally {
+         c.popMatrix();
+      }
+   }
+
+   // ---------------------------------------------------------------------
+   //  header: logo, sliding tab pill, search, close
+   // ---------------------------------------------------------------------
+
+   private static final String[] PAGE_LABELS = {};
+
+   private void selectTab(int i) {
+      int cat = i == 0 ? -1 : CATEGORIES[i - 1];
+      if (this.category == cat) {
+         return;
+      }
+
+      this.category = cat;
+      this.sfx(10);
+      this.scrollTarget = 0.0F;
+      this.epoch++;
+      this.pos.clear();
+      this.invalidate();
+   }
+
+   private void drawHeader(Ctx c) {
+      float cy1 = 14.0F;
+      float cy2 = TOP - 12.0F;
+
+      // row 1: logo, search, close
+      this.localAlpha = this.stage(0L, 300L);
+      this.rr(c, 14.0F, cy1 - 5.5F, 11.0F, 11.0F, 3.5F, C_ACCENT);
+      this.rr(c, 17.5F, cy1 - 2.0F, 4.0F, 4.0F, 1.5F, C_WIN);
+      this.txt(c, fTitle(), "Daamky", 31.0F, cy1 - fTitle().height() / 2.0F, C_TEXT);
+
+      this.localAlpha = this.stage(120L, 300L);
+      float focus = this.anim("search", this.searchFocus, 16.0F);
+      float cs = 14.0F;
+      float closeX = W - PAD - cs;
+      float fh = 16.0F;
+      float fx = 106.0F;
+      float fw = closeX - 8.0F - fx;
+      float fy = cy1 - fh / 2.0F;
+      this.rr(c, fx, fy, fw, fh, 8.0F, C_FIELD);
+      this.bd(c, fx, fy, fw, fh, 8.0F, C_BORDER.mix(C_MUTED, focus));
+      Fnt f = fName();
+      float sx = fx + 9.0F;
+      float sty = fy + (fh - f.height()) / 2.0F;
+      if (this.search.isEmpty()) {
+         this.txt(c, f, "Search", sx + focus * 2.0F, sty, C_DIM.a(Math.max(0.35F, 1.0F - focus)));
+      } else {
+         this.txt(c, f, f.clip(this.search, fw - 24.0F), sx, sty, C_TEXT);
+      }
+
+      if (this.searchFocus && (this.now / 500L) % 2L == 0L) {
+         float cw = this.search.isEmpty() ? 0.0F : f.width(f.clip(this.search, fw - 24.0F));
+         this.rr(c, sx + cw + 0.5F, fy + 4.0F, 0.6F, fh - 8.0F, 0.0F, C_TEXT);
+      }
+
+      this.hit(c, false, fx, fy, fw, fh, () -> this.searchFocus = true, null);
+
+      boolean chov = this.over(closeX, cy1 - cs / 2.0F, cs, cs);
+      float ca = this.anim("close", chov, 18.0F);
+      if (ca > 0.01F) {
+         this.rr(c, closeX, cy1 - cs / 2.0F, cs, cs, 7.0F, C_HOVER.a(ca));
+      }
+
+      this.txt(c, fName(), "x", closeX + (cs - fName().width("x")) / 2.0F, cy1 - fName().height() / 2.0F - 0.5F, C_MUTED.mix(C_TEXT, ca));
+      this.hit(c, false, closeX, cy1 - cs / 2.0F, cs, cs, () -> {
+         this.sfx(7);
+         this.requestClose();
+      }, null);
+
+      // row 2: tabs (modules | pages)
+      int n = CATEGORIES.length + 1 + PAGE_LABELS.length;
+      String[] labels = new String[n];
+      labels[0] = "All";
+      for (int i = 0; i < CATEGORIES.length; i++) {
+         labels[i + 1] = CAT_NAMES[i];
+      }
+
+      for (int i = 0; i < PAGE_LABELS.length; i++) {
+         labels[CATEGORIES.length + 1 + i] = PAGE_LABELS[i];
+      }
+
+      Fnt tf = fName();
+      float pad = 10.0F;
+      float gap = 3.0F;
+      float groupGap = 12.0F;
+      float total = 0.0F;
+      float[] tw = new float[n];
+      for (int i = 0; i < n; i++) {
+         tw[i] = tf.width(labels[i]) + pad * 2.0F;
+         total += tw[i] + (i < n - 1 ? (i == CATEGORIES.length ? groupGap : gap) : 0.0F);
+      }
+
+      int sel = 0;
+      for (int i = 0; i < CATEGORIES.length; i++) {
+         if (CATEGORIES[i] == this.category) {
+            sel = i + 1;
+         }
+      }
+
+      float[] tx = new float[n];
+      float cx = (W - total) / 2.0F;
+      for (int i = 0; i < n; i++) {
+         tx[i] = cx;
+         cx += tw[i] + (i == CATEGORIES.length ? groupGap : gap);
+      }
+
+      float ph = 18.0F;
+      float py = cy2 - ph / 2.0F;
+      float pillX = this.smooth("tabx", tx[sel], 20.0F);
+      float pillW = this.smooth("tabw", tw[sel], 20.0F);
+      this.localAlpha = this.stage(60L, 300L);
+      this.rr(c, pillX, py, pillW, ph, 7.0F, C_HOVER);
+      this.bd(c, pillX, py, pillW, ph, 7.0F, C_BORDER);
+
+      for (int i = 0; i < n; i++) {
+         float st = this.stage(80L + i * 30L, 300L);
+         this.localAlpha = st;
+         boolean selected = i == sel;
+         boolean hov = this.over(tx[i], py, tw[i], ph);
+         float hv = this.anim(new K("tab", labels[i] + "h"), hov && !selected, 18.0F);
+         float sv = this.anim(new K("tab", labels[i] + "s"), selected, 16.0F);
+         if (hv > 0.01F) {
+            this.rr(c, tx[i], py, tw[i], ph, 7.0F, C_HOVER.a(hv * 0.6F));
+         }
+
+         Col col = C_MUTED.mix(C_TEXT, Math.max(sv, hv * 0.8F));
+         this.txt(c, tf, labels[i], tx[i] + pad, cy2 - tf.height() / 2.0F + (1.0F - st) * 4.0F, col);
+         final int idx = i;
+         this.hit(c, false, tx[i], py, tw[i], ph, () -> this.selectTab(idx), null);
+      }
+
+      this.localAlpha = 1.0F;
+   }
+
+   // ---------------------------------------------------------------------
+   //  content (masonry of module panels)
+   // ---------------------------------------------------------------------
+
+   private float panelHeight(Object item, float colW) {
+      boolean animating = this.now < this.animUntil;
+      Float cached = animating ? null : this.heightCache.get(item);
+      if (cached != null) {
+         return cached;
+      }
+
+      boolean prev = this.hitsOn;
+      float h;
+      h = this.panel(null, (Mod)item, 0.0F, 0.0F, colW, false);
+
+      this.hitsOn = prev;
+      if (!animating) {
+         this.heightCache.put(item, h);
+      }
+
+      return h;
+   }
+
+   private List<Object> visibleItems() {
+      return new ArrayList<Object>(this.visibleModules());
+   }
+
+   private void drawContent(Ctx c) {
+      float vx = SB + PAD;
+      float vy = TOP + PAD;
+      float vw = W - SB - PAD * 2.0F;
+      float vh = H - TOP - PAD * 2.0F;
+      float colW = (vw - GAP * 2.0F) / 3.0F;
+
+      List<Object> mods = this.visibleItems();
+      int n = mods.size();
+      float[] colH = new float[3];
+      float[] tx = new float[n];
+      float[] ty = new float[n];
+      float[] ph = new float[n];
+      for (int i = 0; i < n; i++) {
+         int col = 0;
+         for (int j = 1; j < 3; j++) {
+            if (colH[j] < colH[col] - 0.01F) {
+               col = j;
             }
-            label(m, CATEGORY_NAMES[i], 20, y + 16.5f, 8.2f, active ? C_WHITE : C_MUTED);
-            addHit(8, y, 116, 26, () -> selectCategory(target), null);
-        }
-        float autoY = 67f + CATEGORIES.length * 27f + 5f;
-        boolean autoActive = autoBuyPage;
-        if (autoActive || hovered(8, autoY, 116, 26)) rect(m, 8, autoY, 116, 26, 6f, autoActive ? C_HOVER : 0xFF151518);
-        if (autoActive) rect(m, 8, autoY + 6, 2f, 14f, 1f, C_WHITE);
-        label(m, "AutoBuy", 20, autoY + 16.5f, 8.2f, autoActive ? C_WHITE : C_MUTED);
-        addHit(8, autoY, 116, 26, this::selectAutoBuy, null);
+         }
 
-        float ty = autoY + 31f;
-        boolean themeActive = themesPage;
-        if (themeActive || hovered(8, ty, 116, 26)) rect(m, 8, ty, 116, 26, 6f, themeActive ? C_HOVER : 0xFF151518);
-        if (themeActive) rect(m, 8, ty + 6, 2f, 14f, 1f, C_WHITE);
-        label(m, "Themes", 20, ty + 16.5f, 8.2f, themeActive ? C_WHITE : C_MUTED);
-        addHit(8, ty, 116, 26, this::selectThemes, null);
-        label(m, "DAAMKY CLIENT", 16, H - 19, 5.8f, C_DIM);
-    }
+         Object m = mods.get(i);
+         float h = this.panelHeight(m, colW);
+         ph[i] = h;
+         tx[i] = vx + col * (colW + GAP);
+         ty[i] = colH[col];
+         colH[col] += h + GAP;
 
-    private void drawHeader(Matrix3x2f m, float alpha) {
-        String title = themesPage ? "Themes" : (autoBuyPage ? "AutoBuy" : CATEGORY_NAMES[indexOf(category)]);
-        strong(m, title, 146, 23, 11f, C_WHITE);
-        label(m, themesPage ? "Choose your client accent" : (autoBuyPage ? "Auction assistant" : "Manage modules and settings"), 146, 36, 6.8f, C_MUTED);
-        if (!themesPage && !autoBuyPage) {
-            float sx = 432, sy = 13, sw = 174, sh = 24;
-            rect(m, sx, sy, sw, sh, 5f, C_FIELD);
-            outline(m, sx, sy, sw, sh, 5f, searchFocused ? 0xFF77777E : C_BORDER);
-            String shown = search.isEmpty() ? "Search modules..." : search;
-            label(m, shown, sx + 8, sy + 15.5f, 7f, search.isEmpty() ? C_DIM : C_WHITE);
-            addHit(sx, sy, sw, sh, () -> searchFocused = true, null);
-        } else if (themesPage) {
-            String count = ThemeManager.themes().size() + " themes";
-            label(m, count, 578f - Txt.wReg(count, 7f), 29f, 7f, C_MUTED);
-        }
-    }
+         // entrance + glide bookkeeping
+         long[] ap = this.appear.get(m);
+         if (ap == null || ap[0] != this.epoch) {
+            this.appear.put(m, new long[]{this.epoch, this.now + Math.min(i, 14) * 26L});
+         }
 
-    private int indexOf(ModuleCategory value) {
-        for (int i = 0; i < CATEGORIES.length; i++) if (CATEGORIES[i] == value) return i;
-        return 0;
-    }
+         if (!this.pos.containsKey(m)) {
+            this.pos.put(m, new float[]{tx[i], ty[i]});
+         }
+      }
 
-    private void drawModuleList(Matrix3x2f m, float alpha) {
-        rect(m, LIST_X, CONTENT_TOP, LIST_W, CONTENT_BOTTOM - CONTENT_TOP, 7f, C_PANEL);
-        outline(m, LIST_X, CONTENT_TOP, LIST_W, CONTENT_BOTTOM - CONTENT_TOP, 7f, C_BORDER);
-        label(m, "MODULE LIST", LIST_X + 11, CONTENT_TOP + 15, 6f, C_DIM);
+      float total = Math.max(colH[0], Math.max(colH[1], colH[2])) - GAP;
+      this.maxScroll = Math.max(0.0F, total - vh);
+      this.scrollTarget = Mth.clamp(this.scrollTarget, 0.0F, this.maxScroll);
+      this.scroll = Mth.clamp(this.scroll, 0.0F, this.maxScroll);
 
-        List<Module> modules = modulesForPage();
-        float contentHeight = modules.size() * 43f;
-        maxModuleScroll = Math.max(0f, contentHeight - 258f);
-        moduleScroll = Math.max(0f, Math.min(maxModuleScroll, moduleScroll));
-        float y = CONTENT_TOP + 25f - moduleScroll;
-        setScissor(LIST_X + 1, CONTENT_TOP + 22, LIST_W - 2, CONTENT_BOTTOM - CONTENT_TOP - 25);
-        for (Module module : modules) {
-            float rowY = y;
-            if (rowY + 38f >= CONTENT_TOP + 22f && rowY <= CONTENT_BOTTOM - 4f) {
-                boolean selected = module == selectedModule;
-                boolean over = hovered(LIST_X + 7, rowY, LIST_W - 14, 38);
-                int bg = selected ? 0xFF242428 : (over ? 0xFF19191C : 0xFF121214);
-                rect(m, LIST_X + 7, rowY, LIST_W - 14, 38, 5f, bg);
-                if (selected) outline(m, LIST_X + 7, rowY, LIST_W - 14, 38, 5f, 0xFF3A3A40);
-                strong(m, clip(module.getName(), 145f, 8f), LIST_X + 16, rowY + 16, 8f, C_WHITE);
-                label(m, clip(module.getDescription(), 168f, 6f), LIST_X + 16, rowY + 28, 6f, C_MUTED);
-                float bx = LIST_X + LIST_W - 39f;
-                drawSwitch(m, bx, rowY + 13, module.isEnabled());
-                addHitClipped(LIST_X + 7, rowY, LIST_W - 14, 38,
-                        () -> { selectedModule = module; settingsScroll = 0f; },
-                        module::toggle, LIST_X + 7, CONTENT_TOP + 22, LIST_W - 14, CONTENT_BOTTOM - CONTENT_TOP - 25);
-                addHitClipped(bx - 3, rowY + 7, 27, 24, module::toggle, null,
-                        LIST_X + 7, CONTENT_TOP + 22, LIST_W - 14, CONTENT_BOTTOM - CONTENT_TOP - 25);
+      float glide = 1.0F - (float)Math.exp(-this.dt * 15.0F);
+      this.clip(c, vx - 1.0F, vy, vw + 2.0F, vh);
+      for (int i = 0; i < n; i++) {
+         Object m = mods.get(i);
+         float[] p = this.pos.get(m);
+         p[0] += (tx[i] - p[0]) * glide;
+         p[1] += (ty[i] - p[1]) * glide;
+         if (Math.abs(tx[i] - p[0]) < 0.05F) {
+            p[0] = tx[i];
+         }
+
+         if (Math.abs(ty[i] - p[1]) < 0.05F) {
+            p[1] = ty[i];
+         }
+
+         long[] ap = this.appear.get(m);
+         float a = ap == null ? 1.0F : ease((this.now - ap[1]) / 320.0F);
+         float y = vy + p[1] - this.scroll + (1.0F - a) * 10.0F;
+         if (y + ph[i] < vy - 2.0F || y > vy + vh + 2.0F) {
+            continue;
+         }
+
+         this.localAlpha = a;
+         this.hitsOn = !this.closing && a > 0.7F;
+         this.panel(c, (Mod)m, p[0], y, colW, true);
+      }
+
+      this.localAlpha = 1.0F;
+      this.hitsOn = !this.closing;
+
+      if (n == 0) {
+         String msg = "Nothing found";
+         this.localAlpha = this.anim("empty", true, 10.0F);
+         this.txt(c, fName(), msg, vx + (vw - fName().width(msg)) / 2.0F, vy + 24.0F, C_DIM);
+         this.localAlpha = 1.0F;
+      }
+
+      this.unclip(c);
+
+      // scrollbar (fades in while scrolling / hovering the edge)
+      float sbA = this.anim("sb", this.maxScroll > 0.5F && (this.now - this.scrollAt < 900L || this.mx > W - 14.0F), 10.0F);
+      if (this.maxScroll > 0.5F && sbA > 0.01F) {
+         float barH = Math.max(18.0F, vh * (vh / (vh + this.maxScroll)));
+         float barY = vy + (vh - barH) * (this.scroll / this.maxScroll);
+         this.localAlpha = sbA;
+         this.rr(c, W - 4.5F, barY, 2.0F, barH, 1.0F, C_MUTED.a(0.55F));
+         this.localAlpha = 1.0F;
+      }
+   }
+
+   // ---------------------------------------------------------------------
+   //  module panel
+   // ---------------------------------------------------------------------
+
+   /** Draws the panel when draw == true, otherwise only measures. Returns the (animated) panel height. */
+   private float panel(Ctx c, Mod m, float x, float y, float w, boolean draw) {
+      boolean on = m.enabled;
+      List<Setting> all = this.settingsCache.computeIfAbsent(m, mm -> mm.settings);
+      List<Setting> settings = visibleSettings(all);
+      boolean hasBody = !settings.isEmpty();
+      boolean isCollapsed = this.collapsed.getOrDefault(m, false);
+      float t = hasBody ? this.anim(new K(m, "body"), !isCollapsed, 16.0F) : 0.0F;
+
+      float bodyH = 0.0F;
+      if (hasBody && t > 0.002F) {
+         float yy = y + HEAD + 5.0F;
+         for (Setting s : settings) {
+            yy += this.setting(null, s, x + 8.0F, yy, w - 16.0F, 0);
+         }
+
+         bodyH = yy - (y + HEAD) - 1.0F;
+      }
+
+      float h = HEAD + bodyH * t;
+      if (!draw || c == null) {
+         return h;
+      }
+
+      boolean headHover = this.over(x, y, w, HEAD) && this.my > TOP;
+      float hover = this.anim(new K(m, "hov"), headHover, 16.0F);
+      float on01 = this.anim(new K(m, "on"), on, 14.0F);
+      this.rowOn = on01;
+
+      // state change from anywhere (hotkey, config, our own switch) -> ripple
+      Boolean prev = this.lastState.put(m, on);
+      if (prev != null && prev != on) {
+         this.toggledAt.put(m, this.now);
+      }
+
+      this.rr(c, x, y, w, h, 6.0F, C_PANEL);
+      this.bd(c, x, y, w, h, 6.0F, C_BORDER.mix(C_MUTED, Math.max(hover * 0.25F, on01 * 0.2F)));
+
+      if (on01 > 0.01F) {
+         this.rr(c, x + 10.0F, y, w - 20.0F, 1.2F, 0.6F, C_ACCENT.a(on01 * 0.7F));
+      }
+
+      Col headCol = C_MUTED.mix(C_TEXT, on01).mix(C_TEXT, hover * 0.5F);
+      c.icon(iconFor(m.category), x + 8.0F, y + (HEAD - 6.0F) / 2.0F, 6.0F, this.k(headCol));
+
+      // power dot indicator (filled circle when the module is on)
+      float dot = 9.0F;
+      float sx = x + w - 8.0F - dot;
+      float sy = y + (HEAD - dot) / 2.0F;
+      Long ta = this.toggledAt.get(m);
+      if (ta != null) {
+         float pr = (this.now - ta) / 520.0F;
+         if (pr < 1.0F) {
+            float e = ease(pr);
+            float rad = 5.0F + 15.0F * e;
+            float cx0 = sx + dot / 2.0F;
+            float cy0 = sy + dot / 2.0F;
+            this.bd(c, cx0 - rad, cy0 - rad, rad * 2.0F, rad * 2.0F, rad, C_ACCENT.a((1.0F - pr) * 0.55F));
+         }
+      }
+
+      this.rr(c, sx, sy, dot, dot, dot / 2.0F, C_OFF.mix(C_ACCENT, on01));
+      this.bd(c, sx, sy, dot, dot, dot / 2.0F, C_BORDER.mix(C_ACCENT, on01));
+      float inner = 3.0F + 1.0F * on01;
+      this.rr(c, sx + (dot - inner) / 2.0F, sy + (dot - inner) / 2.0F, inner, inner, inner / 2.0F, C_FIELD.mix(C_KNOB_ON, on01));
+
+      // bind chip
+      float rightEdge = sx - 6.0F;
+      boolean binding = this.bindModule == m;
+      int code = m.key;
+      float chipA = this.anim(new K(m, "chip"), code > 0 || binding, 16.0F);
+      if (chipA > 0.01F) {
+         String label = binding ? "..." : keyLabel(code);
+         Fnt cf = fDesc();
+         float cw = cf.width(label) + 9.0F;
+         float cx = rightEdge - cw;
+         float pulse = binding ? 0.55F + 0.45F * (float)Math.sin(this.now / 160.0D) : 0.0F;
+         float prevLocal = this.localAlpha;
+         this.localAlpha = prevLocal * chipA;
+         this.rr(c, cx, y + (HEAD - 11.0F) / 2.0F, cw, 11.0F, 5.5F, C_FIELD);
+         this.bd(c, cx, y + (HEAD - 11.0F) / 2.0F, cw, 11.0F, 5.5F, C_BORDER.mix(C_MUTED, binding ? pulse : 0.0F));
+         this.txt(c, cf, label, cx + 4.5F, y + (HEAD - cf.height()) / 2.0F, binding ? C_TEXT : C_MUTED);
+         this.localAlpha = prevLocal;
+         rightEdge = cx - 5.0F;
+      }
+
+      Fnt hf = fHead();
+      this.txt(c, hf, hf.clip(m.name, rightEdge - (x + 20.0F)), x + 20.0F, y + (HEAD - hf.height()) / 2.0F, headCol);
+
+      // gestures: LMB on/off, RMB show/hide settings, MMB key bind
+      this.hit3(c, true, x, y, w, HEAD, () -> {
+         m.setEnabled(!m.enabled);
+         this.sfx(m.enabled ? 3 : 4);
+         this.invalidate();
+      }, () -> {
+         if (hasBody) {
+            this.sfx(7);
+            this.collapsed.put(m, !this.collapsed.getOrDefault(m, false));
+            this.invalidate();
+         }
+      }, () -> {
+         this.sfx(8);
+         this.bindModule = m;
+         this.bindSetting = null;
+         this.editText = null;
+      });
+
+      // body (smooth collapse: the content is clipped to the animated height)
+      if (hasBody && t > 0.002F) {
+         boolean prevHits = this.hitsOn;
+         this.hitsOn = prevHits && t > 0.98F;
+         this.rr(c, x + 8.0F, y + HEAD, w - 16.0F, 0.5F, 0.0F, C_BORDER.a(t));
+         this.clip(c, x, y + HEAD, w, bodyH * t + 1.0F);
+         float yy = y + HEAD + 5.0F;
+         for (Setting s : settings) {
+            yy += this.setting(c, s, x + 8.0F, yy, w - 16.0F, 0);
+         }
+
+         this.unclip(c);
+         this.hitsOn = prevHits;
+      }
+
+      return h;
+   }
+
+   // ---------------------------------------------------------------------
+   //  settings
+   // ---------------------------------------------------------------------
+
+   // ---------------------------------------------------------------------
+   //  cards: themes, colours, look, HUD, configs
+   // ---------------------------------------------------------------------
+
+   private float labelBlock(Ctx c, Setting s, float x, float y, float maxW, Fnt nameFont) {
+      float yy = y;
+      if (c != null) {
+         this.txt(c, nameFont, nameFont.clip(s.name, maxW), x, y + (NAME_H - nameFont.height()) / 2.0F, this.txtCol());
+      }
+
+      yy += NAME_H;
+      String desc = null;
+      if (desc != null && !desc.isEmpty()) {
+         List<String> lines = this.wrap(fDesc(), desc, maxW + 14.0F, 2);
+         for (String line : lines) {
+            if (c != null) {
+               this.txt(c, fDesc(), line, x, yy + (DESC_LH - fDesc().height()) / 2.0F, C_DIM);
             }
-            y += 43f;
-        }
-        if (modules.isEmpty()) label(m, "No modules here", LIST_X + 12, CONTENT_TOP + 54, 7.5f, C_MUTED);
-        Gfx.scissor = null;
-        if (maxModuleScroll > 0) drawScrollbar(m, LIST_X + LIST_W - 5, CONTENT_TOP + 26, CONTENT_BOTTOM - CONTENT_TOP - 35, moduleScroll, maxModuleScroll);
-    }
 
-    private void drawDetails(Matrix3x2f m, float alpha) {
-        rect(m, DETAIL_X, CONTENT_TOP, DETAIL_W, CONTENT_BOTTOM - CONTENT_TOP, 7f, C_PANEL);
-        outline(m, DETAIL_X, CONTENT_TOP, DETAIL_W, CONTENT_BOTTOM - CONTENT_TOP, 7f, C_BORDER);
-        if (selectedModule == null) {
-            label(m, "Select a module", DETAIL_X + 14, CONTENT_TOP + 27, 8f, C_MUTED);
-            return;
-        }
+            yy += DESC_LH;
+         }
+      }
 
-        strong(m, clip(selectedModule.getName(), 156f, 9f), DETAIL_X + 12, CONTENT_TOP + 18, 9f, C_WHITE);
-        drawSwitch(m, DETAIL_X + DETAIL_W - 43, CONTENT_TOP + 7, selectedModule.isEnabled());
-        addHit(DETAIL_X + DETAIL_W - 49, CONTENT_TOP + 3, 39, 27, selectedModule::toggle, null);
-        label(m, clip(selectedModule.getDescription(), DETAIL_W - 24, 6.3f), DETAIL_X + 12, CONTENT_TOP + 31, 6.3f, C_MUTED);
-        rect(m, DETAIL_X + 10, CONTENT_TOP + 41, DETAIL_W - 20, 1, 0, C_BORDER);
+      return yy - y;
+   }
 
-        List<Setting<?>> settings = selectedModule.getSettings();
-        float contentHeight = 30f;
-        for (Setting<?> setting : settings) if (setting.isVisible()) contentHeight += setting instanceof NumberSetting ? 42f : 30f;
-        maxSettingsScroll = Math.max(0f, contentHeight - (CONTENT_BOTTOM - (CONTENT_TOP + 48f) - 2f));
-        settingsScroll = Math.max(0f, Math.min(maxSettingsScroll, settingsScroll));
-        float y = CONTENT_TOP + 51f - settingsScroll;
-        float clipY = CONTENT_TOP + 48f;
-        float clipH = CONTENT_BOTTOM - clipY - 2f;
-        setScissor(DETAIL_X + 1, clipY, DETAIL_W - 2, clipH);
-        drawBindRow(m, selectedModule.getBindSetting(), y, clipY, clipH);
-        y += 30f;
-        for (Setting<?> setting : settings) {
-            if (!setting.isVisible()) continue;
-            float rowH = setting instanceof NumberSetting ? 42f : 30f;
-            if (y + rowH >= clipY && y <= CONTENT_BOTTOM - 3f) drawSetting(m, setting, y, rowH, clipY, clipH);
-            y += rowH;
-        }
-        Gfx.scissor = null;
-        if (maxSettingsScroll > 0) drawScrollbar(m, DETAIL_X + DETAIL_W - 5, CONTENT_TOP + 49, 224, settingsScroll, maxSettingsScroll);
-    }
+   private float setting(Ctx c, Setting s, float x, float y, float w, int depth) {
+      if (s instanceof Bool b) {
+         return this.rowBoolean(c, b, x, y, w);
+      } else if (s instanceof Slider sl) {
+         return this.rowSlider(c, sl, x, y, w);
+      } else if (s instanceof Mode ms) {
+         return this.rowMode(c, ms, x, y, w);
+      } else if (s instanceof Multi ms) {
+         return this.rowMulti(c, ms, x, y, w);
+      } else if (s instanceof Section sec) {
+         return this.rowSection(c, sec, x, y, w);
+      } else if (s instanceof BindValue bs) {
+         return this.rowBind(c, bs, x, y, w);
+      } else if (s instanceof Button bt) {
+         return this.rowButton(c, bt, x, y, w);
+      } else if (s instanceof ColorValue cs) {
+         return this.rowColor(c, cs, x, y, w);
+      } else if (s instanceof TextValue ts) {
+         return this.rowText(c, ts, x, y, w);
+      } else if (s instanceof Group g) {
+         return this.rowGroup(c, g, x, y, w, depth);
+      }
 
-    private void drawBindRow(Matrix3x2f m, BindSetting bind, float y, float clipY, float clipH) {
-        rect(m, DETAIL_X + 10, y, DETAIL_W - 20, 25, 4f, C_FIELD);
-        label(m, "Bind", DETAIL_X + 17, y + 15.5f, 7f, C_MUTED);
-        String value = bindingSetting == bind ? "Press a key..." : bind.getValue().getDisplayName();
-        strong(m, value, DETAIL_X + DETAIL_W - 18 - Txt.wBold(value, 7f), y + 15.5f, 7f, bindingSetting == bind ? C_WHITE : C_MUTED);
-        addHitClipped(DETAIL_X + 10, y, DETAIL_W - 20, 25, () -> bindingSetting = bind, null,
-                DETAIL_X + 10, clipY, DETAIL_W - 20, clipH);
-    }
+      return 0.0F;
+   }
 
-    private void drawSetting(Matrix3x2f m, Setting<?> setting, float y, float rowH, float clipY, float clipH) {
-        float x = DETAIL_X + 10;
-        float w = DETAIL_W - 20;
-        boolean over = hovered(x, y, w, rowH - 2);
-        rect(m, x, y, w, rowH - 2, 4f, over ? 0xFF19191C : C_FIELD);
-        String name = setting.getName();
-        if (setting instanceof BooleanSetting bool) {
-            label(m, name, x + 7, y + 17, 7.2f, C_WHITE);
-            drawSwitch(m, x + w - 29, y + 7, bool.getValue());
-            addHitClipped(x, y, w, rowH, bool::toggle, null, x, clipY, w, clipH);
-        } else if (setting instanceof NumberSetting number) {
-            label(m, name, x + 7, y + 14, 7f, C_WHITE);
-            String value = format(number.getValue());
-            strong(m, value, x + w - 8 - Txt.wBold(value, 7f), y + 14, 7f, C_MUTED);
-            float sx = x + 8, sy = y + 25, sw = w - 16;
-            rect(m, sx, sy, sw, 3, 2, C_OFF);
-            double ratio = (number.getValue() - number.getMin()) / Math.max(0.0001, number.getMax() - number.getMin());
-            rect(m, sx, sy, sw * (float)Math.max(0, Math.min(1, ratio)), 3, 2, C_ON);
-            addHitClipped(sx, y + 20, sw, 18, () -> { draggingNumber = number; draggingX = sx; draggingW = sw; applyNumberDrag(mouseX); }, null, x, clipY, w, clipH);
-        } else if (setting instanceof ModeSetting mode) {
-            label(m, name, x + 7, y + 17, 7f, C_WHITE);
-            String value = mode.getValue();
-            strong(m, value, x + w - 9 - Txt.wBold(value, 7f), y + 17, 7f, C_MUTED);
-            addHitClipped(x, y, w, rowH, () -> cycleMode(mode, 1), () -> cycleMode(mode, -1), x, clipY, w, clipH);
-        } else if (setting instanceof MultiModeSetting multi) {
-            label(m, name, x + 7, y + 17, 7f, C_WHITE);
-            List<String> modes = multi.getModes();
-            String nextMode = modes.isEmpty() ? "—" : modes.get(Math.floorMod(multiModeCursor.getOrDefault(multi, 0), modes.size()));
-            String value = multi.selectedCount() + " · " + nextMode + (multi.isSelected(nextMode) ? " ✓" : " +");
-            value = clip(value, w - 68f, 6f);
-            strong(m, value, x + w - 9 - Txt.wBold(value, 6f), y + 17, 6f, C_MUTED);
-            addHitClipped(x, y, w, rowH, () -> cycleMulti(multi, multiModeCursor), null, x, clipY, w, clipH);
-        } else if (setting instanceof ButtonSetting button) {
-            label(m, name, x + 7, y + 17, 7f, C_WHITE);
-            String value = "Run";
-            strong(m, value, x + w - 9 - Txt.wBold(value, 7f), y + 17, 7f, C_WHITE);
-            addHitClipped(x, y, w, rowH, button::press, null, x, clipY, w, clipH);
-        } else if (setting instanceof BindSetting bind) {
-            label(m, name, x + 7, y + 17, 7f, C_WHITE);
-            String value = bindingSetting == bind ? "Press a key..." : bind.getValue().getDisplayName();
-            strong(m, value, x + w - 9 - Txt.wBold(value, 7f), y + 17, 7f, C_MUTED);
-            addHitClipped(x, y, w, rowH, () -> bindingSetting = bind, null, x, clipY, w, clipH);
-        } else if (setting instanceof ColorSetting color) {
-            label(m, name, x + 7, y + 17, 7f, C_WHITE);
-            Color v = color.getValue();
-            rect(m, x + w - 30, y + 7, 20, 13, 3, v.getRGB());
-            outline(m, x + w - 30, y + 7, 20, 13, 3, C_BORDER);
-            addHitClipped(x, y, w, rowH, () -> color.setValue(nextColor(color.getValue())), null, x, clipY, w, clipH);
-        } else if (setting instanceof StringSetting string) {
-            label(m, name, x + 7, y + 17, 7f, C_WHITE);
-            String value = string == textSetting ? editingText : string.getValue();
-            value = value == null ? "" : value;
-            value = clip(value, 112f, 6.6f);
-            strong(m, value.isEmpty() ? "Edit" : value, x + w - 9 - Txt.wBold(value.isEmpty() ? "Edit" : value, 6.6f), y + 17, 6.6f, C_MUTED);
-            addHitClipped(x, y, w, rowH, () -> {
-                textSetting = string;
-                editingText = string.getValue() == null ? "" : string.getValue();
-                originalText = editingText;
-            }, null, x, clipY, w, clipH);
-        } else {
-            label(m, name, x + 7, y + 17, 7f, C_WHITE);
-        }
-    }
+   private float rowSection(Ctx c, Section s, float x, float y, float w) {
+      if (c != null) {
+         this.txt(c, fDesc(), s.name, x, y + (NAME_H - fDesc().height()) / 2.0F, C_DIM);
+      }
 
-    private void drawAutoBuy(GuiGraphics graphics) {
-        // Reuse the same auction workspace from DaamkyClickGUI: catalog, rules and parser.
-        Render2D.beginFrame(graphics);
-        RenderItem.beginGuiFrame();
-        int accent = ThemeManager.current().accent().getRGB();
-        autoBuyPanel.render(graphics, LIST_X, CONTENT_TOP, W - LIST_X - 14f,
-                CONTENT_BOTTOM - CONTENT_TOP, 1f, 0.82f, accent,
-                Math.round(mouseX), Math.round(mouseY));
-        Render2D.flush();
-        graphics.nextStratum();
-    }
+      return NAME_H + 3.0F;
+   }
 
-    private void drawThemes(Matrix3x2f m, float alpha) {
-        rect(m, LIST_X, CONTENT_TOP, W - LIST_X - 14, CONTENT_BOTTOM - CONTENT_TOP, 7f, C_PANEL);
-        outline(m, LIST_X, CONTENT_TOP, W - LIST_X - 14, CONTENT_BOTTOM - CONTENT_TOP, 7f, C_BORDER);
-        label(m, "CLIENT THEMES", LIST_X + 12, CONTENT_TOP + 17, 6f, C_DIM);
-        List<ClientTheme> themes = ThemeManager.themes();
-        float x0 = LIST_X + 12, y0 = CONTENT_TOP + 30;
-        setScissor(LIST_X + 1, CONTENT_TOP + 24, W - LIST_X - 16, CONTENT_BOTTOM - CONTENT_TOP - 26);
-        for (int i = 0; i < themes.size(); i++) {
-            ClientTheme theme = themes.get(i);
-            int col = i % 2, row = i / 2;
-            float x = x0 + col * 218f, y = y0 + row * 42f;
-            boolean selected = ThemeManager.current().name().equals(theme.name());
-            rect(m, x, y, 204, 38, 5, selected ? 0xFF242428 : (hovered(x, y, 204, 38) ? 0xFF1B1B1E : C_FIELD));
-            outline(m, x, y, 204, 38, 5, selected ? 0xFF55555B : C_BORDER);
-            rect(m, x + 9, y + 9, 20, 20, 5, theme.accent().getRGB());
-            label(m, theme.name(), x + 39, y + 16, 8f, C_WHITE);
-            label(m, selected ? "Selected" : "Select theme", x + 39, y + 27, 6f, C_MUTED);
-            addHitClipped(x, y, 204, 38, () -> ThemeManager.select(theme.name()), null,
-                    LIST_X + 1, CONTENT_TOP + 24, W - LIST_X - 16, CONTENT_BOTTOM - CONTENT_TOP - 26);
-        }
-        Gfx.scissor = null;
-    }
+   /** Soft highlight behind a row while the mouse is over it. */
+   private void rowHover(Ctx c, Object key, float x, float y, float w, float h) {
+      float a = this.anim(new K(key, "rh"), this.over(x - 3.0F, y - 1.0F, w + 6.0F, h + 2.0F) && this.hitsOn && this.my > TOP + PAD, 18.0F);
+      if (a > 0.01F) {
+         this.rr(c, x - 3.0F, y - 1.0F, w + 6.0F, h + 2.0F, 4.0F, C_HOVER.a(a * 0.55F));
+      }
+   }
 
-    private void drawSwitch(Matrix3x2f m, float x, float y, boolean on) {
-        rect(m, x, y, 26, 12, 6, on ? C_ON : C_OFF);
-        rect(m, x + (on ? 15 : 2), y + 2, 8, 8, 4, on ? 0xFF101012 : 0xFFB7B7BC);
-    }
+   private void checkbox(Ctx c, float x, float y, float a) {
+      float sz = 9.0F;
+      this.rr(c, x, y, sz, sz, 2.5F, C_FIELD);
+      this.bd(c, x, y, sz, sz, 2.5F, C_BORDER.mix(C_ACCENT, a));
+      if (a > 0.02F) {
+         // fill pops in from the centre
+         float fs = sz * (0.35F + 0.65F * a);
+         this.rr(c, x + (sz - fs) / 2.0F, y + (sz - fs) / 2.0F, fs, fs, 2.5F * a, C_ACCENT.a(a));
+         float ca = Mth.clamp((a - 0.45F) / 0.55F, 0.0F, 1.0F);
+         if (ca > 0.01F) {
+            this.rr(c, x + 2.2F, y + 4.4F, 2.2F, 1.1F, 0.5F, C_KNOB_ON.a(ca));
+            this.rr(c, x + 3.6F, y + 3.6F, 3.4F, 1.1F, 0.5F, C_KNOB_ON.a(ca));
+         }
+      }
+   }
 
-    private void drawScrollbar(Matrix3x2f m, float x, float y, float h, float value, float max) {
-        rect(m, x, y, 2, h, 1, 0xFF222226);
-        float thumbH = Math.max(24f, h * h / (h + max));
-        float thumbY = y + (h - thumbH) * (max <= 0 ? 0 : value / max);
-        rect(m, x, thumbY, 2, thumbH, 1, 0xFF77777E);
-    }
+   private float rowBoolean(Ctx c, Bool s, float x, float y, float w) {
+      float h = this.labelBlock(null, s, x, y, w - 16.0F, fName());
+      float rh = Math.max(h, NAME_H);
+      if (c != null) {
+         this.rowHover(c, s, x, y, w, rh);
+         this.labelBlock(c, s, x, y, w - 16.0F, fName());
+         float a = this.anim(s, s.value, 18.0F);
+         this.checkbox(c, x + w - 9.0F, y + (NAME_H - 9.0F) / 2.0F, a);
+         this.hit(c, true, x, y, w, rh, () -> {
+            s.set(!s.value);
+            this.sfx(s.value ? 5 : 6);
+            this.invalidate();
+         }, null);
+      }
 
-    private static String clip(String text, float width, float size) {
-        if (text == null) return "";
-        String value = text;
-        while (!value.isEmpty() && Txt.wReg(value, size) > width) value = value.substring(0, value.length() - 1);
-        return value.equals(text) ? value : value + "…";
-    }
+      return h + 5.0F;
+   }
 
-    private static String format(double value) {
-        if (Math.abs(value - Math.round(value)) < 0.0001) return Long.toString(Math.round(value));
-        return String.format(Locale.ROOT, "%.2f", value)
-                .replaceAll("0+$", "")
-                .replaceAll("\\.$", "");
-    }
+   private float rowSlider(Ctx c, Slider s, float x, float y, float w) {
+      String value = s.text();
+      float vw = fName().width(value);
+      float h = this.labelBlock(null, s, x, y, w - vw - 6.0F, fName());
+      float ty = y + h + 2.0F;
+      if (c != null) {
+         this.labelBlock(c, s, x, y, w - vw - 6.0F, fName());
+         this.txt(c, fName(), value, x + w - vw, y + (NAME_H - fName().height()) / 2.0F, C_MUTED.mix(C_TEXT, this.rowOn * 0.6F));
+         float range = s.max - s.min;
+         float ratio = range <= 0.0F ? 0.0F : Mth.clamp((s.value - s.min) / range, 0.0F, 1.0F);
+         float shown = Mth.clamp(this.smooth(new K(s, "v"), ratio, 24.0F), 0.0F, 1.0F);
+         boolean hov = this.over(x - 2.0F, ty - 4.0F, w + 4.0F, 11.0F) && this.hitsOn && this.my > TOP + PAD;
+         float grow = this.anim(new K(s, "k"), hov || this.dragging(s), 20.0F);
+         this.rr(c, x, ty, w, 3.0F, 1.5F, C_OFF);
+         if (shown > 0.001F) {
+            this.rr(c, x, ty, Math.max(3.0F, w * shown), 3.0F, 1.5F, C_MUTED.mix(C_ACCENT, this.rowOn));
+         }
 
-    private static Color nextColor(Color current) {
-        float[] hsb = Color.RGBtoHSB(current.getRed(), current.getGreen(), current.getBlue(), null);
-        int rgb = Color.HSBtoRGB((hsb[0] + 0.08f) % 1f, Math.max(0.35f, hsb[1]), Math.max(0.55f, hsb[2]));
-        return new Color((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, current.getAlpha());
-    }
+         float ks = 6.0F + 2.0F * grow;
+         float kx = x + (w - ks) * shown;
+         this.rr(c, kx, ty + 1.5F - ks / 2.0F, ks, ks, ks / 2.0F, C_TEXT);
+         this.hit(c, true, x - 2.0F, ty - 4.0F, w + 4.0F, 11.0F, () -> {
+            this.dragX = x;
+            this.dragW = w;
+            this.dragSetting = s;
+            this.drag = r -> this.applySlider(s, r);
+            this.drag.apply(Mth.clamp((this.mx - x) / w, 0.0F, 1.0F));
+         }, null);
+      }
 
-    private static void cycleMode(ModeSetting setting, int direction) {
-        List<String> modes = setting.getVisibleModes();
-        if (modes.isEmpty()) return;
-        int index = Math.max(0, modes.indexOf(setting.getValue()));
-        int next = Math.floorMod(index + direction, modes.size());
-        setting.setValue(modes.get(next));
-    }
+      return h + 2.0F + 7.0F + 5.0F;
+   }
 
-    private static void cycleMulti(MultiModeSetting setting, java.util.IdentityHashMap<MultiModeSetting, Integer> cursor) {
-        List<String> modes = setting.getModes();
-        if (modes.isEmpty()) return;
-        int index = Math.floorMod(cursor.getOrDefault(setting, 0), modes.size());
-        String mode = modes.get(index);
-        setting.setSelected(mode, !setting.isSelected(mode));
-        cursor.put(setting, (index + 1) % modes.size());
-    }
+   private Object dragSetting;
 
-    private void applyNumberDrag(float localX) {
-        if (draggingNumber == null || draggingW <= 0f) return;
-        double ratio = Math.max(0d, Math.min(1d, (localX - draggingX) / draggingW));
-        double value = draggingNumber.getMin() + ratio * (draggingNumber.getMax() - draggingNumber.getMin());
-        draggingNumber.setValue(value);
-    }
+   private boolean dragging(Object s) {
+      return this.drag != null && this.dragSetting == s;
+   }
 
-    private void updateMouse(double x, double y) {
-        mouseX = (float)((x - originX) / scale);
-        mouseY = (float)((y - originY) / scale);
-    }
+   private void applySlider(Slider s, float ratio) {
+      float min = s.min;
+      float max = s.max;
+      float step = s.step;
+      float v = min + (max - min) * Mth.clamp(ratio, 0.0F, 1.0F);
+      if (step > 0.0F) {
+         v = min + Math.round((v - min) / step) * step;
+      }
 
-    @Override
-    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-        updateMouse(click.x(), click.y());
-        int button = click.button();
-        if (autoBuyPage) {
-            for (int i = hits.size() - 1; i >= 0; i--) {
-                Hit hit = hits.get(i);
-                if (hit.contains(mouseX, mouseY)) {
-                    Runnable action = button == 1 && hit.right() != null ? hit.right() : hit.left();
-                    if (action != null) action.run();
-                    return true;
-                }
+      v = Mth.clamp(v, min, max);
+      if (Math.abs(v - s.value) > 1.0E-6F) {
+         s.set(v);
+         if (this.now - this.lastSliderSound > 45L) {
+            this.lastSliderSound = this.now;
+            this.sfx(9);
+         }
+      }
+   }
+
+   private float rowMode(Ctx c, Mode s, float x, float y, float w) {
+      float h = this.labelBlock(null, s, x, y, w, fName());
+      float by = y + h + 2.0F;
+      float bh = 14.0F;
+      String[] entries = s.modes;
+      float listH = entries.length * 12.0F;
+      boolean open = this.opened.contains(s);
+      float t = this.anim(new K(s, "open"), open, 18.0F);
+      float total = h + 2.0F + bh + (listH + 2.0F) * t;
+
+      if (c != null) {
+         this.labelBlock(c, s, x, y, w, fName());
+         boolean hov = this.over(x, by, w, bh) && this.hitsOn && this.my > TOP + PAD;
+         float hv = this.anim(new K(s, "bh"), hov, 18.0F);
+         this.rr(c, x, by, w, bh, 4.0F, C_FIELD.mix(C_HOVER, hv));
+         this.bd(c, x, by, w, bh, 4.0F, C_BORDER.mix(C_MUTED, Math.max(t * 0.8F, hv * 0.4F)));
+         String cur = s.get();
+         String shown = cur == null ? "" : cur;
+         this.txt(c, fName(), fName().clip(shown, w - 22.0F), x + 6.0F, by + (bh - fName().height()) / 2.0F, this.txtCol());
+
+         // chevron: the "down" and "up" triangles cross-fade
+         float ax = x + w - 11.0F;
+         float ay = by + bh / 2.0F - 1.0F;
+         float prevLocal = this.localAlpha;
+         this.localAlpha = prevLocal * (1.0F - t);
+         this.rr(c, ax, ay, 5.0F, 1.0F, 0.0F, C_MUTED);
+         this.rr(c, ax + 1.0F, ay + 1.0F, 3.0F, 1.0F, 0.0F, C_MUTED);
+         this.rr(c, ax + 2.0F, ay + 2.0F, 1.0F, 1.0F, 0.0F, C_MUTED);
+         this.localAlpha = prevLocal * t;
+         this.rr(c, ax, ay + 2.0F, 5.0F, 1.0F, 0.0F, C_TEXT);
+         this.rr(c, ax + 1.0F, ay + 1.0F, 3.0F, 1.0F, 0.0F, C_TEXT);
+         this.rr(c, ax + 2.0F, ay, 1.0F, 1.0F, 0.0F, C_TEXT);
+         this.localAlpha = prevLocal;
+
+         this.hit(c, true, x, by, w, bh, () -> {
+            this.sfx(7);
+            if (!this.opened.remove(s)) {
+               this.opened.add(s);
             }
-            autoBuyPanel.mouseClicked(mouseX, mouseY, button);
-            return true;
-        }
-        if (bindingSetting != null) {
-            BindSetting bind = (BindSetting) bindingSetting;
-            bind.setValue(KeyBind.mouse(button));
-            bindingSetting = null;
-            return true;
-        }
-        for (int i = hits.size() - 1; i >= 0; i--) {
-            Hit hit = hits.get(i);
-            if (!hit.contains(mouseX, mouseY)) continue;
-            Runnable action = button == 1 && hit.right() != null ? hit.right() : hit.left();
-            if (action != null) action.run();
-            return true;
-        }
-        return true;
-    }
 
-    @Override
-    public boolean mouseReleased(MouseButtonEvent click) {
-        updateMouse(click.x(), click.y());
-        draggingNumber = null;
-        if (autoBuyPage) {
-            autoBuyPanel.mouseReleased(mouseX, mouseY, click.button());
-            return true;
-        }
-        return super.mouseReleased(click);
-    }
+            this.invalidate();
+         }, null);
 
-    @Override
-    public boolean mouseDragged(MouseButtonEvent click, double dx, double dy) {
-        updateMouse(click.x(), click.y());
-        if (autoBuyPage) {
-            if (autoBuyPanel.mouseDragged(mouseX, mouseY)) return true;
-        }
-        if (draggingNumber != null) {
-            updateMouse(click.x(), click.y());
-            applyNumberDrag(mouseX);
-            return true;
-        }
-        return super.mouseDragged(click, dx, dy);
-    }
+         if (t > 0.002F) {
+            boolean prevHits = this.hitsOn;
+            this.hitsOn = prevHits && t > 0.98F;
+            float ey = by + bh + 2.0F;
+            this.clip(c, x - 1.0F, ey, w + 2.0F, listH * t);
+            this.localAlpha = prevLocal * t;
+            this.rr(c, x, ey, w, listH, 4.0F, C_FIELD);
+            this.bd(c, x, ey, w, listH, 4.0F, C_BORDER);
+            for (int ei = 0; ei < entries.length; ei++) {
+               final String e = entries[ei];
+               boolean sel = e.equals(cur);
+               float eh = this.anim(new K(s, "eh" + e), this.over(x, ey, w, 12.0F) && this.hitsOn, 20.0F);
+               float es = this.anim(new K(s, "es" + e), sel, 18.0F);
+               if (eh > 0.01F) {
+                  this.rr(c, x + 1.5F, ey + 0.5F, w - 3.0F, 11.0F, 3.0F, C_HOVER.a(eh));
+               }
 
-    @Override
-    public boolean mouseScrolled(double x, double y, double horizontalAmount, double verticalAmount) {
-        updateMouse(x, y);
-        if (themesPage) return true;
-        if (autoBuyPage) return autoBuyPanel.mouseScrolled(mouseX, mouseY, verticalAmount);
-        if (mouseX >= DETAIL_X) settingsScroll = clamp(settingsScroll - (float)verticalAmount * 24f, 0f, maxSettingsScroll);
-        else if (mouseX >= LIST_X) moduleScroll = clamp(moduleScroll - (float)verticalAmount * 27f, 0f, maxModuleScroll);
-        return true;
-    }
+               this.txt(c, fName(), fName().clip(e, w - 16.0F), x + 6.0F + es * 1.5F, ey + (12.0F - fName().height()) / 2.0F, C_MUTED.mix(C_TEXT, Math.max(es, eh * 0.7F)));
+               if (es > 0.01F) {
+                  float ds = 3.0F * es;
+                  this.rr(c, x + w - 6.5F - ds / 2.0F, ey + 6.0F - ds / 2.0F, ds, ds, ds / 2.0F, C_ACCENT);
+               }
 
-    private static float clamp(float value, float min, float max) {
-        return Math.max(min, Math.min(max, value));
-    }
-
-    @Override
-    public boolean keyPressed(KeyEvent input) {
-        int key = input.key();
-        if (autoBuyPage && autoBuyPanel.keyPressed(key, input.scancode(), input.modifiers())) return true;
-        if (bindingSetting instanceof BindSetting bind) {
-            bind.setValue((key == 256 || key == 259 || key == 261) ? KeyBind.NONE : KeyBind.keyboard(key));
-            bindingSetting = null;
-            return true;
-        }
-        if (textSetting != null) {
-            if (key == 257 || key == 335) {
-                textSetting.setValue(editingText);
-                textSetting = null;
-                return true;
+               final int pick = ei;
+               this.hit(c, true, x, ey, w, 12.0F, () -> {
+                  s.select(pick);
+                  this.sfx(7);
+                  this.opened.remove(s);
+                  this.invalidate();
+               }, null);
+               ey += 12.0F;
             }
-            if (key == 256) {
-                textSetting.setValue(originalText);
-                textSetting = null;
-                return true;
-            }
-            if ((key == 259 || key == 261) && !editingText.isEmpty()) {
-                editingText = editingText.substring(0, editingText.length() - 1);
-                textSetting.setValue(editingText);
-                return true;
-            }
-            return true;
-        }
-        if (searchFocused) {
-            if (key == 256 || key == 257) searchFocused = false;
-            else if ((key == 259 || key == 261) && !search.isEmpty()) {
-                search = search.substring(0, search.length() - 1);
-                moduleScroll = 0f;
-                selectFirstModule();
-            }
-            return true;
-        }
-        if (key == 256) {
-            Minecraft.getInstance().setScreen(null);
-            return true;
-        }
-        return super.keyPressed(input);
-    }
 
-    @Override
-    public boolean charTyped(CharacterEvent input) {
-        if (autoBuyPage && autoBuyPanel.charTyped((char)input.codepoint(), input.modifiers())) return true;
-        String chars = input.codepointAsString();
-        if (chars == null || chars.isEmpty()) return true;
-        char ch = chars.charAt(0);
-        if (Character.isISOControl(ch)) return true;
-        if (textSetting != null) {
-            if (editingText.length() < 128) {
-                editingText += ch;
-                textSetting.setValue(editingText);
-            }
-            return true;
-        }
-        if (searchFocused && search.length() < 32) {
-            search += ch;
-            moduleScroll = 0f;
-            selectFirstModule();
-            return true;
-        }
-        return super.charTyped(input);
-    }
+            this.localAlpha = prevLocal;
+            this.unclip(c);
+            this.hitsOn = prevHits;
+         }
+      }
 
-    @Override
-    public void onClose() {
-        if (textSetting != null) textSetting.setValue(editingText);
-        autoBuyPanel.onGuiClosed();
-        super.onClose();
-    }
+      return total + 5.0F;
+   }
+
+   private float rowMulti(Ctx c, Multi s, float x, float y, float w) {
+      float h = this.labelBlock(null, s, x, y, w, fName());
+      float yy = y + h + 1.0F;
+      List<Setting> entries = s.children;
+      if (c != null) {
+         this.labelBlock(c, s, x, y, w, fName());
+         for (Setting entry : entries) {
+            if (!(entry instanceof Bool e)) {
+               continue;
+            }
+
+            this.rowHover(c, e, x, yy, w, 13.0F);
+            float a = this.anim(e, e.value, 18.0F);
+            this.txt(c, fName(), fName().clip(e.name, w - 16.0F), x, yy + (13.0F - fName().height()) / 2.0F, C_DIM.mix(this.txtCol(), a));
+            this.checkbox(c, x + w - 9.0F, yy + 2.0F, a);
+            this.hit(c, true, x, yy, w, 13.0F, () -> {
+               e.set(!e.value);
+               this.sfx(e.value ? 5 : 6);
+               this.invalidate();
+            }, null);
+            yy += 13.0F;
+         }
+      } else {
+         yy += entries.size() * 13.0F;
+      }
+
+      return yy - y + 4.0F;
+   }
+
+   private float rowBind(Ctx c, BindValue s, float x, float y, float w) {
+      boolean binding = this.bindSetting == s;
+      String label = binding ? "..." : s.text();
+      float cw = fName().width(label) + 12.0F;
+      float h = this.labelBlock(null, s, x, y, w - cw - 6.0F, fName());
+      if (c != null) {
+         this.labelBlock(c, s, x, y, w - cw - 6.0F, fName());
+         float cx = x + w - cw;
+         float cy = y + (NAME_H - 12.0F) / 2.0F;
+         float pulse = binding ? 0.55F + 0.45F * (float)Math.sin(this.now / 160.0D) : 0.0F;
+         float hv = this.anim(new K(s, "bh"), this.over(cx, cy, cw, 12.0F) && this.hitsOn, 18.0F);
+         this.rr(c, cx, cy, cw, 12.0F, 3.5F, C_FIELD.mix(C_HOVER, hv));
+         this.bd(c, cx, cy, cw, 12.0F, 3.5F, C_BORDER.mix(C_MUTED, Math.max(pulse, hv * 0.4F)));
+         this.txt(c, fName(), label, cx + 6.0F, cy + (12.0F - fName().height()) / 2.0F, binding ? C_TEXT : C_MUTED);
+         this.hit(c, true, cx, cy, cw, 12.0F, () -> {
+            this.sfx(8);
+            this.bindSetting = binding ? null : s;
+            this.bindModule = null;
+            this.editText = null;
+         }, null);
+      }
+
+      return h + 5.0F;
+   }
+
+   private float rowButton(Ctx c, Button s, float x, float y, float w) {
+      float bh = 15.0F;
+      if (c != null) {
+         boolean hov = this.over(x, y, w, bh) && this.hitsOn && this.my > TOP + PAD;
+         float a = this.anim(new K(s, "b"), hov, 18.0F);
+         float press = this.anim(new K(s, "p"), hov && this.mouseDown, 30.0F);
+         float inset = press * 0.8F;
+         this.rr(c, x + inset, y + inset, w - inset * 2.0F, bh - inset * 2.0F, 4.0F, C_FIELD.mix(C_HOVER, a));
+         this.bd(c, x + inset, y + inset, w - inset * 2.0F, bh - inset * 2.0F, 4.0F, C_BORDER.mix(C_MUTED, a * 0.5F));
+         String label = fName().clip(s.name, w - 10.0F);
+         this.txt(c, fName(), label, x + (w - fName().width(label)) / 2.0F, y + (bh - fName().height()) / 2.0F, C_MUTED.mix(C_TEXT, Math.max(this.rowOn * 0.7F, a)));
+         this.hit(c, true, x, y, w, bh, () -> {
+            this.sfx(7);
+            s.press();
+         }, null);
+      }
+
+      return bh + 5.0F;
+   }
+
+   private float rowColor(Ctx c, ColorValue s, float x, float y, float w) {
+      float h = Math.max(this.labelBlock(null, s, x, y, w - 24.0F, fName()), NAME_H);
+      boolean open = this.opened.contains(s);
+      float t = this.anim(new K(s, "open"), open, 18.0F);
+      float pickH = 3.0F * 11.0F;
+      float total = h + (3.0F + pickH) * t;
+
+      if (c != null) {
+         this.labelBlock(c, s, x, y, w - 24.0F, fName());
+         Color cur = s.value;
+         Col solid = new Col(cur.getRed(), cur.getGreen(), cur.getBlue(), 255);
+         float sx = x + w - 18.0F;
+         float sy = y + (NAME_H - 9.0F) / 2.0F;
+         float hv = this.anim(new K(s, "sw"), this.over(sx, sy, 18.0F, 9.0F) && this.hitsOn, 18.0F);
+         this.rr(c, sx, sy, 18.0F, 9.0F, 3.0F, solid);
+         this.bd(c, sx, sy, 18.0F, 9.0F, 3.0F, C_BORDER.mix(C_ACCENT, Math.max(t * 0.7F, hv * 0.5F)));
+         this.hit(c, true, x, y, w, h, () -> {
+            this.sfx(7);
+            if (!this.opened.remove(s)) {
+               this.opened.add(s);
+            }
+
+            this.invalidate();
+         }, null);
+
+         if (t > 0.002F) {
+            boolean prevHits = this.hitsOn;
+            this.hitsOn = prevHits && t > 0.98F;
+            float prevLocal = this.localAlpha;
+            float[] hsb = Color.RGBtoHSB(cur.getRed(), cur.getGreen(), cur.getBlue(), null);
+            float by = y + h + 3.0F;
+            this.clip(c, x - 1.0F, by, w + 2.0F, pickH * t);
+            this.localAlpha = prevLocal * t;
+            this.hsbBar(c, s, x, by, w, 0, hsb, cur.getAlpha());
+            this.hsbBar(c, s, x, by + 11.0F, w, 1, hsb, cur.getAlpha());
+            this.hsbBar(c, s, x, by + 22.0F, w, 2, hsb, cur.getAlpha());
+            this.localAlpha = prevLocal;
+            this.unclip(c);
+            this.hitsOn = prevHits;
+         }
+      }
+
+      return total + 5.0F;
+   }
+
+   private void hsbBar(Ctx c, ColorValue s, float x, float y, float w, int channel, float[] hsb, int alphaValue) {
+      int segs = 22;
+      float sw = w / segs;
+      for (int i = 0; i < segs; i++) {
+         float t = (i + 0.5F) / segs;
+         float hh = channel == 0 ? t : hsb[0];
+         float ss = channel == 1 ? t : hsb[1];
+         float bb = channel == 2 ? t : hsb[2];
+         int rgb = Color.HSBtoRGB(hh, ss, bb);
+         this.rr(c, x + i * sw, y + 2.0F, sw + 0.4F, 5.0F, 0.0F, new Col((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, 255));
+      }
+
+      float shown = this.smooth(new K(s, "hsb" + channel), hsb[channel], 26.0F);
+      float kx = x + (w - 4.0F) * Mth.clamp(shown, 0.0F, 1.0F);
+      this.rr(c, kx, y, 4.0F, 9.0F, 2.0F, C_TEXT);
+      this.hit(c, true, x - 2.0F, y, w + 4.0F, 9.0F, () -> {
+         this.dragX = x;
+         this.dragW = w;
+         this.dragSetting = s;
+         this.drag = r -> this.applyHsb(s, channel, r, alphaValue);
+         this.drag.apply(Mth.clamp((this.mx - x) / w, 0.0F, 1.0F));
+      }, null);
+   }
+
+   private void applyHsb(ColorValue s, int channel, float ratio, int alphaValue) {
+      Color cur = s.value;
+      float[] hsb = Color.RGBtoHSB(cur.getRed(), cur.getGreen(), cur.getBlue(), null);
+      hsb[channel] = Mth.clamp(ratio, 0.0F, 1.0F);
+      int rgb = Color.HSBtoRGB(hsb[0], hsb[1], hsb[2]);
+      s.set(new Color((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, alphaValue));
+   }
+
+   private float rowText(Ctx c, TextValue s, float x, float y, float w) {
+      float h = this.labelBlock(null, s, x, y, w, fName());
+      float fy = y + h + 2.0F;
+      float fh = 14.0F;
+      if (c != null) {
+         this.labelBlock(c, s, x, y, w, fName());
+         boolean editing = this.editText == s;
+         float a = this.anim(new K(s, "f"), editing, 16.0F);
+         this.rr(c, x, fy, w, fh, 4.0F, C_FIELD);
+         this.bd(c, x, fy, w, fh, 4.0F, C_BORDER.mix(C_MUTED, a));
+         String v = s.text();
+         String shown = fName().clip(v, w - 12.0F);
+         this.txt(c, fName(), shown, x + 6.0F, fy + (fh - fName().height()) / 2.0F, this.txtCol());
+         if (editing && (this.now / 500L) % 2L == 0L) {
+            this.rr(c, x + 6.5F + fName().width(shown), fy + 3.5F, 0.6F, fh - 7.0F, 0.0F, C_TEXT);
+         }
+
+         this.hit(c, true, x, fy, w, fh, () -> {
+            this.sfx(7);
+            this.editText = s;
+            this.bindModule = null;
+            this.bindSetting = null;
+            this.searchFocus = false;
+         }, null);
+      }
+
+      return h + 2.0F + fh + 5.0F;
+   }
+
+   private float rowGroup(Ctx c, Group g, float x, float y, float w, int depth) {
+      float h = this.labelBlock(null, g, x, y, w - 16.0F, fHead());
+      float rh = Math.max(h, NAME_H);
+      float t = this.anim(new K(g, "open"), g.open, 16.0F);
+
+      float kids = 0.0F;
+      float inner = x + 6.0F;
+      List<Setting> children = visibleSettings(g.children);
+      if (t > 0.002F) {
+         float yy = y + h + 2.0F;
+         for (Setting child : children) {
+            yy += this.setting(null, child, inner, yy, w - 6.0F, depth + 1);
+         }
+
+         kids = yy - (y + h + 2.0F);
+      }
+
+      if (c != null) {
+         this.rowHover(c, g, x, y, w, rh);
+         this.labelBlock(c, g, x, y, w - 16.0F, fHead());
+         this.checkbox(c, x + w - 9.0F, y + (NAME_H - 9.0F) / 2.0F, this.anim(new K(g, "cb"), g.open, 18.0F));
+         this.hit(c, true, x, y, w, rh, () -> {
+            g.open = !g.open;
+            this.sfx(g.open ? 5 : 6);
+            this.invalidate();
+         }, null);
+
+         if (t > 0.002F) {
+            boolean prevHits = this.hitsOn;
+            this.hitsOn = prevHits && t > 0.98F;
+            float start = y + h + 2.0F;
+            this.clip(c, x - 1.0F, start, w + 2.0F, kids * t);
+            float yy = start;
+            for (Setting child : children) {
+               yy += this.setting(c, child, inner, yy, w - 6.0F, depth + 1);
+            }
+
+            if (yy > start) {
+               this.rr(c, x + 1.0F, start, 0.6F, yy - start - 4.0F, 0.3F, C_BORDER);
+            }
+
+            this.unclip(c);
+            this.hitsOn = prevHits;
+         }
+      }
+
+      return h + (kids > 0.0F ? 2.0F + kids * t : 0.0F) + 5.0F;
+   }
+
+   // =====================================================================
+   //  input
+   // =====================================================================
+
+   private void updateMouse(double x, double y) {
+      this.mx = (float)((x - this.ox) / this.scale);
+      this.my = (float)((y - this.oy) / this.scale);
+   }
+
+   @Override
+   public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+      if (this.closing) {
+         return true;
+      }
+
+      this.updateMouse(click.x(), click.y());
+      int button = click.button();
+      this.mouseDown = true;
+
+      if ((this.bindModule != null || this.bindSetting != null) && button == 0) {
+         // a left click cancels an active key capture
+         this.bindModule = null;
+         this.bindSetting = null;
+         this.sfx(14);
+         return true;
+      }
+
+      boolean inView = this.mx >= SB && this.mx <= W && this.my >= TOP + PAD && this.my <= H - PAD;
+      for (int i = this.hits.size() - 1; i >= 0; i--) {
+         Hit h = this.hits.get(i);
+         if (!h.contains(this.mx, this.my) || h.content && !inView) {
+            continue;
+         }
+
+         Runnable r = button == 0 ? h.left : (button == 1 ? h.right : (button == 2 ? h.middle : null));
+         if (r == null) {
+            continue;
+         }
+
+         this.searchFocus = false;
+         this.editText = null;
+         r.run();
+         this.invalidate();
+         return true;
+      }
+
+      this.searchFocus = false;
+      this.editText = null;
+      this.bindModule = null;
+      this.bindSetting = null;
+      return true;
+   }
+
+   @Override
+   public boolean mouseReleased(MouseButtonEvent click) {
+      this.drag = null;
+      this.dragSetting = null;
+      this.mouseDown = false;
+      return super.mouseReleased(click);
+   }
+
+   @Override
+   public boolean mouseDragged(MouseButtonEvent click, double offsetX, double offsetY) {
+      if (this.drag != null) {
+         this.updateMouse(click.x(), click.y());
+         this.drag.apply(Mth.clamp((this.mx - this.dragX) / this.dragW, 0.0F, 1.0F));
+         return true;
+      }
+
+      return super.mouseDragged(click, offsetX, offsetY);
+   }
+
+   @Override
+   public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+      this.updateMouse(mouseX, mouseY);
+      if (this.mx >= SB) {
+         this.scrollTarget = Mth.clamp(this.scrollTarget - (float)verticalAmount * 26.0F, 0.0F, this.maxScroll);
+         this.scrollAt = System.currentTimeMillis();
+         return true;
+      }
+
+      return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+   }
+
+   @Override
+   public boolean keyPressed(KeyEvent input) {
+      int key = input.key();
+
+      if (this.bindModule != null || this.bindSetting != null) {
+         if (key == 256) {
+            this.sfx(14);
+         } else {
+            boolean clear = key == 261 || key == 259;
+            if (this.bindModule != null) {
+               this.bindModule.setBind(clear ? KeyBind.NONE : KeyBind.keyboard(key));
+            } else {
+               this.bindSetting.set(clear ? KeyBind.NONE : KeyBind.keyboard(key));
+            }
+
+            this.sfx(clear ? 12 : 11);
+         }
+
+         this.bindModule = null;
+         this.bindSetting = null;
+         this.invalidate();
+         return true;
+      }
+
+      if (this.editText != null) {
+         if (key == 259) {
+            String v = this.editText.text();
+            if (!v.isEmpty()) {
+               this.editText.set(v.substring(0, v.length() - 1));
+            }
+         } else if (key == 257 || key == 335) {
+            this.sfx(13);
+            this.editText = null;
+         } else if (key == 256) {
+            this.sfx(14);
+            this.editText = null;
+         }
+
+         return true;
+      }
+
+      boolean printable = key == 32 || key >= 48 && key <= 57 || key >= 65 && key <= 90;
+      if (printable && this.editText == null) {
+         this.pendingChar = key >= 65 && key <= 90 ? (char)(key + 32) : (char)key;
+         this.pendingAt = System.currentTimeMillis();
+      }
+
+      if (this.searchFocus) {
+         if (key == 259) {
+            if (!this.search.isEmpty()) {
+               this.search = this.search.substring(0, this.search.length() - 1);
+               this.scrollTarget = 0.0F;
+               this.invalidate();
+            }
+         } else if (key == 257 || key == 335 || key == 256) {
+            this.searchFocus = false;
+         }
+
+         return true;
+      }
+
+      if (printable && this.bindModule == null && this.bindSetting == null) {
+         // typing anywhere starts a search
+         this.searchFocus = true;
+         return true;
+      }
+
+      if (key == 258) {
+         // TAB focuses the search field
+         this.searchFocus = true;
+         return true;
+      }
+
+      // NOTE: the menu key (RShift) is handled by ModuleManager -> MenuModule.toggle(),
+      // MenuModule.onDisable() then calls requestClose(). Do not close here, otherwise the
+      // same key press that opened the menu would close it again.
+      return super.keyPressed(input);
+   }
+
+   private void typeChar(char ch) {
+      if (this.editText != null) {
+         String candidate = this.editText.text() + ch;
+         if (candidate.length() <= 64) {
+            this.editText.set(candidate);
+         }
+
+         return;
+      }
+
+      if (this.bindModule != null || this.bindSetting != null) {
+         return;
+      }
+
+      this.searchFocus = true;
+      if (this.search.length() < 32) {
+         this.search += ch;
+         this.scrollTarget = 0.0F;
+         this.invalidate();
+      }
+   }
+
+   @Override
+   public boolean charTyped(CharacterEvent input) {
+      char ch = (char)input.codepoint();
+      if (Character.isISOControl(ch)) {
+         return true;
+      }
+
+      this.pendingChar = 0;
+      this.typeChar(ch);
+      return true;
+   }
+
+   private static int iconFor(int category) {
+      return switch (category) {
+         case 0 -> Icons.COMBAT;
+         case 1 -> Icons.MOVEMENT;
+         case 2 -> Icons.RENDER;
+         case 3 -> Icons.PLAYER;
+         case 6 -> Icons.THEMES;
+         case 7 -> Icons.ITEMS;
+         default -> Icons.UTIL;
+      };
+   }
+
+   // =====================================================================
+   //  thin adapters: they let the original System GUI code run unchanged on 1.21.11
+   // =====================================================================
+
+   /** RGBA colour with the same helpers the original used (alpha multiply, mix). */
+   private static final class Col {
+      final int r;
+      final int g;
+      final int b;
+      final int al;
+
+      Col(int r, int g, int b, int a) {
+         this.r = r;
+         this.g = g;
+         this.b = b;
+         this.al = a;
+      }
+
+      Col a(float k) {
+         return new Col(this.r, this.g, this.b, Math.round(Mth.clamp(this.al * k, 0.0F, 255.0F)));
+      }
+
+      Col mix(Col o, float t) {
+         float u = Mth.clamp(t, 0.0F, 1.0F);
+         return new Col(Math.round(this.r + (o.r - this.r) * u), Math.round(this.g + (o.g - this.g) * u),
+            Math.round(this.b + (o.b - this.b) * u), Math.round(this.al + (o.al - this.al) * u));
+      }
+
+      int argb() {
+         return this.al << 24 | this.r << 16 | this.g << 8 | this.b;
+      }
+   }
+
+   /** A font of the MSDF atlas at a fixed size. */
+   private static final class Fnt {
+      private static final Map<String, Fnt> CACHE = new HashMap<>();
+      final FontAtlas atlas;
+      final float size;
+
+      private Fnt(FontAtlas atlas, float size) {
+         this.atlas = atlas;
+         this.size = size;
+      }
+
+      static Fnt of(String name, float size) {
+         return CACHE.computeIfAbsent(name + size, k -> {
+            FontAtlas atlas = null;
+            for (String path : new String[]{name, "msdf/" + name}) {
+               try {
+                  atlas = Fonts.get(path);
+                  if (atlas != null) {
+                     break;
+                  }
+               } catch (Throwable ignored) {
+               }
+            }
+
+            if (atlas == null) {
+               atlas = Fonts.regular();
+            }
+
+            return new Fnt(atlas, size);
+         });
+      }
+
+      float height() {
+         return this.atlas == null ? this.size : this.atlas.lineHeight * this.size;
+      }
+
+      float width(String s) {
+         return s == null || s.isEmpty() ? 0.0F : MsdfText.width(this.atlas, s, this.size);
+      }
+
+      String clip(String s, float maxW) {
+         if (s == null) {
+            return "";
+         }
+
+         if (this.width(s) <= maxW) {
+            return s;
+         }
+
+         int n = s.length();
+         while (n > 0 && this.width(s.substring(0, n)) > maxW) {
+            n--;
+         }
+
+         return s.substring(0, n);
+      }
+   }
+
+   /** Draw context: matrix stack, scissor stack and the SDF/MSDF primitives. */
+   private static final class Ctx {
+      final float mouseX;
+      final float mouseY;
+      private Matrix3x2f m;
+      private final ArrayDeque<Matrix3x2f> stack = new ArrayDeque<>();
+      private final ArrayList<ScreenRectangle> scissors = new ArrayList<>();
+      private final Vector2f tmp = new Vector2f();
+
+      Ctx(GuiGraphics g, int mouseX, int mouseY) {
+         this.mouseX = mouseX;
+         this.mouseY = mouseY;
+         this.m = new Matrix3x2f(g.pose());
+      }
+
+      Matrix3x2f pose() {
+         return this.m;
+      }
+
+      void pushMatrix() {
+         this.stack.push(new Matrix3x2f(this.m));
+      }
+
+      void popMatrix() {
+         this.m = this.stack.pop();
+      }
+
+      void draw() {
+      }
+
+      void drawRoundedRect(float x, float y, float w, float h, float r, Col col) {
+         if (col.al > 0 && w > 0.0F && h > 0.0F) {
+            SdfRect.fill(this.m, x, y, w, h, r, col.argb());
+         }
+      }
+
+      void drawRoundedBorder(float x, float y, float w, float h, float thickness, float r, Col col) {
+         if (col.al > 0 && w > 0.0F && h > 0.0F) {
+            SdfRect.border(this.m, x, y, w, h, r, thickness, col.argb());
+         }
+      }
+
+      void drawText(Fnt f, String s, float x, float y, Col col) {
+         if (col.al > 0 && f.atlas != null) {
+            MsdfText.draw(this.m, f.atlas, s, x, y, f.size, col.argb(), MsdfText.baseWeight);
+         }
+      }
+
+      void icon(int cp, float x, float y, float size, Col col) {
+         if (col.al > 0) {
+            Txt.icon(this.m, cp, x, y, size, col.argb());
+         }
+      }
+
+      void enableScissor(float x1, float y1, float x2, float y2) {
+         this.m.transformPosition(x1, y1, this.tmp);
+         float ax = this.tmp.x;
+         float ay = this.tmp.y;
+         this.m.transformPosition(x2, y2, this.tmp);
+         int l = (int)Math.floor(Math.min(ax, this.tmp.x));
+         int t = (int)Math.floor(Math.min(ay, this.tmp.y));
+         int r = (int)Math.ceil(Math.max(ax, this.tmp.x));
+         int b = (int)Math.ceil(Math.max(ay, this.tmp.y));
+         ScreenRectangle rect = new ScreenRectangle(l, t, Math.max(0, r - l), Math.max(0, b - t));
+         if (!this.scissors.isEmpty()) {
+            ScreenRectangle top = this.scissors.get(this.scissors.size() - 1);
+            ScreenRectangle both = top.intersection(rect);
+            rect = both == null ? new ScreenRectangle(0, 0, 0, 0) : both;
+         }
+
+         this.scissors.add(rect);
+         Gfx.scissor = rect;
+      }
+
+      void disableScissor() {
+         if (!this.scissors.isEmpty()) {
+            this.scissors.remove(this.scissors.size() - 1);
+         }
+
+         Gfx.scissor = this.scissors.isEmpty() ? null : this.scissors.get(this.scissors.size() - 1);
+      }
+   }
 }

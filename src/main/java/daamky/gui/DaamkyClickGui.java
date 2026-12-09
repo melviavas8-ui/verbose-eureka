@@ -275,7 +275,7 @@ public class DaamkyClickGui extends Screen {
     public void tick() {
         super.tick();
         if (closing && openT <= 0f) super.onClose();
-        else if (!closing && (GuiStyle.isDarklayer() || !GuiStyle.WINDOW.equals(GuiStyle.current()))) {
+        else if (!closing && !GuiStyle.WINDOW.equals(GuiStyle.current())) {
             // The Type setting was switched to another style.
             if (minecraft != null) minecraft.setScreen(GuiStyle.create());
         }

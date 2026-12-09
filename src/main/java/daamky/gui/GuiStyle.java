@@ -19,35 +19,45 @@ public final class GuiStyle {
     public static final String WINDOW = "Window";
     public static final String DROPDOWN = "DropDown";
     public static final String RADIAL = "Radial";
-    public static final String DARKLAYER = "Darklayer";
-    public static final String LEGACY = "Legacy";
     public static final List<String> NAMES = List.of(WINDOW, DROPDOWN, RADIAL);
 
     private static final Gson GSON = new Gson();
     private static final String FILE = "gui.daamky";
-    private static final String STYLE_FILE = "interface.daamky";
     private static String current = load();
-    private static String currentUiStyle = loadUiStyle();
+
+    /** Darklayer = the single System GUI (default), Legacy = the old Window / DropDown / Radial GUIs. */
+    public static final String DARKLAYER = "Darklayer";
+    public static final String LEGACY = "Legacy";
+    public static final List<String> LAYERS = List.of(DARKLAYER, LEGACY);
+    private static String layer = loadLayer();
 
     private GuiStyle() {}
 
     public static String current() { return current; }
 
-    /** The top-level interface skin. Darklayer is the first-launch default. */
-    public static String uiStyle() { return currentUiStyle; }
+    public static String layer() { return layer; }
 
-    public static boolean isDarklayer() { return DARKLAYER.equals(currentUiStyle); }
+    public static boolean darklayer() { return DARKLAYER.equals(layer); }
 
-    public static boolean isLegacy() { return LEGACY.equals(currentUiStyle); }
-
-    public static void selectUiStyle(String name) {
-        if (name == null) return;
-        String normalized = name.equalsIgnoreCase(DARKLAYER) ? DARKLAYER
-                : name.equalsIgnoreCase(LEGACY) ? LEGACY : null;
-        if (normalized != null && !normalized.equals(currentUiStyle)) {
-            currentUiStyle = normalized;
-            saveUiStyle();
+    public static String findLayer(String name) {
+        if (name != null) {
+            for (String l : LAYERS) {
+                if (l.equalsIgnoreCase(name.trim())) return l;
+            }
         }
+        return layer;
+    }
+
+    /** Switches Darklayer / Legacy and swaps an open ClickGUI for the matching one. */
+    public static void selectLayer(String name) {
+        String exact = findLayer(name);
+        if (exact.equals(layer)) return;
+        layer = exact;
+        save();
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        mc.execute(() -> {
+            if (isClientGui(mc.screen)) mc.setScreen(create());
+        });
     }
 
     public static boolean isDropDown() { return DROPDOWN.equals(current); }
@@ -75,40 +85,9 @@ public final class GuiStyle {
 
     /** Creates the ClickGUI screen for the selected style. */
     public static Screen create() {
-        if (isDarklayer()) return new SystemGuiScreen();
+        if (darklayer()) return new SystemGuiScreen();
         if (isRadial()) return new DaamkyRadialGui();
         return isDropDown() ? new DaamkyDropDownGui() : new DaamkyClickGui();
-    }
-
-
-    private static String loadUiStyle() {
-        try {
-            Path file = ConfigManager.systemDirectory().resolve(STYLE_FILE);
-            if (!Files.exists(file)) return DARKLAYER;
-            try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-                JsonObject json = GSON.fromJson(reader, JsonObject.class);
-                if (json != null && json.has("style")) {
-                    String value = json.get("style").getAsString();
-                    if (value.equalsIgnoreCase(LEGACY)) return LEGACY;
-                    if (value.equalsIgnoreCase(DARKLAYER)) return DARKLAYER;
-                }
-            }
-        } catch (Exception ignored) {
-        }
-        return DARKLAYER;
-    }
-
-    private static void saveUiStyle() {
-        try {
-            Files.createDirectories(ConfigManager.systemDirectory());
-            Path file = ConfigManager.systemDirectory().resolve(STYLE_FILE);
-            JsonObject json = new JsonObject();
-            json.addProperty("style", currentUiStyle);
-            try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
-                GSON.toJson(json, writer);
-            }
-        } catch (Exception ignored) {
-        }
     }
 
     private static String findExact(String name) {
@@ -137,12 +116,31 @@ public final class GuiStyle {
         return WINDOW;
     }
 
+    private static String loadLayer() {
+        try {
+            Path file = ConfigManager.systemDirectory().resolve(FILE);
+            if (Files.exists(file)) {
+                try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+                    JsonObject json = GSON.fromJson(reader, JsonObject.class);
+                    if (json != null && json.has("layer")) {
+                        String l = json.get("layer").getAsString();
+                        if (LEGACY.equalsIgnoreCase(l)) return LEGACY;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // Default to Darklayer.
+        }
+        return DARKLAYER;
+    }
+
     private static void save() {
         try {
             Files.createDirectories(ConfigManager.systemDirectory());
             Path file = ConfigManager.systemDirectory().resolve(FILE);
             JsonObject json = new JsonObject();
             json.addProperty("type", current);
+            json.addProperty("layer", layer);
             try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
                 GSON.toJson(json, writer);
             }
