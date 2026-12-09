@@ -90,7 +90,8 @@
     "accessor.AvatarRendererAccessor",
     "accessor.MultiPlayerGameModeAccessor",
     "accessor.HeldItemRendererAccessor",
-    "accessor.PostPassAccessor"
+    "accessor.PostPassAccessor",
+    "PulseKillEffectBridgeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
