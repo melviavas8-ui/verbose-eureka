@@ -91,11 +91,10 @@ public final class AuraConfig {
         ChatMessage.brandmessage("Applied HypeMC Preset");
     }
 
-    // --- Shard presets ---
+    // --- FunTime2 presets (ex-Shard) ---
 
     public static void applySpaceTimesTest(AuraModule aura) {
-        aura.mode.setValue("Shard");
-        aura.shardModel.setValue("Shard-2.0");
+        aura.mode.setValue("FunTime2");
         aura.attackRange.setValue(3.1);
         aura.lookRange.setValue(0.9);
         aura.keepTargetRange.setValue(4.4);
@@ -123,12 +122,11 @@ public final class AuraConfig {
         aura.getAimAssistSpeed().setValue(14.0);
         aura.getAimAssistSmoothness().setValue(6.0);
 
-        ChatMessage.brandmessage("Applied SpaceTimes Test Preset");
+        ChatMessage.brandmessage("Applied SpaceTimes Test Preset (FunTime2)");
     }
 
     public static void applySkyTimeTest(AuraModule aura) {
-        aura.mode.setValue("Shard");
-        aura.shardModel.setValue("Shard-2.0");
+        aura.mode.setValue("FunTime2");
         aura.attackRange.setValue(3.1);
         aura.lookRange.setValue(0.9);
         aura.keepTargetRange.setValue(4.4);
@@ -156,7 +154,7 @@ public final class AuraConfig {
         aura.getAimAssistSpeed().setValue(14.0);
         aura.getAimAssistSmoothness().setValue(6.0);
 
-        ChatMessage.brandmessage("Applied SkyTime Test Preset");
+        ChatMessage.brandmessage("Applied SkyTime Test Preset (FunTime2)");
     }
 
 }

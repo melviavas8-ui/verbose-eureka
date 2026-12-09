@@ -371,7 +371,7 @@ public final class Modules {
             case PLAYER -> 3;
             case MISC -> 4;
             case DISPLAY -> 6;
-            case AUTOBUY -> 7;
+            case AUTOBUY, HVH -> 7;
         };
     }
 

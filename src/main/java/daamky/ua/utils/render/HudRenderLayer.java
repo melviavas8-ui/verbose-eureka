@@ -56,12 +56,7 @@ public final class HudRenderLayer {
       if (shouldRender(client)) {
          Hud hud = Hud.getInstance();
          if (hud != null && hud.isEnabled()) {
-            if (daamky.gui.GuiStyle.darklayer()) {
-               daamky.hud.SysHud.render(graphics);
-            } else {
-               daamky.hud.DaamkyHud.render(graphics);
-            }
-
+            daamky.hud.DaamkyHud.render(graphics);
             graphics.nextStratum();
          }
       }

@@ -59,7 +59,7 @@ public class DaamkyClickGui extends Screen {
             new Nav("Combat", Icons.COMBAT, 0, 81), new Nav("Movement", Icons.MOVEMENT, 1, 112.5f),
             new Nav("Render", Icons.RENDER, 2, 144), new Nav("Player", Icons.PLAYER, 3, 175.5f),
             new Nav("Util", Icons.UTIL, 4, 207), new Nav("Configs", Icons.CONFIGS, 5, 258),
-            new Nav("Themes", Icons.THEMES, 6, 290), new Nav("HvH", Icons.ITEMS, 7, 341)};
+            new Nav("Themes", Icons.THEMES, 6, 290), new Nav("AutoBuy", Icons.ITEMS, 7, 341)};
 
     private record Hit(float x, float y, float w, float h, Runnable left, Runnable right, Runnable mid) {
         Hit(float x, float y, float w, float h, Runnable left, Runnable right) { this(x, y, w, h, left, right, null); }

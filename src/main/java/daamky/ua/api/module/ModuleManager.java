@@ -272,6 +272,10 @@ public final class ModuleManager {
          this.register(new AutoMine());
          this.register(new WindJump());
          this.register(new AutoWarden());
+         for (Module hvhModule : daamky.ua.api.module.impl.hvh.HvH.all()) {
+            this.register(hvhModule);
+         }
+
          this.register(new GoldHPIndicator());
          this.register(new AutoMaceSwap());
          this.register(new RichDog());

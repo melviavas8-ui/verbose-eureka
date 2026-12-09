@@ -5,8 +5,9 @@ import java.util.HashMap;
 import daamky.ua.api.module.impl.combat.aura.rotations.SpookyTime3Angle;
 import daamky.ua.api.module.impl.combat.aura.rotations.MatrixFastAngle;
 import daamky.ua.api.module.impl.combat.aura.rotations.NoRotateAngle;
-import daamky.ua.api.module.impl.combat.aura.rotations.ShardAngle;
-import daamky.ua.api.module.impl.combat.aura.rotations.ShardSnapAngle;
+import daamky.ua.api.module.impl.combat.aura.rotations.FunTime2Angle;
+import daamky.ua.api.module.impl.combat.aura.rotations.HvHAngle;
+import daamky.ua.api.module.impl.combat.aura.rotations.NeuroAngle;
 import daamky.ua.api.module.impl.combat.aura.rotations.WhiteRiseAngle;
 import java.util.List;
 import java.util.Map;
@@ -123,8 +124,8 @@ public class AuraModule extends Module {
     public final ModeSetting mode = this.register(
         new ModeSetting(
             "Mode",  "Aura rotation mode.",  "MatrixNew",  
-            "MatrixNew",  "Snap",  "Legit",  "Legit Snap",  "FunTime",  "SpookyTime",  "SpookyTime2",  "SpookyTime3",  
-            "ReallyWorld",  "Byram",  "HolyWorld", "Shard", "Matrix/Fast 2", "WhiteRise", "NoRotate"
+            "MatrixNew",  "Snap",  "Legit",  "Legit Snap",  "FunTime",  "FunTime2",  "SpookyTime",  "SpookyTime2",  "SpookyTime3",  
+            "ReallyWorld",  "Byram",  "HolyWorld", "HvH", "Neuro", "Matrix/Fast 2", "WhiteRise", "NoRotate"
         )
     );
 
@@ -133,9 +134,8 @@ public class AuraModule extends Module {
     public final NumberSetting legitSpeed = this.register(new NumberSetting( "Legit Speed",  "Legit yaw blend speed.", 0.08, 0.02, 0.4, 0.01));
     public final NumberSetting aimAssistSpeed = new NumberSetting( "AimAssist Speed",  "", 14.0, 0.5, 20.0, 0.1);
     public final NumberSetting aimAssistSmoothness = new NumberSetting( "AimAssist Smoothness",  "", 6.0, 1.0, 10.0, 0.1);
-    public final ModeSetting shardModel = this.register(
-        new ModeSetting("Shard Model", "Aspect Shard rotation profile.", "Shard-2.0", "Shard-2.0", "Snap-1.0")
-    );
+    // Shard removed — replaced by FunTime2 / HvH / Neuro from Phobia
+    // public final ModeSetting shardModel = ...
 
     public final BooleanSetting neuroDatasetCapture = this.register(new BooleanSetting( "Neuro Dataset",  "", false));
     public final ModeSetting neuroDatasetFormat = this.register(new ModeSetting( "Neuro Format",  "",  "JSONL",  "JSONL",  "CSV"));
@@ -217,7 +217,7 @@ public class AuraModule extends Module {
         this.timeOnTick.visibleWhen(() -> this.mode.is( "Snap"));
         this.speedValue.visibleWhen(() -> this.mode.is( "Snap"));
         this.legitSpeed.visibleWhen(() -> this.mode.is( "Legit"));
-        this.shardModel.visibleWhen(() -> this.mode.is("Shard"));
+        // shardModel removed with Shard rotation
         
         this.neuroDatasetCapture.visibleWhen(() -> this.mode.is( "Neuro"));
         this.neuroDatasetFormat.visibleWhen(() -> this.mode.is( "Neuro") && this.neuroDatasetCapture.getValue());
@@ -317,8 +317,6 @@ public class AuraModule extends Module {
 
     @Override
     protected void onDisable() {
-        ShardAngle.reset();
-        ShardSnapAngle.reset();
         WhiteRiseAngle.reset();
         if (RotationController.isRotating()) {
             RotationController.hardReset();
@@ -865,8 +863,9 @@ public class AuraModule extends Module {
         Minecraft client = Minecraft.getInstance();
         ElytraTarget elytraTarget = ElytraTarget.getInstance();
         if (client.player != null && client.player.isFallFlying() && elytraTarget != null && elytraTarget.isEnabled()
-            && !this.mode.is("Shard") && !this.mode.is("Matrix/Fast 2")
-            && !this.mode.is("WhiteRise") && !this.mode.is("NoRotate")) {
+            && !this.mode.is("Matrix/Fast 2")
+            && !this.mode.is("WhiteRise") && !this.mode.is("NoRotate")
+            && !this.mode.is("HvH") && !this.mode.is("FunTime2")) {
             return new LinearConstructor();
         } else {
             String var3 = this.mode.getValue();
@@ -874,6 +873,7 @@ public class AuraModule extends Module {
                 case "MatrixNew" -> new Matrix();
                 case "Snap" -> new SnapAngle();
                 case "FunTime" -> new FunTimeSnapAngle();
+                case "FunTime2" -> new FunTime2Angle();
                 case "FunTime New" -> new FTProfileAngle();
                 case "FT","FTAngle" -> new FTAngle();
                 case "SpookyTime"  -> new SpookyTimeAngle();
@@ -882,7 +882,8 @@ public class AuraModule extends Module {
                 case "Legit" -> this.legitAngle;
                 case "HolyWorld" -> HWangle.INSTANCE;
                 case "Legit Snap" -> new LegitSnap();
-                case "Shard" -> this.shardModel.is("Snap-1.0") ? new ShardSnapAngle() : new ShardAngle();
+                case "HvH" -> new HvHAngle();
+                case "Neuro" -> new NeuroAngle();
                 case "Matrix/Fast 2" -> new MatrixFastAngle();
                 case "WhiteRise" -> new WhiteRiseAngle();
                 case "NoRotate" -> new NoRotateAngle();
@@ -1332,10 +1333,6 @@ public class AuraModule extends Module {
         int performed = attackHandler.getCount() - before;
         if (performed > 0) {
             this.reducedHitboxAttackCounter += performed;
-            if (this.mode.is("Shard")) {
-                ShardAngle.onAttack();
-                ShardSnapAngle.onAttack();
-            }
         }
     }
 

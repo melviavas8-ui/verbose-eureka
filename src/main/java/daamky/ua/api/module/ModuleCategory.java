@@ -8,7 +8,8 @@ public enum ModuleCategory {
    DISPLAY("Display", "h"),
    WORLD("World", "w"),
    MISC("Misc", "d"),
-   AUTOBUY("AutoBuy", "U");
+   AUTOBUY("AutoBuy", "U"),
+   HVH("HvH", "r");
 
    private final String displayName;
    private final String icon;
