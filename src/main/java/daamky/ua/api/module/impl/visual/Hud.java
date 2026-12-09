@@ -64,6 +64,10 @@ public class Hud extends Module {
    private final BooleanSetting guiPotions = this.register(new BooleanSetting("GUI Potions", "Show active potion effects.", true));
    private final BooleanSetting guiCooldowns = this.register(new BooleanSetting("GUI Cooldowns", "Show item cooldowns.", true));
    private final BooleanSetting guiKeybinds = this.register(new BooleanSetting("GUI Keybinds", "Show active module keybinds.", true));
+   private final BooleanSetting guiCoords = this.register(new BooleanSetting("GUI Coords", "Show coordinates.", true));
+   private final BooleanSetting guiArmor = this.register(new BooleanSetting("GUI Armor", "Show armor durability.", true));
+   private final BooleanSetting guiInventory = this.register(new BooleanSetting("GUI Inventory", "Show inventory preview.", true));
+   private final BooleanSetting guiTotems = this.register(new BooleanSetting("GUI Totems", "Show totem counter.", true));
    private final List<HudElement> elementsList = List.of(
       new Watermark(),
       new Hotbar(),
@@ -206,6 +210,22 @@ public class Hud extends Module {
 
    public boolean particles() {
       return this.particles.getValue();
+   }
+
+   public boolean guiCoords() {
+      return this.guiCoords.getValue();
+   }
+
+   public boolean guiArmor() {
+      return this.guiArmor.getValue();
+   }
+
+   public boolean guiInventory() {
+      return this.guiInventory.getValue();
+   }
+
+   public boolean guiTotems() {
+      return this.guiTotems.getValue();
    }
 
    public int hitParticleCount() {
