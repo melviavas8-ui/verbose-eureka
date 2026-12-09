@@ -12,10 +12,7 @@ import daamky.render.Gfx;
 import daamky.render.MsdfText;
 import daamky.render.SdfRect;
 import daamky.ua.api.config.ConfigManager;
-import daamky.ua.api.module.impl.combat.AuraModule;
-import daamky.ua.api.module.impl.movement.Timer;
 import daamky.ua.api.module.impl.visual.Hud;
-import daamky.ua.manager.Manager;
 import daamky.ua.utils.network.Network;
 import java.awt.Color;
 import java.nio.charset.StandardCharsets;
@@ -34,7 +31,6 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -44,7 +40,7 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * Darklayer HUD (System style): graphite panels, thin borders, one accent colour from the current theme.
- * Port of the 26.3 Sys* elements: Watermark, Coords, Keybinds, Potions, Staff, Timer, Target, Armor, Inventory, Totems.
+ * Port of the 26.3 Sys* elements: Watermark, Coords, Keybinds, Potions, Staff, Armor, Inventory, Totems.
  * Elements are dragged while the chat is open; positions are stored in system/syshud.daamky.
  */
 public final class SysHud {
@@ -182,13 +178,8 @@ public final class SysHud {
       }
 
       abstract boolean on();
-
-      /** Should be visible now (given chat edit mode). */
       abstract boolean want(boolean chat);
-
-      /** Measure (set w/h) and animate. */
       abstract void layout();
-
       abstract void draw(float a);
    }
 
@@ -300,7 +291,6 @@ public final class SysHud {
       }
 
       abstract String title();
-
       abstract void collect(List<Row> out);
 
       String empty() {
@@ -558,104 +548,6 @@ public final class SysHud {
       }
    };
 
-   private static final El TIMER = new El("timer", 0.42F, 0.62F) {
-      float charge;
-
-      boolean on() {
-         return true;
-      }
-
-      boolean want(boolean chat) {
-         return chat || timerOn();
-      }
-
-      boolean timerOn() {
-         return Manager.getModules() != null && Manager.getModules().getByType(Timer.class).filter(daamky.ua.api.module.Module::isEnabled).isPresent();
-      }
-
-      void layout() {
-         this.w = 96.0F;
-         this.h = 22.0F;
-         this.charge = approach(this.charge, Mth.clamp((Timer.getCurrentMultiplier() - 1.0F) / 2.0F, 0.0F, 1.0F), 16.0F);
-      }
-
-      void draw(float a) {
-         panel(this.x, this.y, this.w, this.h, a);
-         String value = "x" + String.format(Locale.US, "%.2f", Timer.getCurrentMultiplier());
-         txt(text, "Timer", this.x + 8.0F, this.y, this.h - 4.0F, fade(TEXT, a));
-         txt(title, value, this.x + this.w - 8.0F - title.w(value), this.y, this.h - 4.0F, fade(MUTED, a));
-         float bx = this.x + 8.0F, bw = this.w - 16.0F, by = this.y + this.h - 6.0F;
-         rect(bx, by, bw, 2.0F, 1.0F, fade(BORDER, a));
-         if (this.charge > 0.005F) {
-            rect(bx, by, Math.max(2.0F, bw * this.charge), 2.0F, 1.0F, fade(accent(), a));
-         }
-      }
-   };
-
-   private static final El TARGET = new El("target", 0.42F, 0.34F) {
-      LivingEntity last;
-      float lastSeen = -100.0F, health = 1.0F, absorb;
-      float clock;
-
-      boolean on() {
-         return Modules.TH_ON.value;
-      }
-
-      boolean want(boolean chat) {
-         this.clock += dt;
-         LivingEntity t = null;
-         if (chat || Modules.TH_TEST.value) {
-            t = mc.player;
-         } else if (AuraModule.target != null && AuraModule.target.isAlive()) {
-            t = AuraModule.target;
-         } else if (mc.crosshairPickEntity instanceof LivingEntity le && le.isAlive()) {
-            t = le;
-         }
-
-         if (t != null) {
-            this.last = t;
-            this.lastSeen = this.clock;
-         }
-
-         return this.last != null && this.clock - this.lastSeen < 1.5F;
-      }
-
-      void layout() {
-         this.w = 120.0F;
-         this.h = 28.0F;
-         if (this.last != null) {
-            float hp = this.last.getHealth() + this.last.getAbsorptionAmount();
-            float max = Math.max(1.0F, this.last.getMaxHealth());
-            this.health = approach(this.health, Mth.clamp(this.last.getHealth() / max, 0.0F, 1.0F), 12.0F);
-            this.absorb = approach(this.absorb, Mth.clamp(Math.max(0.0F, hp - max) / max, 0.0F, 1.0F), 12.0F);
-         }
-      }
-
-      void draw(float a) {
-         LivingEntity e = this.last;
-         if (e == null) {
-            return;
-         }
-
-         float hp = Mth.clamp(e.getHealth() + e.getAbsorptionAmount(), 0.0F, 999.0F);
-         panel(this.x, this.y, this.w, this.h, a);
-         String name = title.clip(e.getName().getString(), this.w - 16.0F - 28.0F);
-         String num = String.valueOf(Math.round(hp));
-         txt(title, name, this.x + 8.0F, this.y + 2.0F, 16.0F, fade(TEXT, a));
-         txt(text, num, this.x + this.w - 8.0F - text.w(num), this.y + 2.0F, 16.0F, fade(MUTED, a));
-         float bx = this.x + 8.0F, bw = this.w - 16.0F, by = this.y + this.h - 9.0F;
-         float low = Mth.clamp((0.35F - this.health) / 0.35F, 0.0F, 1.0F);
-         rect(bx, by, bw, 3.0F, 1.5F, fade(BORDER, a));
-         if (this.health > 0.005F) {
-            rect(bx, by, Math.max(3.0F, bw * this.health), 3.0F, 1.5F, fade(mix(accent(), BAD, low), a));
-         }
-
-         if (this.absorb > 0.005F) {
-            rect(bx, by, Math.max(3.0F, bw * this.absorb), 3.0F, 1.5F, fade(GOLD, a));
-         }
-      }
-   };
-
    private static final El ARMOR = new El("armor", 0.42F, 0.86F) {
       static final float SLOT = 20.0F;
 
@@ -759,7 +651,7 @@ public final class SysHud {
       }
    };
 
-   private static final El[] ELEMENTS = {WATERMARK, COORDS, KEYBINDS, POTIONS, STAFF, TIMER, TARGET, ARMOR, INVENTORY, TOTEMS};
+   private static final El[] ELEMENTS = {WATERMARK, COORDS, KEYBINDS, POTIONS, STAFF, ARMOR, INVENTORY, TOTEMS};
 
    // ---- drag / persistence ----
    private static El dragEl;
