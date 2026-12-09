@@ -5,7 +5,6 @@ import java.util.HashMap;
 import daamky.ua.api.module.impl.combat.aura.rotations.SpookyTime3Angle;
 import daamky.ua.api.module.impl.combat.aura.rotations.MatrixFastAngle;
 import daamky.ua.api.module.impl.combat.aura.rotations.NoRotateAngle;
-import daamky.ua.api.module.impl.combat.aura.rotations.FunTime2Angle;
 import daamky.ua.api.module.impl.combat.aura.rotations.HvHAngle;
 import daamky.ua.api.module.impl.combat.aura.rotations.NeuroAngle;
 import daamky.ua.api.module.impl.combat.aura.rotations.WhiteRiseAngle;
@@ -111,9 +110,8 @@ public class AuraModule extends Module {
 
     public final ModeSetting presetSelector = this.register(
         new ModeSetting(
-            "Preset",  "Ready-made Aura configs",  "Not Selected",
-            "Not Selected",  "SpookyTime",  "FunTime",  "ReallyWorld",  "HypeMC", 
-            "SpaceTimes Test","SkyTime Test" // <-- Новые пресеты
+            "Preset", "Ready-made Aura configs", "Not Selected",
+            "Not Selected", "SpookyTime", "FunTime", "ReallyWorld", "HypeMC"
         )
     );
 
@@ -124,7 +122,7 @@ public class AuraModule extends Module {
     public final ModeSetting mode = this.register(
         new ModeSetting(
             "Mode",  "Aura rotation mode.",  "MatrixNew",  
-            "MatrixNew",  "Snap",  "Legit",  "Legit Snap",  "FunTime",  "FunTime2",  "SpookyTime",  "SpookyTime2",  "SpookyTime3",  
+            "MatrixNew", "Snap", "Legit", "Legit Snap", "FunTime", "SpookyTime", "SpookyTime2", "SpookyTime3",  
             "ReallyWorld",  "Byram",  "HolyWorld", "HvH", "Neuro", "Matrix/Fast 2", "WhiteRise", "NoRotate"
         )
     );
@@ -255,8 +253,6 @@ public class AuraModule extends Module {
             case "FunTime" -> AuraConfig.applyFunTime(this);
             case "ReallyWorld" -> AuraConfig.applyReallyWorld(this);
             case "HypeMC" -> AuraConfig.applyHypeMC(this);
-            case "SpaceTimes Test" -> AuraConfig.applySpaceTimesTest(this); // <-- Новый пресет
-            case "SkyTime Test" -> AuraConfig.applySkyTimeTest(this);       // <-- Новый пресет
             default -> ChatMessage.brandmessage("Aura preset: Not Selected");
         }
     }
@@ -865,7 +861,7 @@ public class AuraModule extends Module {
         if (client.player != null && client.player.isFallFlying() && elytraTarget != null && elytraTarget.isEnabled()
             && !this.mode.is("Matrix/Fast 2")
             && !this.mode.is("WhiteRise") && !this.mode.is("NoRotate")
-            && !this.mode.is("HvH") && !this.mode.is("FunTime2")) {
+            && !this.mode.is("HvH")) {
             return new LinearConstructor();
         } else {
             String var3 = this.mode.getValue();
@@ -873,7 +869,6 @@ public class AuraModule extends Module {
                 case "MatrixNew" -> new Matrix();
                 case "Snap" -> new SnapAngle();
                 case "FunTime" -> new FunTimeSnapAngle();
-                case "FunTime2" -> new FunTime2Angle();
                 case "FunTime New" -> new FTProfileAngle();
                 case "FT","FTAngle" -> new FTAngle();
                 case "SpookyTime"  -> new SpookyTimeAngle();
