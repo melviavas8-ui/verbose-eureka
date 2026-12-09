@@ -56,6 +56,7 @@ import org.joml.Vector2f;
  */
 public class SystemGuiScreen extends Screen {
    private final Minecraft mc = Minecraft.getInstance();
+   private GuiGraphics frameGraphics;
 
    // ---- layout (logical units, same unit system as NLMenuScreen) ----
    private static final float W = 560.0F;
@@ -355,7 +356,6 @@ public class SystemGuiScreen extends Screen {
       return code <= 0 ? "None" : KeyBind.keyboard(code).getDisplayName();
    }
 
-
    // =====================================================================
    //  data
    // =====================================================================
@@ -449,6 +449,7 @@ public class SystemGuiScreen extends Screen {
    public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
       Modules.refreshFromTarget();
       Gfx.ctx = g;
+      this.frameGraphics = g;
       MsdfText.msdfMode = Modules.useMsdf();
       MsdfText.baseWeight = Modules.weight();
       this.renderTop(new Ctx(g, mouseX, mouseY));
@@ -556,14 +557,31 @@ public class SystemGuiScreen extends Screen {
       this.invalidate();
    }
 
+   private void headerLogo(float x, float y, float size) {
+      if (this.frameGraphics == null) {
+         return;
+      }
+
+      int alpha = Math.round(255.0F * Mth.clamp(this.alpha * this.localAlpha, 0.0F, 1.0F));
+      if (alpha <= 0) {
+         return;
+      }
+
+      float sx = this.ox + x * this.scale;
+      float sy = this.oy + y * this.scale;
+      float ss = size * this.scale;
+      daamky.ua.utils.render.ui.Render2D.beginFrame(this.frameGraphics);
+      daamky.ua.utils.render.ui.Render2D.image("daamky:textures/gui/atom64.png", sx, sy, ss, ss, 0.0F, alpha << 24 | 0xFFFFFF);
+      daamky.ua.utils.render.ui.Render2D.flush();
+   }
+
    private void drawHeader(Ctx c) {
       float cy1 = 14.0F;
       float cy2 = TOP - 12.0F;
 
       // row 1: logo, search, close
       this.localAlpha = this.stage(0L, 300L);
-      this.rr(c, 14.0F, cy1 - 5.5F, 11.0F, 11.0F, 3.5F, C_ACCENT);
-      this.rr(c, 17.5F, cy1 - 2.0F, 4.0F, 4.0F, 1.5F, C_WIN);
+      this.headerLogo(14.0F, cy1 - 5.5F, 11.0F);
       this.txt(c, fTitle(), "Daamky", 31.0F, cy1 - fTitle().height() / 2.0F, C_TEXT);
 
       this.localAlpha = this.stage(120L, 300L);
@@ -921,10 +939,6 @@ public class SystemGuiScreen extends Screen {
 
    // ---------------------------------------------------------------------
    //  settings
-   // ---------------------------------------------------------------------
-
-   // ---------------------------------------------------------------------
-   //  cards: themes, colours, look, HUD, configs
    // ---------------------------------------------------------------------
 
    private float labelBlock(Ctx c, Setting s, float x, float y, float maxW, Fnt nameFont) {

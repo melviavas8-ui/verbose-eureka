@@ -245,8 +245,7 @@ public final class SysHud {
          for (int i = 0; i < this.segs.size(); i++) {
             Seg s = this.segs.get(i);
             if (s.logo) {
-               rect(cx, this.y + (H - 8.0F) / 2.0F, 8.0F, 8.0F, 2.5F, fade(accent(), a));
-               rect(cx + 2.5F, this.y + (H - 3.0F) / 2.0F, 3.0F, 3.0F, 1.5F, fade(PANEL, a));
+               logo(cx, this.y + (H - 8.0F) / 2.0F, 8.0F, a);
                cx += 13.0F;
             }
 
@@ -391,6 +390,17 @@ public final class SysHud {
       g.pose().scale(scale, scale);
       g.renderItem(stack, 0, 0);
       g.pose().popMatrix();
+   }
+
+   private static void logo(float x, float y, float size, float a) {
+      int alpha = Math.round(255.0F * Mth.clamp(a, 0.0F, 1.0F));
+      if (alpha <= 0) {
+         return;
+      }
+
+      daamky.ua.utils.render.ui.Render2D.beginFrame(g);
+      daamky.ua.utils.render.ui.Render2D.image("daamky:textures/gui/atom64.png", x, y, size, size, 0.0F, alpha << 24 | 0xFFFFFF);
+      daamky.ua.utils.render.ui.Render2D.flush();
    }
 
    private static String keyLabel(Mod mod) {
