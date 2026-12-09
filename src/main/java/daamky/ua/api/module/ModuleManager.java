@@ -106,7 +106,6 @@ import daamky.ua.api.module.impl.visual.Hud;
 import daamky.ua.api.module.impl.visual.ItemPhysics;
 import daamky.ua.api.module.impl.visual.JumpCircle;
 import daamky.ua.api.module.impl.visual.KillEffect;
-import daamky.ua.api.module.impl.visual.NewKillEffect;
 import daamky.ua.api.module.impl.visual.MusicLyrics;
 import daamky.ua.api.module.impl.visual.NoRender;
 import daamky.ua.api.module.impl.visual.Particles;
@@ -273,7 +272,6 @@ public final class ModuleManager {
          this.register(new AutoMine());
          this.register(new WindJump());
          this.register(new AutoWarden());
-         this.register(new AutoBuy());
          this.register(new GoldHPIndicator());
          this.register(new AutoMaceSwap());
          this.register(new RichDog());
@@ -314,7 +312,6 @@ public final class ModuleManager {
          this.register(new Hud());
          this.register(new ItemPhysics());
          this.register(new KillEffect());
-         this.register(new NewKillEffect());
          this.register(new MusicLyrics());
          this.register(new Particles());
          this.register(new Predictions());

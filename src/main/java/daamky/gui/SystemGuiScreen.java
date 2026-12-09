@@ -84,7 +84,7 @@ public class SystemGuiScreen extends Screen {
 
    /** Modules.Mod#category ids: 0 Combat, 1 Movement, 2 Render, 3 Player, 4 Misc, 6 Themes (Display), 7 AutoBuy. */
    private static final int[] CATEGORIES = {0, 1, 2, 3, 4, 7, 6};
-   private static final String[] CAT_NAMES = {"Combat", "Movement", "Render", "Player", "Misc", "AutoBuy", "Themes"};
+   private static final String[] CAT_NAMES = {"Combat", "Movement", "Render", "Player", "Misc", "HvH", "Themes"};
 
    private record K(Object o, String t) {
    }
