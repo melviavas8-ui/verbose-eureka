@@ -1,6 +1,5 @@
 package daamky.ua.utils.render.world.ambience;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -11,6 +10,7 @@ import net.minecraft.resources.Identifier;
 public final class ShaderDepthCompatibility {
     private static final String NAMESPACE = "dimasik";
     private static final String VERSION_DIRECTIVE = "#version";
+    private static final boolean ZERO_TO_ONE_DEPTH = false;
 
     private ShaderDepthCompatibility() { }
 
@@ -22,7 +22,8 @@ public final class ShaderDepthCompatibility {
         if (versionIndex < 0) return source;
         int lineEnd = source.indexOf('\n', versionIndex);
         if (lineEnd < 0) return source;
-        String expression = RenderSystem.getDevice().getDeviceInfo().isZZeroToOne()
+        // Minecraft 1.21.11 renders through OpenGL only: clip-space depth is -1..1.
+        String expression = ZERO_TO_ONE_DEPTH
             ? "(value)"
             : "((value) * 2.0 - 1.0)";
         return source.substring(0, lineEnd + 1)
