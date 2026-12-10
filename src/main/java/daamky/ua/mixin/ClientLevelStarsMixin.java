@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import daamky.ua.api.module.impl.visual.Ambience;
 import net.minecraft.client.multiplayer.ClientLevel;
 
-/** Star brightness scale for World Tweaks. require = 0: silently skipped if the target is missing. */
+/** Star brightness scale for Ambience. require = 0: silently skipped if the target is missing. */
 @Mixin({ClientLevel.class})
 public abstract class ClientLevelStarsMixin {
    public ClientLevelStarsMixin() {

@@ -106,6 +106,8 @@ import daamky.ua.api.module.impl.visual.Hud;
 import daamky.ua.api.module.impl.visual.ItemPhysics;
 import daamky.ua.api.module.impl.visual.JumpCircle;
 import daamky.ua.api.module.impl.visual.KillEffect;
+import daamky.ua.api.module.impl.visual.NewKillEffect;
+import daamky.ua.api.module.impl.visual.JumpCircles;
 import daamky.ua.api.module.impl.visual.MusicLyrics;
 import daamky.ua.api.module.impl.visual.NoRender;
 import daamky.ua.api.module.impl.visual.Particles;
@@ -174,10 +176,6 @@ public final class ModuleManager {
    public Optional<Module> getByName(String name) {
       String key = this.normalize(name);
       Module module = this.byName.get(key);
-      // Backward compatibility: the former Ambience module was expanded into World Tweaks.
-      if (module == null && key.equals(this.normalize("Ambience"))) {
-         module = this.byName.get(this.normalize("World Tweaks"));
-      }
       return Optional.ofNullable(module);
    }
 
@@ -280,6 +278,7 @@ public final class ModuleManager {
          this.register(new AutoMaceSwap());
          this.register(new RichDog());
          this.register(new JumpCircle());
+         this.register(new JumpCircles());
          this.register(new AutoTotem());
          this.register(new HitBoxModule());
          this.register(new WardenHelper());
@@ -304,7 +303,6 @@ public final class ModuleManager {
          this.register(new AirStuck());
          this.register(new Timer());
          this.register(new Ambience());
-         this.register(new daamky.ua.api.module.impl.visual.Rain());
          this.register(new HolMyItems());
          this.register(new Arrows());
          this.register(new AspectRatio());
@@ -317,6 +315,7 @@ public final class ModuleManager {
          this.register(new Hud());
          this.register(new ItemPhysics());
          this.register(new KillEffect());
+         this.register(new NewKillEffect());
          this.register(new MusicLyrics());
          this.register(new Particles());
          this.register(new Predictions());

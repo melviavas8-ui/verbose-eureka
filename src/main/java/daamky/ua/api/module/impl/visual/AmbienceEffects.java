@@ -10,14 +10,14 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 
-/** Client-side particles and sounds for World Tweaks (seasons, wind, storm). Cheap by design: a few particles per tick. */
-public final class WorldTweaksEffects {
+/** Client-side particles and sounds for Ambience (seasons, wind, storm). Cheap by design: a few particles per tick. */
+public final class AmbienceEffects {
    private static final int[] AUTUMN_LEAF_COLORS = new int[]{0xFFD2762A, 0xFFB5481E, 0xFFE0A030, 0xFF9C3B1A};
    private static final double RADIUS = 14.0;
    private static boolean failed;
    private static int thunderCooldown = 200;
 
-   private WorldTweaksEffects() {
+   private AmbienceEffects() {
    }
 
    public static void reset() {
@@ -27,7 +27,7 @@ public final class WorldTweaksEffects {
 
    public static void tick(
       Minecraft mc,
-      WorldSeason season,
+      AmbienceSeason season,
       boolean leaves,
       boolean fireflies,
       boolean pollen,
@@ -54,7 +54,7 @@ public final class WorldTweaksEffects {
                spawnSeasonLeaves(level, random, season, px, py, pz, density, windX, windZ, precipitating);
             }
 
-            if (pollen && (season == WorldSeason.SPRING || season == WorldSeason.SUMMER) && !precipitating) {
+            if (pollen && (season == AmbienceSeason.SPRING || season == AmbienceSeason.SUMMER) && !precipitating) {
                for (int i = roll(random, 0.8F * density); i > 0; i--) {
                   double x = px + (random.nextDouble() - 0.5) * 2.0 * RADIUS;
                   double z = pz + (random.nextDouble() - 0.5) * 2.0 * RADIUS;
@@ -67,7 +67,7 @@ public final class WorldTweaksEffects {
 
             long timeOfDay = dayTime % 24000L;
             boolean night = timeOfDay >= 12500L && timeOfDay <= 23500L;
-            if (fireflies && season == WorldSeason.SUMMER && night && !precipitating) {
+            if (fireflies && season == AmbienceSeason.SUMMER && night && !precipitating) {
                for (int i = roll(random, 0.5F * density); i > 0; i--) {
                   double x = px + (random.nextDouble() - 0.5) * 2.0 * 10.0;
                   double z = pz + (random.nextDouble() - 0.5) * 2.0 * 10.0;
@@ -104,7 +104,7 @@ public final class WorldTweaksEffects {
    private static void spawnSeasonLeaves(
       ClientLevel level,
       RandomSource random,
-      WorldSeason season,
+      AmbienceSeason season,
       double px,
       double py,
       double pz,

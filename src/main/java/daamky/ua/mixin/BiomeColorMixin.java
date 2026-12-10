@@ -5,10 +5,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import daamky.ua.api.module.impl.visual.Ambience;
-import daamky.ua.api.module.impl.visual.WorldSeason;
+import daamky.ua.api.module.impl.visual.AmbienceSeason;
 import net.minecraft.world.level.biome.Biome;
 
-/** Seasonal grass and foliage tint for World Tweaks. require = 0: silently skipped if the target is missing. */
+/** Seasonal grass and foliage tint for Ambience. require = 0: silently skipped if the target is missing. */
 @Mixin({Biome.class})
 public abstract class BiomeColorMixin {
    public BiomeColorMixin() {
@@ -32,7 +32,7 @@ public abstract class BiomeColorMixin {
 
          float snow = ambience.getSnowAmount();
          if (snow > 0.001F) {
-            color = WorldSeason.blend(color, 0xF4F8FF, 0.85F * snow);
+            color = AmbienceSeason.blend(color, 0xF4F8FF, 0.85F * snow);
             changed = true;
          }
 
@@ -60,7 +60,7 @@ public abstract class BiomeColorMixin {
 
          float snow = ambience.getSnowAmount();
          if (snow > 0.001F) {
-            color = WorldSeason.blend(color, 0xEAF2FF, 0.8F * snow);
+            color = AmbienceSeason.blend(color, 0xEAF2FF, 0.8F * snow);
             changed = true;
          }
 

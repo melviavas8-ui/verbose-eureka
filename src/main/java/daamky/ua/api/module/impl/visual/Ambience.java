@@ -21,6 +21,9 @@ import daamky.ua.api.settings.impl.ColorSetting;
 import daamky.ua.api.settings.impl.ModeSetting;
 import daamky.ua.api.settings.impl.NumberSetting;
 import daamky.ua.utils.render.post.heavenlywrath.HeavenlyWrathWorldRenderer;
+import daamky.ua.utils.render.sky.AmbienceNightixAuroraRenderer;
+import daamky.ua.utils.render.sky.AmbienceShineSkyRenderer;
+import daamky.ua.utils.render.sky.CustomSkyRenderer;
 import daamky.ua.utils.render.world.blackhole.BlackHoleSettings;
 import daamky.ua.utils.render.world.blackhole.BlackHoleSkyRenderer;
 
@@ -78,12 +81,45 @@ public class Ambience extends Module {
    private final NumberSetting starBrightness = this.register(new NumberSetting("Star Brightness", "Star brightness, 100 = as in game.", 100.0, 0.0, 200.0, 5.0));
    private final BooleanSetting customSky = this.register(new BooleanSetting("Custom Sky", "Use shader sky waves.", true));
    private final ModeSetting customSkyMode = this.register(
-      new ModeSetting("Sky Mode", "Custom sky shader style.", "Aurora", "Aurora", "Nebula", "Heavenly Wrath", "Black Hole")
+      new ModeSetting("Sky Mode", "Custom sky shader style.", "Aurora", "Aurora", "Nebula", "Heavenly Wrath", "Black Hole", "Nightix Aurora", "Shine Sky")
    );
    private final ColorSetting customSkyColor = this.register(new ColorSetting("Sky Color", "Base color for shader sky waves.", new Color(174, 55, 62, 255)));
    private final NumberSetting customSkySpeed = this.register(new NumberSetting("Sky Speed", "Shader sky animation speed.", 0.45, 0.05, 2.0, 0.05));
    private final NumberSetting customSkyIntensity = this.register(
       new NumberSetting("Sky Intensity", "Shader sky brightness and contrast.", 1.0, 0.2, 2.5, 0.05)
+   );
+   private final ColorSetting nightixPrimary = this.register(
+      new ColorSetting("Aurora Primary", "Primary Nightix Aurora color.", new Color(74, 222, 175))
+   );
+   private final ColorSetting nightixSecondary = this.register(
+      new ColorSetting("Aurora Secondary", "Secondary Nightix Aurora color.", new Color(102, 105, 255))
+   );
+   private final NumberSetting nightixStrength = this.register(
+      new NumberSetting("Aurora Strength", "Intensity of the Nightix aurora bands.", 1.0, 0.0, 2.0, 0.05)
+   );
+   private final NumberSetting nightixSpeed = this.register(
+      new NumberSetting("Aurora Speed", "Animation speed of the Nightix aurora.", 1.0, 0.0, 3.0, 0.05)
+   );
+   private final NumberSetting nightixScale = this.register(
+      new NumberSetting("Aurora Scale", "Scale of the Nightix aurora formations.", 1.0, 0.2, 3.0, 0.05)
+   );
+   private final NumberSetting nightixStars = this.register(
+      new NumberSetting("Aurora Stars", "Star density in the Nightix sky.", 0.75, 0.0, 1.0, 0.05)
+   );
+   private final ColorSetting shinePrimary = this.register(
+      new ColorSetting("Shine Primary", "Primary Shine Sky color.", new Color(93, 125, 210))
+   );
+   private final ColorSetting shineSecondary = this.register(
+      new ColorSetting("Shine Secondary", "Secondary Shine Sky color.", new Color(224, 139, 173))
+   );
+   private final NumberSetting shineStrength = this.register(
+      new NumberSetting("Shine Strength", "Brightness of the Shine Sky atmosphere.", 1.15, 0.0, 3.0, 0.05)
+   );
+   private final NumberSetting shineSoftness = this.register(
+      new NumberSetting("Shine Softness", "Softness of Shine Sky clouds and glow.", 0.55, 0.0, 1.0, 0.05)
+   );
+   private final NumberSetting shineCoverage = this.register(
+      new NumberSetting("Shine Coverage", "Cloud coverage in Shine Sky.", 0.72, 0.0, 1.0, 0.05)
    );
    private final BooleanSetting heavenlyWorldEffects = this.register(
       new BooleanSetting("World Lighting", "Tint terrain and cast moving cloud shadows in Heavenly Wrath mode.", true)
@@ -121,7 +157,7 @@ public class Ambience extends Module {
    private ClientLevel weatherSnapshotLevel;
 
    public Ambience() {
-      super("World Tweaks", "Client-side weather, seasons, sky and world atmosphere.", ModuleCategory.WORLD);
+      super("Ambience", "Client-side weather, seasons, sky and world atmosphere.", ModuleCategory.WORLD);
       this.customTime.visibleWhen(() -> this.mode.is("Custom"));
       this.weatherIntensity.visibleWhen(() -> !this.weather.is("Sunny") && !this.weather.is("Fog"));
       this.autoInterval.visibleWhen(() -> this.weather.is("Auto"));
@@ -144,9 +180,29 @@ public class Ambience extends Module {
       this.customFogColor.visibleWhen(this.customFog::getValue);
       this.customFogDensity.visibleWhen(this.customFog::getValue);
       this.customSkyMode.visibleWhen(this.customSky::getValue);
-      this.customSkyColor.visibleWhen(() -> this.customSky.getValue() && !this.customSkyMode.is("Black Hole"));
-      this.customSkySpeed.visibleWhen(() -> this.customSky.getValue() && !this.customSkyMode.is("Black Hole"));
-      this.customSkyIntensity.visibleWhen(() -> this.customSky.getValue() && !this.customSkyMode.is("Black Hole"));
+      this.customSkyColor.visibleWhen(() -> this.customSky.getValue()
+         && !this.customSkyMode.is("Black Hole")
+         && !this.customSkyMode.is("Nightix Aurora")
+         && !this.customSkyMode.is("Shine Sky"));
+      this.customSkySpeed.visibleWhen(() -> this.customSky.getValue()
+         && !this.customSkyMode.is("Black Hole")
+         && !this.customSkyMode.is("Nightix Aurora")
+         && !this.customSkyMode.is("Shine Sky"));
+      this.customSkyIntensity.visibleWhen(() -> this.customSky.getValue()
+         && !this.customSkyMode.is("Black Hole")
+         && !this.customSkyMode.is("Nightix Aurora")
+         && !this.customSkyMode.is("Shine Sky"));
+      this.nightixPrimary.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Nightix Aurora"));
+      this.nightixSecondary.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Nightix Aurora"));
+      this.nightixStrength.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Nightix Aurora"));
+      this.nightixSpeed.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Nightix Aurora"));
+      this.nightixScale.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Nightix Aurora"));
+      this.nightixStars.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Nightix Aurora"));
+      this.shinePrimary.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Shine Sky"));
+      this.shineSecondary.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Shine Sky"));
+      this.shineStrength.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Shine Sky"));
+      this.shineSoftness.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Shine Sky"));
+      this.shineCoverage.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Shine Sky"));
       this.heavenlyWorldEffects.visibleWhen(this::isHeavenlyWrathModeSelected);
       this.heavenlyShadowStrength.visibleWhen(() -> this.isHeavenlyWrathModeSelected() && this.heavenlyWorldEffects.getValue());
       this.blackHoleOpacity.visibleWhen(this::isBlackHoleModeSelected);
@@ -192,7 +248,16 @@ public class Ambience extends Module {
    }
 
    public boolean hasCustomSky() {
-      return this.isEnabled() && this.customSky.getValue() && !this.customSkyMode.is("Black Hole");
+      if (!this.isEnabled() || !this.customSky.getValue() || this.customSkyMode.is("Black Hole")) {
+         return false;
+      }
+      if (this.customSkyMode.is("Nightix Aurora")) {
+         return !AmbienceNightixAuroraRenderer.isDisabledAfterError();
+      }
+      if (this.customSkyMode.is("Shine Sky")) {
+         return !AmbienceShineSkyRenderer.isDisabledAfterError();
+      }
+      return true;
    }
 
    public boolean hasBlackHoleSky() {
@@ -219,6 +284,45 @@ public class Ambience extends Module {
 
    public float getCustomSkyIntensity() {
       return this.customSkyIntensity.getFloat();
+   }
+
+   public void renderCustomSky(RenderTarget target, Matrix4fc projectionMatrix, Matrix4fc viewMatrix) {
+      if (target == null || projectionMatrix == null || viewMatrix == null) {
+         return;
+      }
+
+      if (this.customSkyMode.is("Nightix Aurora")) {
+         AmbienceNightixAuroraRenderer.render(
+            target,
+            projectionMatrix,
+            viewMatrix,
+            this.nightixStrength.getFloat(),
+            this.nightixSpeed.getFloat(),
+            this.nightixScale.getFloat(),
+            this.nightixStars.getFloat(),
+            this.nightixPrimary.getValue().getRGB(),
+            this.nightixSecondary.getValue().getRGB()
+         );
+      } else if (this.customSkyMode.is("Shine Sky")) {
+         AmbienceShineSkyRenderer.render(
+            target,
+            projectionMatrix,
+            viewMatrix,
+            this.shineStrength.getFloat(),
+            this.shineSoftness.getFloat(),
+            this.shineCoverage.getFloat(),
+            this.shinePrimary.getValue().getRGB(),
+            this.shineSecondary.getValue().getRGB()
+         );
+      } else {
+         CustomSkyRenderer.renderCustomSky(
+            target,
+            this.getCustomSkyColor(),
+            this.getCustomSkySpeed(),
+            this.getCustomSkyIntensity(),
+            this.getCustomSkyModeId()
+         );
+      }
    }
 
    public boolean hasHeavenlyWrathWorldEffects() {
@@ -254,17 +358,17 @@ public class Ambience extends Module {
       return this.isEnabled() && this.seasons.getValue() && this.seasonFoliage.getValue();
    }
 
-   public WorldSeason getCurrentSeason() {
+   public AmbienceSeason getCurrentSeason() {
       return switch (this.seasonMode.getValue()) {
-         case "Winter" -> WorldSeason.WINTER;
-         case "Spring" -> WorldSeason.SPRING;
-         case "Summer" -> WorldSeason.SUMMER;
-         case "Calendar" -> WorldSeason.fromMonth(LocalDate.now().getMonthValue());
+         case "Winter" -> AmbienceSeason.WINTER;
+         case "Spring" -> AmbienceSeason.SPRING;
+         case "Summer" -> AmbienceSeason.SUMMER;
+         case "Calendar" -> AmbienceSeason.fromMonth(LocalDate.now().getMonthValue());
          case "Cycle" -> {
             long length = Math.max(1L, (long)(this.seasonCycle.getFloat() * 60000.0F));
-            yield WorldSeason.values()[(int)Math.floorMod((System.currentTimeMillis() - START_MILLIS) / length, 4L)];
+            yield AmbienceSeason.values()[(int)Math.floorMod((System.currentTimeMillis() - START_MILLIS) / length, 4L)];
          }
-         default -> WorldSeason.AUTUMN;
+         default -> AmbienceSeason.AUTUMN;
       };
    }
 
@@ -394,6 +498,8 @@ public class Ambience extends Module {
 
       BlackHoleSkyRenderer.clear();
       HeavenlyWrathWorldRenderer.clear();
+      AmbienceNightixAuroraRenderer.clear();
+      AmbienceShineSkyRenderer.clear();
       ClientLevel var2 = mc.level;
       if (var2 instanceof ClientLevel) {
          this.restoreWeather(var2, var2.getLevelData());
@@ -465,8 +571,8 @@ public class Ambience extends Module {
       return "Sunny";
    }
 
-   private WorldSeason seasonForAuto() {
-      return this.seasons.getValue() ? this.getCurrentSeason() : WorldSeason.fromMonth(LocalDate.now().getMonthValue());
+   private AmbienceSeason seasonForAuto() {
+      return this.seasons.getValue() ? this.getCurrentSeason() : AmbienceSeason.fromMonth(LocalDate.now().getMonthValue());
    }
 
    private void rebuildChunks() {
@@ -478,7 +584,7 @@ public class Ambience extends Module {
    @Override
    protected void onEnable() {
       super.onEnable();
-      WorldTweaksEffects.reset();
+      AmbienceEffects.reset();
       this.seasonSignature = Integer.MIN_VALUE;
       this.snowLevel = 0.0F;
       this.snowStep = 0;
@@ -488,14 +594,14 @@ public class Ambience extends Module {
    private void onTick(TickEvent.Post event) {
       if (this.isEnabled() && mc.level != null && mc.player != null) {
          boolean seasonsOn = this.seasons.getValue();
-         WorldSeason season = seasonsOn ? this.getCurrentSeason() : null;
+         AmbienceSeason season = seasonsOn ? this.getCurrentSeason() : null;
          int signature = season == null ? -1 : season.ordinal() * 2 + (this.seasonFoliage.getValue() ? 1 : 0);
          if (signature != this.seasonSignature) {
             this.seasonSignature = signature;
             this.rebuildChunks();
          }
 
-         boolean winterGround = season == WorldSeason.WINTER && this.seasonGround.getValue();
+         boolean winterGround = season == AmbienceSeason.WINTER && this.seasonGround.getValue();
          if (winterGround) {
             this.snowLevel = 1.0F;
          } else {
@@ -511,7 +617,7 @@ public class Ambience extends Module {
          float windScale = this.windStrength.getFloat() / 100.0F * 0.035F;
          double windAngle = Math.toRadians(this.windDirection.getValue());
          String activeWeather = this.activeWeather();
-         WorldTweaksEffects.tick(
+         AmbienceEffects.tick(
             mc,
             season,
             this.seasonLeaves.getValue(),

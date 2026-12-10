@@ -81,12 +81,10 @@ public class WorldRendererMixin implements IMinecraft {
          ResourceHandle<RenderTarget> mainTarget = pass.readsAndWrites(this.targets.main);
          this.targets.main = mainTarget;
          pass.executes(
-            () -> CustomSkyRenderer.renderCustomSky(
+            () -> ambience.renderCustomSky(
                   (RenderTarget)mainTarget.get(),
-                  ambience.getCustomSkyColor(),
-                  ambience.getCustomSkySpeed(),
-                  ambience.getCustomSkyIntensity(),
-                  ambience.getCustomSkyModeId()
+                  Render3D.lastProjMat,
+                  Render3D.lastModMat
                )
          );
          ci.cancel();

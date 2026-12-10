@@ -1,7 +1,7 @@
 package daamky.ua.api.module.impl.visual;
 
-/** Seasons used by the World Tweaks module (Seasons section). */
-public enum WorldSeason {
+/** Seasons used by the Ambience module (Seasons section). */
+public enum AmbienceSeason {
    WINTER("Winter", 0xBFD8C8, 0.60F, 0xA9C4B8, 0.55F, 0xCFE3FF),
    SPRING("Spring", 0x7FD65C, 0.30F, 0x8FE070, 0.25F, 0xFFE8F4),
    SUMMER("Summer", 0x4FB02E, 0.25F, 0x3FA028, 0.25F, 0xFFF1C9),
@@ -14,7 +14,7 @@ public enum WorldSeason {
    private final float foliageBlend;
    private final int fogTint;
 
-   WorldSeason(String displayName, int grassTint, float grassBlend, int foliageTint, float foliageBlend, int fogTint) {
+   AmbienceSeason(String displayName, int grassTint, float grassBlend, int foliageTint, float foliageBlend, int fogTint) {
       this.displayName = displayName;
       this.grassTint = grassTint;
       this.grassBlend = grassBlend;
@@ -39,7 +39,7 @@ public enum WorldSeason {
       return blend(base, this.foliageTint, this.foliageBlend);
    }
 
-   public static WorldSeason fromMonth(int month) {
+   public static AmbienceSeason fromMonth(int month) {
       if (month == 12 || month <= 2) {
          return WINTER;
       } else if (month <= 5) {
