@@ -6,6 +6,7 @@ import daamky.ua.api.module.Module;
 import daamky.ua.api.module.ModuleCategory;
 import daamky.ua.api.settings.impl.BooleanSetting;
 import daamky.ua.api.settings.impl.ColorSetting;
+import daamky.ua.api.settings.impl.ModeSetting;
 import daamky.ua.api.settings.impl.NumberSetting;
 import daamky.ua.utils.render.Render3D;
 import java.awt.Color;
@@ -15,6 +16,7 @@ import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -34,16 +36,27 @@ public class Rain extends Module {
    private final NumberSetting wind = this.register(new NumberSetting("Wind", "Sideways drift.", 0.15, 0.0, 1.0, 0.05));
    private final BooleanSetting glow = this.register(new BooleanSetting("Glow", "Soft halo around each drop.", true));
    private final BooleanSetting ripples = this.register(new BooleanSetting("Ripples", "Rings where drops hit.", true));
+   private final BooleanSetting floor = this.register(new BooleanSetting("Wet floor", "Covers the whole ground with reflective water.", true));
+   private final ModeSetting quality = this.register(new ModeSetting("Quality", "Floor detail. Lower is cheaper.", "Medium", "Low", "Medium", "High"));
+   private final NumberSetting floorRadius = this.register(new NumberSetting("Floor radius", "How far the wet floor reaches.", 14.0, 6.0, 24.0, 1.0));
+   private final NumberSetting floorOpacity = this.register(new NumberSetting("Water opacity", "How strong the water looks.", 0.55, 0.1, 0.9, 0.05));
+   private final NumberSetting reflection = this.register(new NumberSetting("Reflection", "Mirror-like sheen at a distance.", 0.7, 0.0, 1.0, 0.05));
    private final BooleanSetting puddles = this.register(new BooleanSetting("Puddles", "Reflective puddles on the ground.", true));
    private final NumberSetting puddleCount = this.register(new NumberSetting("Puddle count", "Puddles around you.", 28.0, 4.0, 60.0, 1.0));
    private final BooleanSetting indoorsOff = this.register(new BooleanSetting("Only outdoors", "No rain under a roof.", true));
 
-   private static final int MAX_RIPPLES = 70;
+   private static final int MAX_RIPPLES = 110;
    private final Random random = new Random();
    private final List<Drop> drops = new ArrayList<>();
    private final List<Ripple> ripplesList = new ArrayList<>();
    private final List<Puddle> puddleList = new ArrayList<>();
    private float wet;
+   private double[] floorY = new double[0];
+   private boolean[] floorOk = new boolean[0];
+   private int floorN;
+   private int floorCell = 2;
+   private double floorX0, floorZ0;
+   private long floorBuilt;
    private long last;
 
    public Rain() {
@@ -89,6 +102,8 @@ public class Rain extends Module {
       this.ripplesList.clear();
       this.puddleList.clear();
       this.wet = 0.0F;
+      this.floorOk = new boolean[0];
+      this.floorN = 0;
    }
 
    private int baseColor() {
@@ -209,7 +224,7 @@ public class Rain extends Module {
          d.y -= 22.0 * speedMul * d.speed * dt;
          d.x += windX * dt * 6.0;
          if (d.y <= d.ground) {
-            if (this.ripples.getValue() && this.ripplesList.size() < MAX_RIPPLES && this.random.nextInt(4) == 0
+            if (this.ripples.getValue() && this.ripplesList.size() < MAX_RIPPLES && this.random.nextInt(this.floor.getValue() ? 2 : 4) == 0
                && Math.hypot(d.x - cam.x, d.z - cam.z) < 12.0) {
                this.ripplesList.add(new Ripple(d.x, d.ground + 0.015, d.z));
             }
@@ -257,6 +272,11 @@ public class Rain extends Module {
          }
       }
 
+      // ---- wet floor ----
+      if (this.floor.getValue()) {
+         this.drawFloor(mc, cam, base);
+      }
+
       // ---- puddles ----
       if (this.puddles.getValue()) {
          int want = (int)this.puddleCount.getValue().doubleValue();
@@ -280,6 +300,107 @@ public class Rain extends Module {
             }
 
             this.drawPuddle(p, base, a);
+         }
+      }
+   }
+
+   private void rebuildFloor(Minecraft mc, Vec3 cam) {
+      this.floorCell = this.quality.is("Low") ? 3 : (this.quality.is("High") ? 1 : 2);
+      double r = this.floorRadius.getValue();
+      int n = (int)(r * 2.0 / this.floorCell) + 1;
+      if (this.floorOk.length != n * n) {
+         this.floorOk = new boolean[n * n];
+         this.floorY = new double[n * n];
+      }
+
+      this.floorN = n;
+      this.floorX0 = Math.floor(cam.x / this.floorCell) * this.floorCell - (n / 2) * this.floorCell;
+      this.floorZ0 = Math.floor(cam.z / this.floorCell) * this.floorCell - (n / 2) * this.floorCell;
+      boolean indoorsOff = this.indoorsOff.getValue();
+      for (int i = 0; i < n; i++) {
+         for (int j = 0; j < n; j++) {
+            int idx = i * n + j;
+            this.floorOk[idx] = false;
+            int bx = Mth.floor(this.floorX0 + i * this.floorCell + this.floorCell / 2.0);
+            int bz = Mth.floor(this.floorZ0 + j * this.floorCell + this.floorCell / 2.0);
+            int h = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz);
+            if (indoorsOff && h > cam.y + 2.0) {
+               continue;
+            }
+
+            for (int k = 0; k < 3; k++) {
+               BlockPos pos = new BlockPos(bx, h - 1 - k, bz);
+               if (!mc.level.getFluidState(pos).isEmpty()) {
+                  break;
+               }
+
+               VoxelShape shape = mc.level.getBlockState(pos).getCollisionShape(mc.level, pos);
+               if (!shape.isEmpty()) {
+                  double y = pos.getY() + shape.max(Direction.Axis.Y);
+                  if (y > cam.y - 12.0 && y < cam.y + 3.0) {
+                     this.floorY[idx] = y;
+                     this.floorOk[idx] = true;
+                  }
+
+                  break;
+               }
+            }
+         }
+      }
+
+      this.floorBuilt = System.nanoTime();
+   }
+
+   private void drawFloor(Minecraft mc, Vec3 cam, int base) {
+      long now = System.nanoTime();
+      boolean moved = this.floorN == 0 || Math.abs(cam.x - (this.floorX0 + this.floorN * this.floorCell / 2.0)) > this.floorCell * 1.5
+         || Math.abs(cam.z - (this.floorZ0 + this.floorN * this.floorCell / 2.0)) > this.floorCell * 1.5;
+      if (moved || now - this.floorBuilt > 500_000_000L) {
+         this.rebuildFloor(mc, cam);
+      }
+
+      float t = (now / 1_000_000L % 100000L) / 1000.0F;
+      float opacity = this.floorOpacity.getFloat() * this.wet;
+      float refl = this.reflection.getFloat();
+      double r = this.floorRadius.getValue();
+      int sky = lighten(base, 0.35F);
+      int n = this.floorN;
+      int cell = this.floorCell;
+      for (int i = 0; i < n; i++) {
+         for (int j = 0; j < n; j++) {
+            int idx = i * n + j;
+            if (!this.floorOk[idx]) {
+               continue;
+            }
+
+            double x0 = this.floorX0 + i * cell, z0 = this.floorZ0 + j * cell;
+            double y = this.floorY[idx];
+            double[] cx = {x0, x0 + cell, x0 + cell, x0};
+            double[] cz = {z0, z0, z0 + cell, z0 + cell};
+            int[] wetCol = new int[4];
+            int[] glossCol = new int[4];
+            Vec3[] pa = new Vec3[4];
+            Vec3[] pb = new Vec3[4];
+            for (int c = 0; c < 4; c++) {
+               double d = Math.hypot(cx[c] - cam.x, cz[c] - cam.z);
+               float edge = 1.0F - Mth.clamp((float)((d - r * 0.65) / (r * 0.35)), 0.0F, 1.0F);
+               edge = edge * edge * (3.0F - 2.0F * edge);
+               double dy = Math.max(0.5, cam.y - y);
+               float cosT = (float)(dy / Math.sqrt(d * d + dy * dy));
+               float fres = (float)Math.pow(1.0F - cosT, 2.2);
+               float n1 = 0.5F + 0.5F * Mth.sin((float)(cx[c] * 0.85 + t * 0.9)) * Mth.cos((float)(cz[c] * 0.7 - t * 0.8));
+               float n2 = 0.5F + 0.5F * Mth.sin((float)(cx[c] * 2.3 - t * 1.7) + (float)(cz[c] * 1.9));
+               float shimmer = 0.55F + 0.45F * (n1 * 0.7F + n2 * 0.3F);
+               float gloss = opacity * edge * (0.12F + refl * 0.88F * fres) * shimmer;
+               float dark = opacity * edge * (0.50F - 0.25F * fres);
+               glossCol[c] = argb(sky, Math.min(0.85F, gloss));
+               wetCol[c] = argb(0x050810, Math.min(0.80F, dark));
+               pa[c] = new Vec3(cx[c], y + 0.008, cz[c]);
+               pb[c] = new Vec3(cx[c], y + 0.014, cz[c]);
+            }
+
+            Render3D.GRADIENT_QUAD_DEPTH.add(new Render3D.GradientQuad(pa[0], pa[1], pa[2], pa[3], wetCol[0], wetCol[1], wetCol[2], wetCol[3]));
+            Render3D.GRADIENT_QUAD_DEPTH.add(new Render3D.GradientQuad(pb[0], pb[1], pb[2], pb[3], glossCol[0], glossCol[1], glossCol[2], glossCol[3]));
          }
       }
    }
