@@ -278,7 +278,6 @@ public final class ModuleManager {
          this.register(new AutoMaceSwap());
          this.register(new RichDog());
          this.register(new JumpCircle());
-         this.register(new JumpCircles());
          this.register(new AutoTotem());
          this.register(new HitBoxModule());
          this.register(new WardenHelper());
@@ -316,6 +315,7 @@ public final class ModuleManager {
          this.register(new ItemPhysics());
          this.register(new KillEffect());
          this.register(new NewKillEffect());
+         this.register(new JumpCircles());
          this.register(new MusicLyrics());
          this.register(new Particles());
          this.register(new Predictions());
