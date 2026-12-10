@@ -304,6 +304,7 @@ public final class ModuleManager {
          this.register(new AirStuck());
          this.register(new Timer());
          this.register(new Ambience());
+         this.register(new daamky.ua.api.module.impl.visual.Rain());
          this.register(new HolMyItems());
          this.register(new Arrows());
          this.register(new AspectRatio());

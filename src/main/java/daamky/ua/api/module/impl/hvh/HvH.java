@@ -44,6 +44,7 @@ public final class HvH {
    /** All modules of this file, in the order they are registered. */
    public static List<Module> all() {
       List<Module> list = new ArrayList<>(HvhMore.all());
+      list.addAll(HvhExtra.all());
       list.addAll(List.of(
          new Sprint(), new NoFall(), new Step(), new Flight(), new HighJump(), new LongJump(), new Jesus(), new FastClimb(),
          new Parkour(), new Sneak(), new AirJump(), new Spider(), new ElytraBoost(),
