@@ -34,7 +34,6 @@ import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import daamky.ua.api.module.impl.player.NoEntityTrace;
-import daamky.ua.api.module.impl.visual.Ambience;
 import daamky.ua.api.module.impl.visual.AspectRatio;
 import daamky.ua.api.module.impl.visual.GuiHands;
 import daamky.ua.api.module.impl.visual.KillEffect;
@@ -180,11 +179,6 @@ public abstract class GameRendererMixin {
    private void daamky$applyWorldSaturation() {
       if (this.minecraft != null && this.minecraft.player != null && this.minecraft.level != null) {
          float saturation = KillEffect.getWorldSaturationMultiplier();
-         Ambience ambience = Ambience.getInstance();
-         if (ambience != null && ambience.isEnabled()) {
-            saturation *= ambience.getSaturationFactor();
-         }
-
          if (Float.isFinite(saturation) && !(Math.abs(saturation - 1.0F) <= 5.0E-4F)) {
             Saturation2D.applyWithCopy(Math.clamp(saturation, 0.0F, 2.0F));
          }

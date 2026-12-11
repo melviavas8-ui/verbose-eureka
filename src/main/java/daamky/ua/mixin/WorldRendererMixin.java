@@ -23,6 +23,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import daamky.ua.IMinecraft;
 import daamky.ua.api.events.impl.WorldRenderEvent;
 import daamky.ua.api.module.impl.visual.Ambience;
+import daamky.ua.api.module.impl.visual.Atmosphere;
+import daamky.ua.utils.render.world.ambience.DimasikWeatherRenderer;
 import daamky.ua.api.module.impl.visual.FogBlur;
 import daamky.ua.api.module.impl.visual.JumpCircles;
 import daamky.ua.api.module.impl.visual.KillEffect;
@@ -30,10 +32,7 @@ import daamky.ua.api.module.impl.visual.NoRender;
 import daamky.ua.manager.Manager;
 import daamky.ua.utils.render.Render3D;
 import daamky.ua.utils.render.RenderCompatibility;
-import daamky.ua.utils.render.post.customfog.CustomFogRenderer;
 import daamky.ua.utils.render.post.fogblur.FogBlurRenderer;
-import daamky.ua.utils.render.post.heavenlywrath.HeavenlyWrathWorldRenderer;
-import daamky.ua.utils.render.sky.CustomSkyRenderer;
 import daamky.ua.utils.render.ui.blur.BlurFramebuffer;
 import daamky.ua.utils.render.world.blockblur.BlockBlur3D;
 import daamky.ua.utils.render.world.blockoverlay.BlockOverlayShader3D;
@@ -74,9 +73,7 @@ public class WorldRendererMixin implements IMinecraft {
    )
    private void onRenderSky(FrameGraphBuilder frameGraphBuilder, Camera camera, GpuBufferSlice fog, CallbackInfo ci) {
       Ambience ambience = Ambience.getInstance();
-      if (ambience != null && ambience.shouldHideVanillaSky()) {
-         ci.cancel();
-      } else if (ambience != null && ambience.hasCustomSky() && this.targets != null && this.targets.main != null) {
+      if (ambience != null && ambience.replacesVanillaSky() && this.targets != null && this.targets.main != null) {
          FramePass pass = frameGraphBuilder.addPass("daamky_ambience_sky");
          ResourceHandle<RenderTarget> mainTarget = pass.readsAndWrites(this.targets.main);
          this.targets.main = mainTarget;
@@ -97,6 +94,21 @@ public class WorldRendererMixin implements IMinecraft {
    }
 
    @Inject(
+      method = {"addSkyPass"},
+      at = {@At("RETURN")},
+      require = 0
+   )
+   private void daamky$overlayAmbienceSky(FrameGraphBuilder frameGraphBuilder, Camera camera, GpuBufferSlice fog, CallbackInfo ci) {
+      Ambience ambience = Ambience.getInstance();
+      if (ambience != null && ambience.overlaysVanillaSky() && this.targets != null && this.targets.main != null) {
+         FramePass pass = frameGraphBuilder.addPass("daamky_ambience_sky_overlay");
+         ResourceHandle<RenderTarget> mainTarget = pass.readsAndWrites(this.targets.main);
+         this.targets.main = mainTarget;
+         pass.executes(() -> ambience.renderCustomSky((RenderTarget)mainTarget.get(), Render3D.lastProjMat, Render3D.lastModMat));
+      }
+   }
+
+   @Inject(
       method = {"renderLevel"},
       at = {@At("HEAD")}
    )
@@ -113,7 +125,6 @@ public class WorldRendererMixin implements IMinecraft {
       boolean renderSky,
       CallbackInfo ci
    ) {
-      Ambience ambience = Ambience.getInstance();
       PoseStack captureStack = new PoseStack();
       captureStack.mulPose(new Matrix4f(positionMatrix));
       Render3D.lastProjMat.set(projectionMatrix);
@@ -123,16 +134,11 @@ public class WorldRendererMixin implements IMinecraft {
       Render3D.setLastTickDelta(tickCounter.getGameTimeDeltaPartialTick(true));
       Render3D.setLastCameraPos(camera.position());
       Render3D.setLastCameraRotation(new Quaternionf(camera.rotation()));
-      CustomSkyRenderer.setMatrices(projectionMatrix, positionMatrix);
       BlockBlur3D.setMatrices(projectionMatrix, positionMatrix);
       BlockOverlayShader3D.setMatrices(projectionMatrix, positionMatrix);
       StarSparkle3D.setMatrices(projectionMatrix, positionMatrix);
       if (fogColor != null) {
          float saturation = KillEffect.getWorldSaturationMultiplier();
-         if (ambience != null && ambience.isEnabled()) {
-            saturation *= ambience.getSaturationFactor();
-         }
-
          if (Float.isFinite(saturation) && Math.abs(saturation - 1.0F) > 5.0E-4F) {
             saturation = Math.clamp(saturation, 0.0F, 2.0F);
             float luminance = fogColor.x * 0.2126F + fogColor.y * 0.7152F + fogColor.z * 0.0722F;
@@ -265,27 +271,19 @@ public class WorldRendererMixin implements IMinecraft {
          }
 
          Ambience ambience = Ambience.getInstance();
-         if (ambience != null && ambience.hasCustomFog()) {
-            CustomFogRenderer.apply(
-               target, ambience.getCustomFogColor(), ambience.getCustomFogDensity(), 0.12F, 3.0F, 0.25F, 0.12F, ambience.getWeatherModeName()
-            );
+         if (ambience != null && ambience.isEnabled()) {
+            float partialTick = this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+            ambience.renderVolumetricClouds(target, Render3D.lastProjMat, positionMatrix, Render3D.lastCameraPos, partialTick);
+            if (ambience.getDimasikWeatherType() != 0) {
+               DimasikWeatherRenderer.render(this.minecraft, Render3D.lastProjMat, positionMatrix, fog, Render3D.lastCameraPos, this.minecraft.isPaused());
+            }
+
+            ambience.renderWorldColor(target);
          }
 
-         if (ambience != null && ambience.hasHeavenlyWrathWorldEffects()) {
-            HeavenlyWrathWorldRenderer.apply(
-               target,
-               Render3D.lastProjMat,
-               positionMatrix,
-               Render3D.lastCameraPos,
-               ambience.getCustomSkyColor(),
-               ambience.getCustomSkySpeed(),
-               ambience.getCustomSkyIntensity(),
-               ambience.getHeavenlyShadowStrength()
-            );
-         }
-
-         if (ambience != null && ambience.hasBlackHoleSky()) {
-            ambience.renderBlackHole(target, Render3D.lastProjMat, positionMatrix);
+         Atmosphere atmosphere = Atmosphere.getInstance();
+         if (atmosphere != null && atmosphere.isEnabled()) {
+            atmosphere.render(target);
          }
 
          KillEffect killEffect = KillEffect.getInstanceIfReady();

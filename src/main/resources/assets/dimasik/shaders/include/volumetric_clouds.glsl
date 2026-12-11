@@ -1,3 +1,6 @@
+#ifndef DIMASIK_DEPTH_TO_CLIP
+#define DIMASIK_DEPTH_TO_CLIP(value) ((value) * 2.0 - 1.0)
+#endif
 layout(std140) uniform VolumetricClouds {
     mat4 InverseProjection;
     mat4 InverseView;

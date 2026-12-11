@@ -1,4 +1,5 @@
 #version 330
+#define DIMASIK_DEPTH_TO_CLIP(value) ((value) * 2.0 - 1.0)
 #define DIMASIK_RAIN 1
 
 #moj_import <minecraft:fog.glsl>

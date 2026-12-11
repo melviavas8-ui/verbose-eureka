@@ -111,24 +111,19 @@ public abstract class FogRendererMixin {
    )
    private Vector4f daamky$modifyCustomFogColor(Vector4f color) {
       Ambience ambience = Ambience.getInstance();
-      if (ambience != null && ambience.hasCustomFog() && color != null) {
+      if (ambience != null && ambience.hasCustomFogColor() && color != null) {
          int customColor = ambience.getCustomFogColor();
          return new Vector4f(
             (float)(customColor >> 16 & 0xFF) / 255.0F, (float)(customColor >> 8 & 0xFF) / 255.0F, (float)(customColor & 0xFF) / 255.0F, color.w
          );
       } else {
-         return ambience != null ? ambience.adjustFogColor(color) : color;
+         return color;
       }
    }
 
-   private static float daamky$limitFog(float value, float factor) {
+   private static float daamky$limitFog(float value, boolean start) {
       Ambience ambience = Ambience.getInstance();
-      if (ambience == null) {
-         return value;
-      } else {
-         float limit = ambience.getVanillaFogLimit();
-         return limit < 0.0F ? value : Math.min(value, limit * factor);
-      }
+      return ambience == null ? value : ambience.adjustFogDistance(value, start);
    }
 
    @ModifyArg(
@@ -141,7 +136,7 @@ public abstract class FogRendererMixin {
       require = 0
    )
    private float daamky$limitEnvironmentalStart(float value) {
-      return daamky$limitFog(value, 0.25F);
+      return daamky$limitFog(value, true);
    }
 
    @ModifyArg(
@@ -154,7 +149,7 @@ public abstract class FogRendererMixin {
       require = 0
    )
    private float daamky$limitEnvironmentalEnd(float value) {
-      return daamky$limitFog(value, 1.0F);
+      return daamky$limitFog(value, false);
    }
 
    @ModifyArg(
@@ -167,7 +162,7 @@ public abstract class FogRendererMixin {
       require = 0
    )
    private float daamky$limitRenderStart(float value) {
-      return daamky$limitFog(value, 0.25F);
+      return daamky$limitFog(value, true);
    }
 
    @ModifyArg(
@@ -180,6 +175,6 @@ public abstract class FogRendererMixin {
       require = 0
    )
    private float daamky$limitRenderEnd(float value) {
-      return daamky$limitFog(value, 1.0F);
+      return daamky$limitFog(value, false);
    }
 }

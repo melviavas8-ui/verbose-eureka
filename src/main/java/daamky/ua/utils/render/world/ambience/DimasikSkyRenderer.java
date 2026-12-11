@@ -163,6 +163,10 @@ public final class DimasikSkyRenderer {
         return Float.isFinite(value) ? Math.clamp(value, min, max) : min;
     }
 
+    public static boolean isDisabledAfterError() {
+        return disabledAfterError;
+    }
+
     public static void close() {
         closeBuffer(auroraSettings);
         closeBuffer(auroraView);

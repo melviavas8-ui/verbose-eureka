@@ -32,10 +32,11 @@ public abstract class ClientLevelMixin {
       Ambience ambience = Ambience.getInstance();
       if (ambience != null && ambience.isEnabled()) {
          ClientLevel level = (ClientLevel)(Object)this;
-         long time = ambience.getInternalTime();
-         this.clientLevelData.setDayTime(time);
          ambience.syncWeather(level, this.clientLevelData);
-         ci.cancel();
+         if (ambience.overridesTime()) {
+            this.clientLevelData.setDayTime(ambience.getInternalTime());
+            ci.cancel();
+         }
       }
    }
 

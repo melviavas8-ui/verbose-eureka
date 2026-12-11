@@ -1,4 +1,5 @@
 #version 330
+#define DIMASIK_DEPTH_TO_CLIP(value) ((value) * 2.0 - 1.0)
 
 #moj_import <dimasik:sky_atmosphere.glsl>
 

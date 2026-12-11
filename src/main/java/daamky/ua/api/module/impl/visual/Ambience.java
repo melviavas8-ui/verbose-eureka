@@ -1,15 +1,5 @@
 package daamky.ua.api.module.impl.visual;
 
-import java.awt.Color;
-import java.time.LocalDate;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.multiplayer.ClientLevel.ClientLevelData;
-import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
-import net.minecraft.network.protocol.game.ClientboundGameEventPacket.Type;
-import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
-import net.minecraft.world.level.biome.Biome.Precipitation;
-import org.joml.Matrix4fc;
-import org.joml.Vector4f;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import daamky.ua.api.events.annotation.SubscribeEvent;
 import daamky.ua.api.events.impl.PacketEvent;
@@ -20,144 +10,72 @@ import daamky.ua.api.settings.impl.BooleanSetting;
 import daamky.ua.api.settings.impl.ColorSetting;
 import daamky.ua.api.settings.impl.ModeSetting;
 import daamky.ua.api.settings.impl.NumberSetting;
-import daamky.ua.utils.render.post.heavenlywrath.HeavenlyWrathWorldRenderer;
-import daamky.ua.utils.render.sky.AmbienceNightixAuroraRenderer;
-import daamky.ua.utils.render.sky.AmbienceShineSkyRenderer;
-import daamky.ua.utils.render.sky.CustomSkyRenderer;
-import daamky.ua.utils.render.world.blackhole.BlackHoleSettings;
-import daamky.ua.utils.render.world.blackhole.BlackHoleSkyRenderer;
+import daamky.ua.utils.render.world.ambience.AmbienceOverlayRenderer;
+import daamky.ua.utils.render.world.ambience.DimasikSkyRenderer;
+import daamky.ua.utils.render.world.ambience.VolumetricCloudRenderer;
+import java.awt.Color;
+import java.util.Arrays;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ClientLevel.ClientLevelData;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
+import net.minecraft.network.protocol.game.ClientboundGameEventPacket.Type;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
+import net.minecraft.world.level.biome.Biome.Precipitation;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4fc;
 
+/** Ambience ported from Dimasik: fog, world time, weather, sky shader and clouds. */
 public class Ambience extends Module {
    private static Ambience instance;
-   private final ModeSetting mode = this.register(new ModeSetting("Mode", "World time mode.", "Day", "Day", "Midday", "Night", "Midnight", "Custom"));
-   private final NumberSetting customTime = this.register(new NumberSetting("Time", "Custom day time.", 1000.0, 0.0, 24000.0, 100.0));
-   private final ModeSetting weather = this.register(new ModeSetting("Weather", "Client weather override.", "Sunny", "Sunny", "Auto", "Rain", "Thunder", "Snow", "Fog"));
-   private final NumberSetting weatherIntensity = this.register(
-      new NumberSetting("Precipitation Intensity", "Controls the strength of client-side rain and snow.", 100.0, 0.0, 100.0, 5.0)
-   );
-   private final ModeSetting snowStyle = this.register(
-      new ModeSetting("Snow Style", "Choose the snow fall profile.", "Falling", "Falling", "Blizzard")
-   );
-   private final NumberSetting autoInterval = this.register(
-      new NumberSetting("Auto Interval", "Minutes between automatic weather changes.", 8.0, 2.0, 60.0, 1.0)
-   );
-   private final NumberSetting windStrength = this.register(
-      new NumberSetting("Wind", "Wind strength for leaves, petals and snow.", 100.0, 0.0, 250.0, 10.0)
-   );
-   private final NumberSetting windDirection = this.register(new NumberSetting("Wind Direction", "Wind direction in degrees.", 315.0, 0.0, 345.0, 15.0));
-   private final ColorSetting rainColor = this.register(new ColorSetting("Rain Color", "Color of the shader rain.", new Color(150, 178, 255, 190)));
-   private final ColorSetting snowColor = this.register(new ColorSetting("Snow Color", "Color of the shader snow.", new Color(255, 255, 255, 235)));
-   private final NumberSetting fallSpeed = this.register(new NumberSetting("Fall Speed", "Speed of falling rain and snow.", 1.0, 0.2, 3.0, 0.05));
-   private final NumberSetting particleSize = this.register(new NumberSetting("Particle Size", "Size of rain and snow particles.", 1.0, 0.3, 3.0, 0.05));
-   private final NumberSetting weatherDistance = this.register(new NumberSetting("Weather Distance", "How far rain and snow are drawn.", 24.0, 12.0, 48.0, 1.0));
-   private final BooleanSetting groundEffects = this.register(new BooleanSetting("Ground Effects", "Splashes where drops hit the ground.", true));
-   private final NumberSetting groundEffectSize = this.register(new NumberSetting("Ground Effect Size", "Size of ground splashes.", 1.0, 0.3, 2.0, 0.05));
-   private final NumberSetting groundEffectLifetime = this.register(new NumberSetting("Ground Effect Lifetime", "How long ground splashes last, in seconds.", 0.6, 0.2, 2.0, 0.05));
-   private final BooleanSetting storm = this.register(new BooleanSetting("Storm Sounds", "Distant thunder during thunderstorms.", true));
-   private final NumberSetting fogRange = this.register(new NumberSetting("Fog Range", "Visibility distance in Fog weather.", 40.0, 12.0, 160.0, 4.0));
-   private final NumberSetting mist = this.register(new NumberSetting("Mist", "How white the Fog weather looks.", 100.0, 0.0, 200.0, 5.0));
-   private final NumberSetting haze = this.register(new NumberSetting("Haze", "Warm haze in Fog weather.", 100.0, 0.0, 200.0, 5.0));
-   private final BooleanSetting seasons = this.register(
-      new BooleanSetting("Seasons", "Seasonal foliage colors, particles and daylight tint.", false)
-   );
-   private final ModeSetting seasonMode = this.register(
-      new ModeSetting("Season", "Season to display.", "Autumn", "Winter", "Spring", "Summer", "Autumn", "Calendar", "Cycle")
-   );
-   private final NumberSetting seasonCycle = this.register(new NumberSetting("Season Cycle", "Minutes per season in Cycle mode.", 20.0, 2.0, 120.0, 1.0));
-   private final BooleanSetting seasonFoliage = this.register(new BooleanSetting("Season Foliage", "Tint grass and leaves by season.", true));
-   private final BooleanSetting seasonLeaves = this.register(
-      new BooleanSetting("Falling Leaves", "Falling leaves in autumn, petals in spring, snowflakes in winter.", true)
-   );
-   private final BooleanSetting seasonFireflies = this.register(new BooleanSetting("Fireflies", "Fireflies on summer nights.", true));
-   private final BooleanSetting seasonPollen = this.register(new BooleanSetting("Pollen", "Floating pollen in spring and summer.", true));
-   private final BooleanSetting seasonDaylight = this.register(new BooleanSetting("Season Daylight", "Seasonal tint of the fog and horizon.", true));
-   private final NumberSetting seasonDensity = this.register(new NumberSetting("Season Density", "Amount of season particles.", 100.0, 10.0, 300.0, 10.0));
-   private final BooleanSetting seasonGround = this.register(new BooleanSetting("Season Ground", "Snow cover on grass and leaves in winter.", true));
-   private final NumberSetting snowCover = this.register(
-      new NumberSetting("Snow Cover", "How white grass and leaves get in snow, 100 = fully white.", 70.0, 0.0, 100.0, 5.0)
-   );
-   private final NumberSetting saturation = this.register(new NumberSetting("Saturation", "World saturation multiplier offset.", 0.0, -1.0, 1.0, 0.05));
-   private final NumberSetting brightness = this.register(new NumberSetting("Brightness", "World brightness offset.", 0.0, -1.0, 1.0, 0.05));
-   private final NumberSetting light = this.register(new NumberSetting("Light", "World light boost, 0 = as in game.", 0.0, 0.0, 100.0, 5.0));
-   private final NumberSetting colors = this.register(new NumberSetting("Colors", "World color strength, 100 = as in game.", 100.0, 0.0, 200.0, 5.0));
-   private final BooleanSetting customFog = this.register(new BooleanSetting("Custom Fog", "Use custom fog color.", false));
-   private final ColorSetting customFogColor = this.register(new ColorSetting("Fog Color", "Custom fog color.", new Color(247, 133, 255)));
-   private final NumberSetting customFogDensity = this.register(new NumberSetting("Fog Density", "Custom fog thickness.", 2.0, 0.1, 8.0, 0.1));
-   private final NumberSetting fogDistance = this.register(new NumberSetting("Fog Distance", "Visibility distance with Custom Fog.", 80.0, 10.0, 255.0, 5.0));
-   private final BooleanSetting hideClouds = this.register(new BooleanSetting("No Clouds", "Hide vanilla clouds.", false));
-   private final NumberSetting cloudDensity = this.register(new NumberSetting("Cloud Density", "Cloud opacity, 100 = as in game.", 100.0, 0.0, 100.0, 5.0));
-   private final NumberSetting starBrightness = this.register(new NumberSetting("Star Brightness", "Star brightness, 100 = as in game.", 100.0, 0.0, 200.0, 5.0));
-   private final BooleanSetting customSky = this.register(new BooleanSetting("Custom Sky", "Use shader sky waves.", true));
-   private final ModeSetting customSkyMode = this.register(
-      new ModeSetting("Sky Mode", "Custom sky shader style.", "Aurora", "Aurora", "Nebula", "Heavenly Wrath", "Black Hole", "Nightix Aurora", "Shine Sky")
-   );
-   private final ColorSetting customSkyColor = this.register(new ColorSetting("Sky Color", "Base color for shader sky waves.", new Color(174, 55, 62, 255)));
-   private final NumberSetting customSkySpeed = this.register(new NumberSetting("Sky Speed", "Shader sky animation speed.", 0.45, 0.05, 2.0, 0.05));
-   private final NumberSetting customSkyIntensity = this.register(
-      new NumberSetting("Sky Intensity", "Shader sky brightness and contrast.", 1.0, 0.2, 2.5, 0.05)
-   );
-   private final ColorSetting nightixPrimary = this.register(
-      new ColorSetting("Aurora Primary", "Primary Nightix Aurora color.", new Color(74, 222, 175))
-   );
-   private final ColorSetting nightixSecondary = this.register(
-      new ColorSetting("Aurora Secondary", "Secondary Nightix Aurora color.", new Color(102, 105, 255))
-   );
-   private final NumberSetting nightixStrength = this.register(
-      new NumberSetting("Aurora Strength", "Intensity of the Nightix aurora bands.", 1.0, 0.0, 2.0, 0.05)
-   );
-   private final NumberSetting nightixSpeed = this.register(
-      new NumberSetting("Aurora Speed", "Animation speed of the Nightix aurora.", 1.0, 0.0, 3.0, 0.05)
-   );
-   private final NumberSetting nightixScale = this.register(
-      new NumberSetting("Aurora Scale", "Scale of the Nightix aurora formations.", 1.0, 0.2, 3.0, 0.05)
-   );
-   private final NumberSetting nightixStars = this.register(
-      new NumberSetting("Aurora Stars", "Star density in the Nightix sky.", 0.75, 0.0, 1.0, 0.05)
-   );
-   private final ColorSetting shinePrimary = this.register(
-      new ColorSetting("Shine Primary", "Primary Shine Sky color.", new Color(93, 125, 210))
-   );
-   private final ColorSetting shineSecondary = this.register(
-      new ColorSetting("Shine Secondary", "Secondary Shine Sky color.", new Color(224, 139, 173))
-   );
-   private final NumberSetting shineStrength = this.register(
-      new NumberSetting("Shine Strength", "Brightness of the Shine Sky atmosphere.", 1.15, 0.0, 3.0, 0.05)
-   );
-   private final NumberSetting shineSoftness = this.register(
-      new NumberSetting("Shine Softness", "Softness of Shine Sky clouds and glow.", 0.55, 0.0, 1.0, 0.05)
-   );
-   private final NumberSetting shineCoverage = this.register(
-      new NumberSetting("Shine Coverage", "Cloud coverage in Shine Sky.", 0.72, 0.0, 1.0, 0.05)
-   );
-   private final BooleanSetting heavenlyWorldEffects = this.register(
-      new BooleanSetting("World Lighting", "Tint terrain and cast moving cloud shadows in Heavenly Wrath mode.", true)
-   );
-   private final NumberSetting heavenlyShadowStrength = this.register(
-      new NumberSetting("Cloud Shadows", "Strength of moving shadows on terrain.", 0.62, 0.0, 1.0, 0.02)
-   );
-   private final NumberSetting blackHoleOpacity = this.register(
-      new NumberSetting("Black Hole Opacity", "How much of the vanilla sky is replaced.", 1.0, 0.0, 1.0, 0.02)
-   );
-   private final NumberSetting blackHoleSize = this.register(new NumberSetting("Black Hole Size", "Apparent size of the black hole.", 1.35, 0.35, 2.5, 0.05));
-   private final NumberSetting blackHoleBearing = this.register(
-      new NumberSetting("Black Hole Bearing", "Compass direction of the black hole.", 0.0, 0.0, 360.0, 1.0)
-   );
-   private final NumberSetting blackHoleElevation = this.register(
-      new NumberSetting("Black Hole Elevation", "Height above the horizon.", 12.0, -20.0, 70.0, 1.0)
-   );
-   private final NumberSetting blackHoleSpin = this.register(new NumberSetting("Black Hole Spin", "Accretion disk animation speed.", 1.0, 0.0, 4.0, 0.05));
-   private final NumberSetting blackHoleBrightness = this.register(
-      new NumberSetting("Black Hole Brightness", "Accretion disk brightness.", 1.0, 0.2, 3.0, 0.05)
-   );
-   private final ColorSetting blackHoleInnerColor = this.register(new ColorSetting("Black Hole Inner", "Inner accretion disk color.", new Color(255, 246, 214)));
-   private final ColorSetting blackHoleOuterColor = this.register(new ColorSetting("Black Hole Outer", "Outer accretion disk color.", new Color(255, 92, 16)));
-   private final ColorSetting blackHoleSpaceColor = this.register(new ColorSetting("Black Hole Space", "Space background color.", new Color(26, 10, 24)));
-   private static final long START_MILLIS = System.currentTimeMillis();
-   private long autoBucket = Long.MIN_VALUE;
-   private String autoWeather = "Sunny";
-   private int seasonSignature = Integer.MIN_VALUE;
-   private float snowLevel;
-   private int snowStep;
+
+   // Fog
+   private final ModeSetting fog = this.register(new ModeSetting("Fog", "What to do with the world fog.", "Default", "Default", "Clear", "Override"));
+   private final NumberSetting fogStart = this.register(new NumberSetting("Fog Start", "Where the fog begins, as a share of render distance.", 0.5, 0.1, 1.4, 0.1));
+   private final NumberSetting fogEnd = this.register(new NumberSetting("Fog End", "Where the fog ends, as a share of render distance.", 1.0, 0.1, 1.5, 0.1));
+   private final ColorSetting fogColor = this.register(new ColorSetting("Fog Color", "Fog color in Override mode.", new Color(255, 255, 255)));
+
+   // Sky shader
+   private final ModeSetting skyShader = this.register(new ModeSetting("Sky Shader", "Shader drawn instead of the vanilla sky.", "Default", "Default", "Aurora 2"));
+   private final NumberSetting auroraStrength = this.register(new NumberSetting("Aurora Strength", "Brightness of the aurora.", 1.0, 0.1, 1.0, 0.05));
+   private final NumberSetting auroraSpeed = this.register(new NumberSetting("Aurora Speed", "Animation speed of the aurora.", 1.0, 0.1, 3.0, 0.1));
+   private final NumberSetting auroraScale = this.register(new NumberSetting("Aurora Scale", "Size of the aurora waves.", 1.1, 0.45, 3.0, 0.05));
+   private final NumberSetting auroraStars = this.register(new NumberSetting("Aurora Stars", "Star amount behind the aurora.", 0.75, 0.0, 1.0, 0.05));
+   private final ColorSetting auroraColor = this.register(new ColorSetting("Aurora Color 1", "Primary aurora color.", new Color(121, 230, 255)));
+   private final ColorSetting auroraColor2 = this.register(new ColorSetting("Aurora Color 2", "Secondary aurora color.", new Color(255, 122, 230)));
+   private final BooleanSetting vanillaSky = this.register(new BooleanSetting("Vanilla Sky", "Keep the vanilla sky under the aurora.", false));
+
+   // World
+   private final ModeSetting time = this.register(new ModeSetting("Time", "World time.", "Default", "Default", "Morning", "Day", "Evening", "Sunset", "Night", "Cycle"));
+   private final ModeSetting worldColor = this.register(new ModeSetting("World Color", "Color overlay over the world.", "Default", "Default", "Custom"));
+   private final ColorSetting worldTint = this.register(new ColorSetting("World Tint", "Color of the world overlay.", new Color(255, 255, 255)));
+   private final NumberSetting worldColorStrength = this.register(new NumberSetting("World Color Strength", "Strength of the world overlay.", 0.08, 0.0, 0.25, 0.01));
+
+   // Weather
+   private final ModeSetting weather = this.register(new ModeSetting("Weather", "Client weather.", "Default", "Default", "Clear", "Rain", "Snow", "Blizzard"));
+   private final NumberSetting weatherIntensity = this.register(new NumberSetting("Weather Intensity", "Amount of rain and snow.", 0.65, 0.1, 1.0, 0.05));
+   private final NumberSetting weatherDistance = this.register(new NumberSetting("Weather Distance", "How far rain and snow are drawn.", 32.0, 12.0, 64.0, 1.0));
+   private final NumberSetting fallSpeed = this.register(new NumberSetting("Fall Speed", "Speed of falling rain and snow.", 1.0, 0.25, 2.0, 0.05));
+   private final NumberSetting weatherParticleSize = this.register(new NumberSetting("Weather Particle Size", "Size of rain and snow particles.", 1.0, 0.5, 2.0, 0.05));
+   private final NumberSetting windSpeed = this.register(new NumberSetting("Wind Speed", "Wind speed pushing the precipitation.", 1.5, 0.0, 12.0, 0.1));
+   private final NumberSetting windDirection = this.register(new NumberSetting("Wind Direction", "Wind direction in degrees.", 0.0, -180.0, 180.0, 5.0));
+   private final BooleanSetting groundEffects = this.register(new BooleanSetting("Ground Weather Effects", "Splashes and flakes where precipitation lands.", true));
+   private final NumberSetting groundEffectLifetime = this.register(new NumberSetting("Ground Effect Lifetime", "How long ground effects stay, in seconds.", 0.6, 0.15, 1.5, 0.05));
+   private final NumberSetting groundEffectSize = this.register(new NumberSetting("Ground Effect Size", "Size of ground effects.", 0.45, 0.15, 1.2, 0.05));
+   private final ColorSetting rainColor = this.register(new ColorSetting("Rain Color", "Color of the rain.", new Color(182, 197, 212)));
+   private final ColorSetting snowColor = this.register(new ColorSetting("Snow Color", "Color of the snow.", new Color(255, 255, 255)));
+
+   // Clouds
+   private final BooleanSetting volumetricClouds = this.register(new BooleanSetting("Volumetric Clouds", "Replace vanilla clouds with volumetric ones.", false));
+   private final NumberSetting cloudCount = this.register(new NumberSetting("Cloud Count", "Cloud coverage in percent.", 55.0, 10.0, 100.0, 5.0));
+   private final NumberSetting cloudSpeed = this.register(new NumberSetting("Cloud Speed", "Cloud movement speed.", 1.0, 0.0, 5.0, 0.1));
+   private final ModeSetting cloudQuality = this.register(new ModeSetting("Cloud Quality", "Volumetric cloud quality.", "Medium", "Low", "Medium", "High"));
+   private final BooleanSetting removeClouds = this.register(new BooleanSetting("Remove Clouds", "Hide vanilla clouds.", false));
+
+   private final VolumetricCloudRenderer cloudRenderer = new VolumetricCloudRenderer();
+   private final AmbienceOverlayRenderer worldColorOverlay = new AmbienceOverlayRenderer("world_color");
+   private final float[] overlayData = new float[AmbienceOverlayRenderer.FLOATS];
+   private boolean cloudsActive;
+   private long cycleTicks = -1L;
    private boolean weatherOverrideActive;
    private boolean cachedServerRaining;
    private float cachedServerRainLevel;
@@ -165,71 +83,34 @@ public class Ambience extends Module {
    private ClientLevel weatherSnapshotLevel;
 
    public Ambience() {
-      super("Ambience", "Client-side weather, seasons, sky and world atmosphere.", ModuleCategory.WORLD);
-      this.customTime.visibleWhen(() -> this.mode.is("Custom"));
-      this.weatherIntensity.visibleWhen(() -> !this.weather.is("Sunny") && !this.weather.is("Fog"));
-      this.rainColor.visibleWhen(() -> this.weather.is("Rain") || this.weather.is("Thunder") || this.weather.is("Auto"));
-      this.snowColor.visibleWhen(() -> this.weather.is("Snow") || this.weather.is("Auto"));
-      this.fallSpeed.visibleWhen(() -> !this.weather.is("Sunny") && !this.weather.is("Fog"));
-      this.particleSize.visibleWhen(() -> !this.weather.is("Sunny") && !this.weather.is("Fog"));
-      this.weatherDistance.visibleWhen(() -> !this.weather.is("Sunny") && !this.weather.is("Fog"));
-      this.groundEffects.visibleWhen(() -> !this.weather.is("Sunny") && !this.weather.is("Fog"));
-      this.groundEffectSize.visibleWhen(() -> this.groundEffects.getValue() && !this.weather.is("Sunny") && !this.weather.is("Fog"));
-      this.groundEffectLifetime.visibleWhen(() -> this.groundEffects.getValue() && !this.weather.is("Sunny") && !this.weather.is("Fog"));
-      this.autoInterval.visibleWhen(() -> this.weather.is("Auto"));
-      this.storm.visibleWhen(() -> this.weather.is("Thunder") || this.weather.is("Auto"));
-      this.fogRange.visibleWhen(() -> this.weather.is("Fog") || this.weather.is("Auto"));
-      this.mist.visibleWhen(() -> this.weather.is("Fog") || this.weather.is("Auto"));
-      this.haze.visibleWhen(() -> this.weather.is("Fog") || this.weather.is("Auto"));
-      this.seasonMode.visibleWhen(this.seasons::getValue);
-      this.seasonCycle.visibleWhen(() -> this.seasons.getValue() && this.seasonMode.is("Cycle"));
-      this.seasonFoliage.visibleWhen(this.seasons::getValue);
-      this.seasonLeaves.visibleWhen(this.seasons::getValue);
-      this.seasonFireflies.visibleWhen(this.seasons::getValue);
-      this.seasonPollen.visibleWhen(this.seasons::getValue);
-      this.seasonDaylight.visibleWhen(this.seasons::getValue);
-      this.seasonDensity.visibleWhen(this.seasons::getValue);
-      this.seasonGround.visibleWhen(this.seasons::getValue);
-      this.snowCover.visibleWhen(() -> this.seasons.getValue() || this.weather.is("Snow") || this.weather.is("Auto"));
-      this.fogDistance.visibleWhen(this.customFog::getValue);
-      this.snowStyle.visibleWhen(() -> this.weather.is("Snow") || this.weather.is("Auto"));
-      this.customFogColor.visibleWhen(this.customFog::getValue);
-      this.customFogDensity.visibleWhen(this.customFog::getValue);
-      this.customSkyMode.visibleWhen(this.customSky::getValue);
-      this.customSkyColor.visibleWhen(() -> this.customSky.getValue()
-         && !this.customSkyMode.is("Black Hole")
-         && !this.customSkyMode.is("Nightix Aurora")
-         && !this.customSkyMode.is("Shine Sky"));
-      this.customSkySpeed.visibleWhen(() -> this.customSky.getValue()
-         && !this.customSkyMode.is("Black Hole")
-         && !this.customSkyMode.is("Nightix Aurora")
-         && !this.customSkyMode.is("Shine Sky"));
-      this.customSkyIntensity.visibleWhen(() -> this.customSky.getValue()
-         && !this.customSkyMode.is("Black Hole")
-         && !this.customSkyMode.is("Nightix Aurora")
-         && !this.customSkyMode.is("Shine Sky"));
-      this.nightixPrimary.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Nightix Aurora"));
-      this.nightixSecondary.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Nightix Aurora"));
-      this.nightixStrength.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Nightix Aurora"));
-      this.nightixSpeed.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Nightix Aurora"));
-      this.nightixScale.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Nightix Aurora"));
-      this.nightixStars.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Nightix Aurora"));
-      this.shinePrimary.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Shine Sky"));
-      this.shineSecondary.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Shine Sky"));
-      this.shineStrength.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Shine Sky"));
-      this.shineSoftness.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Shine Sky"));
-      this.shineCoverage.visibleWhen(() -> this.customSky.getValue() && this.customSkyMode.is("Shine Sky"));
-      this.heavenlyWorldEffects.visibleWhen(this::isHeavenlyWrathModeSelected);
-      this.heavenlyShadowStrength.visibleWhen(() -> this.isHeavenlyWrathModeSelected() && this.heavenlyWorldEffects.getValue());
-      this.blackHoleOpacity.visibleWhen(this::isBlackHoleModeSelected);
-      this.blackHoleSize.visibleWhen(this::isBlackHoleModeSelected);
-      this.blackHoleBearing.visibleWhen(this::isBlackHoleModeSelected);
-      this.blackHoleElevation.visibleWhen(this::isBlackHoleModeSelected);
-      this.blackHoleSpin.visibleWhen(this::isBlackHoleModeSelected);
-      this.blackHoleBrightness.visibleWhen(this::isBlackHoleModeSelected);
-      this.blackHoleInnerColor.visibleWhen(this::isBlackHoleModeSelected);
-      this.blackHoleOuterColor.visibleWhen(this::isBlackHoleModeSelected);
-      this.blackHoleSpaceColor.visibleWhen(this::isBlackHoleModeSelected);
+      super("Ambience", "Fog, time, weather, sky shader and clouds.", ModuleCategory.WORLD);
+      this.fogStart.visibleWhen(() -> this.fog.is("Override"));
+      this.fogEnd.visibleWhen(() -> this.fog.is("Override"));
+      this.fogColor.visibleWhen(() -> this.fog.is("Override"));
+      this.auroraStrength.visibleWhen(this::isAuroraSelected);
+      this.auroraSpeed.visibleWhen(this::isAuroraSelected);
+      this.auroraScale.visibleWhen(this::isAuroraSelected);
+      this.auroraStars.visibleWhen(this::isAuroraSelected);
+      this.auroraColor.visibleWhen(this::isAuroraSelected);
+      this.auroraColor2.visibleWhen(this::isAuroraSelected);
+      this.vanillaSky.visibleWhen(this::isAuroraSelected);
+      this.weatherIntensity.visibleWhen(this::hasPrecipitationSelected);
+      this.weatherDistance.visibleWhen(this::hasPrecipitationSelected);
+      this.fallSpeed.visibleWhen(this::hasPrecipitationSelected);
+      this.weatherParticleSize.visibleWhen(this::hasPrecipitationSelected);
+      this.windSpeed.visibleWhen(this::hasPrecipitationSelected);
+      this.windDirection.visibleWhen(this::hasPrecipitationSelected);
+      this.groundEffects.visibleWhen(this::hasPrecipitationSelected);
+      this.groundEffectLifetime.visibleWhen(() -> this.hasPrecipitationSelected() && this.groundEffects.getValue());
+      this.groundEffectSize.visibleWhen(() -> this.hasPrecipitationSelected() && this.groundEffects.getValue());
+      this.worldTint.visibleWhen(() -> this.worldColor.is("Custom"));
+      this.worldColorStrength.visibleWhen(() -> this.worldColor.is("Custom"));
+      this.cloudCount.visibleWhen(this.volumetricClouds::getValue);
+      this.cloudSpeed.visibleWhen(this.volumetricClouds::getValue);
+      this.cloudQuality.visibleWhen(this.volumetricClouds::getValue);
+      this.removeClouds.visibleWhen(() -> !this.volumetricClouds.getValue());
+      this.rainColor.visibleWhen(() -> this.weather.is("Rain"));
+      this.snowColor.visibleWhen(() -> this.weather.is("Snow") || this.weather.is("Blizzard"));
       instance = this;
    }
 
@@ -237,333 +118,178 @@ public class Ambience extends Module {
       return instance;
    }
 
-   public float getBrightnessValue() {
-      float boost = this.light.getFloat() / 100.0F;
-      float offset = this.brightness.getFloat();
-      return boost > 0.005F ? Math.max(offset, boost) : offset;
+   private boolean isAuroraSelected() {
+      return this.skyShader.is("Aurora 2");
    }
 
-   public float getSaturationFactor() {
-      return Math.clamp((1.0F + this.saturation.getFloat()) * (this.colors.getFloat() / 100.0F), 0.0F, 2.0F);
+   private boolean hasPrecipitationSelected() {
+      return this.weather.is("Rain") || this.weather.is("Snow") || this.weather.is("Blizzard");
    }
 
-   public boolean hasCustomFog() {
-      return this.isEnabled() && this.customFog.getValue();
+   // ---- fog ----
+
+   public boolean hasFogOverride() {
+      return this.isEnabled() && !this.fog.is("Default");
+   }
+
+   public boolean hasCustomFogColor() {
+      return this.isEnabled() && this.fog.is("Override");
    }
 
    public int getCustomFogColor() {
-      return this.customFogColor.getValue().getRGB();
+      return this.fogColor.getValue().getRGB();
    }
 
-   public float getCustomFogDensity() {
-      return this.customFogDensity.getFloat();
+   /** Moves a vanilla fog distance: Clear pushes it past the view distance, Override uses the share of render distance. */
+   public float adjustFogDistance(float value, boolean start) {
+      if (!this.isEnabled() || this.fog.is("Default")) {
+         return value;
+      }
+
+      float view = Math.max(32.0F, (float)mc.options.getEffectiveRenderDistance() * 16.0F);
+      if (this.fog.is("Clear")) {
+         return Math.max(value, view * (start ? 1.5F : 2.5F));
+      }
+
+      float from = this.fogStart.getFloat();
+      float to = Math.max(this.fogEnd.getFloat(), from + 0.05F);
+      return (start ? from : to) * view;
    }
 
-   public boolean shouldHideClouds() {
-      return this.isEnabled() && (this.hideClouds.getValue() || this.hasBlackHoleSky());
-   }
+   // ---- sky ----
 
    public boolean hasCustomSky() {
-      if (!this.isEnabled() || !this.customSky.getValue() || this.customSkyMode.is("Black Hole")) {
-         return false;
-      }
-      if (this.customSkyMode.is("Nightix Aurora")) {
-         return !AmbienceNightixAuroraRenderer.isDisabledAfterError();
-      }
-      if (this.customSkyMode.is("Shine Sky")) {
-         return !AmbienceShineSkyRenderer.isDisabledAfterError();
-      }
-      return true;
+      return this.isEnabled() && this.isAuroraSelected() && !DimasikSkyRenderer.isDisabledAfterError();
    }
 
-   public boolean hasBlackHoleSky() {
-      return this.isEnabled() && this.customSky.getValue() && this.customSkyMode.is("Black Hole") && !BlackHoleSkyRenderer.isDisabledAfterError();
+   /** True when the aurora must replace the vanilla sky pass entirely. */
+   public boolean replacesVanillaSky() {
+      return this.hasCustomSky() && !this.vanillaSky.getValue();
    }
 
-   public boolean shouldHideVanillaSky() {
-      return this.hasBlackHoleSky() && this.blackHoleOpacity.getFloat() >= 0.999F;
-   }
-
-   public void renderBlackHole(RenderTarget target, Matrix4fc projectionMatrix, Matrix4fc viewMatrix) {
-      if (this.hasBlackHoleSky() && target != null && !(this.blackHoleOpacity.getFloat() <= 0.0F)) {
-         BlackHoleSkyRenderer.render(target, projectionMatrix, viewMatrix, this.buildBlackHoleSettings());
-      }
-   }
-
-   public int getCustomSkyColor() {
-      return this.customSkyColor.getValue().getRGB();
-   }
-
-   public float getCustomSkySpeed() {
-      return this.customSkySpeed.getFloat();
-   }
-
-   public float getCustomSkyIntensity() {
-      return this.customSkyIntensity.getFloat();
+   /** True when the aurora is drawn on top of the vanilla sky pass. */
+   public boolean overlaysVanillaSky() {
+      return this.hasCustomSky() && this.vanillaSky.getValue();
    }
 
    public void renderCustomSky(RenderTarget target, Matrix4fc projectionMatrix, Matrix4fc viewMatrix) {
-      if (target == null || projectionMatrix == null || viewMatrix == null) {
+      if (target == null || projectionMatrix == null || viewMatrix == null || !this.hasCustomSky()) {
          return;
       }
 
-      if (this.customSkyMode.is("Nightix Aurora")) {
-         AmbienceNightixAuroraRenderer.render(
-            target,
-            projectionMatrix,
-            viewMatrix,
-            this.nightixStrength.getFloat(),
-            this.nightixSpeed.getFloat(),
-            this.nightixScale.getFloat(),
-            this.nightixStars.getFloat(),
-            this.nightixPrimary.getValue().getRGB(),
-            this.nightixSecondary.getValue().getRGB()
-         );
-      } else if (this.customSkyMode.is("Shine Sky")) {
-         AmbienceShineSkyRenderer.render(
-            target,
-            projectionMatrix,
-            viewMatrix,
-            this.shineStrength.getFloat(),
-            this.shineSoftness.getFloat(),
-            this.shineCoverage.getFloat(),
-            this.shinePrimary.getValue().getRGB(),
-            this.shineSecondary.getValue().getRGB()
-         );
-      } else {
-         CustomSkyRenderer.renderCustomSky(
-            target,
-            this.getCustomSkyColor(),
-            this.getCustomSkySpeed(),
-            this.getCustomSkyIntensity(),
-            this.getCustomSkyModeId()
-         );
+      DimasikSkyRenderer.setMatrices(projectionMatrix, viewMatrix);
+      DimasikSkyRenderer.renderAurora(
+         target,
+         this.auroraStrength.getFloat(),
+         this.auroraSpeed.getFloat(),
+         this.auroraScale.getFloat(),
+         this.auroraStars.getFloat(),
+         this.auroraColor.getValue().getRGB(),
+         this.auroraColor2.getValue().getRGB(),
+         this.vanillaSky.getValue()
+      );
+   }
+
+   // ---- clouds ----
+
+   public boolean shouldHideClouds() {
+      return this.isEnabled() && (this.volumetricClouds.getValue() || this.removeClouds.getValue());
+   }
+
+   public void renderVolumetricClouds(RenderTarget target, Matrix4fc projection, Matrix4fc view, Vec3 cameraPos, float partialTick) {
+      ClientLevel level = mc.level;
+      if (!this.isEnabled() || !this.volumetricClouds.getValue() || level == null || mc.player == null || target == null
+         || cameraPos == null || !level.dimensionType().hasSkyLight()) {
+         if (this.cloudsActive) {
+            this.cloudRenderer.close();
+            this.cloudsActive = false;
+         }
+
+         return;
       }
+
+      this.cloudsActive = true;
+
+      float rain = this.weather.is("Clear") ? 0.0F : (this.hasPrecipitationSelected() ? this.getDimasikWeatherIntensity() : level.getRainLevel(partialTick));
+      int quality = this.cloudQuality.is("High") ? 2 : (this.cloudQuality.is("Medium") ? 1 : 0);
+      this.cloudRenderer.render(
+         target, projection, view, cameraPos, this.cloudCount.getFloat() / 100.0F, this.cloudSpeed.getFloat(), quality,
+         sunAngleRadians(level), rain, mc.isPaused()
+      );
    }
 
-   public boolean hasHeavenlyWrathWorldEffects() {
-      return this.isEnabled()
-         && this.customSky.getValue()
-         && this.customSkyMode.is("Heavenly Wrath")
-         && this.heavenlyWorldEffects.getValue()
-         && !HeavenlyWrathWorldRenderer.isDisabledAfterError();
+   /** Sun angle in radians, 0 at noon: the same curve vanilla uses for the day cycle. */
+   private static float sunAngleRadians(ClientLevel level) {
+      double day = (double)Math.floorMod(level.getDayTime(), 24000L) / 24000.0 - 0.25;
+      double d = day - Math.floor(day);
+      double e = 0.5 - Math.cos(d * Math.PI) / 2.0;
+      return (float)((d * 2.0 + e) / 3.0 * Math.PI * 2.0);
    }
 
-   public float getHeavenlyShadowStrength() {
-      return this.heavenlyShadowStrength.getFloat();
-   }
+   // ---- world color ----
 
-   public int getCustomSkyModeId() {
-      String var1 = this.customSkyMode.getValue();
-
-      return switch (var1) {
-         case "Nebula" -> 1;
-         case "Void" -> 2;
-         case "Prism" -> 3;
-         case "Storm" -> 4;
-         case "Heavenly Wrath" -> 5;
-         default -> 0;
-      };
-   }
-
-   public String getWeatherModeName() {
-      return this.activeWeather();
-   }
-
-   public boolean hasSeasonFoliage() {
-      return this.isEnabled() && this.seasons.getValue() && this.seasonFoliage.getValue();
-   }
-
-   public AmbienceSeason getCurrentSeason() {
-      return switch (this.seasonMode.getValue()) {
-         case "Winter" -> AmbienceSeason.WINTER;
-         case "Spring" -> AmbienceSeason.SPRING;
-         case "Summer" -> AmbienceSeason.SUMMER;
-         case "Calendar" -> AmbienceSeason.fromMonth(LocalDate.now().getMonthValue());
-         case "Cycle" -> {
-            long length = Math.max(1L, (long)(this.seasonCycle.getFloat() * 60000.0F));
-            yield AmbienceSeason.values()[(int)Math.floorMod((System.currentTimeMillis() - START_MILLIS) / length, 4L)];
-         }
-         default -> AmbienceSeason.AUTUMN;
-      };
-   }
-
-   /** 0..1 white tint amount for grass and leaves (snow on the ground). */
-   public float getSnowAmount() {
-      return this.isEnabled() ? (float)this.snowStep / 4.0F * (this.snowCover.getFloat() / 100.0F) : 0.0F;
-   }
-
-   public float getCloudOpacity() {
-      return this.isEnabled() ? Math.clamp(this.cloudDensity.getFloat() / 100.0F, 0.0F, 1.0F) : 1.0F;
-   }
-
-   public float getStarScale() {
-      return this.starBrightness.getFloat() / 100.0F;
-   }
-
-   public boolean hasWeatherFog() {
-      return this.isEnabled() && this.isWeather("Fog");
-   }
-
-   /** Distance cap for vanilla fog in blocks, or -1 when nothing limits it. */
-   public float getVanillaFogLimit() {
-      if (!this.isEnabled()) {
-         return -1.0F;
-      } else {
-         float limit = this.hasWeatherFog() ? this.fogRange.getFloat() : -1.0F;
-         if (this.customFog.getValue()) {
-            float distance = this.fogDistance.getFloat();
-            limit = limit < 0.0F ? distance : Math.min(limit, distance);
-         }
-
-         return limit;
+   public void renderWorldColor(RenderTarget target) {
+      if (!this.isEnabled() || !this.worldColor.is("Custom") || target == null || mc.level == null) {
+         return;
       }
+
+      float strength = Math.clamp(this.worldColorStrength.getFloat() * 2.0F, 0.0F, 0.6F);
+      if (strength <= 0.001F) {
+         return;
+      }
+
+      Color color = this.worldTint.getValue();
+      Arrays.fill(this.overlayData, 0.0F);
+      this.overlayData[0] = (float)color.getRed() / 255.0F;
+      this.overlayData[1] = (float)color.getGreen() / 255.0F;
+      this.overlayData[2] = (float)color.getBlue() / 255.0F;
+      this.overlayData[3] = strength;
+      this.worldColorOverlay.render(target, this.overlayData);
    }
 
-   /** Fog color for weather fog (mist, haze) and the seasonal daylight tint. */
-   public Vector4f adjustFogColor(Vector4f color) {
-      if (!this.isEnabled() || color == null) {
-         return color;
-      } else {
-         float r = color.x;
-         float g = color.y;
-         float b = color.z;
-         if (this.hasWeatherFog()) {
-            float mistAmount = Math.clamp(this.mist.getFloat() / 100.0F * 0.55F, 0.0F, 0.85F);
-            r += (0.8F - r) * mistAmount;
-            g += (0.82F - g) * mistAmount;
-            b += (0.85F - b) * mistAmount;
-            float hazeAmount = Math.clamp(this.haze.getFloat() / 100.0F * 0.22F, 0.0F, 0.5F);
-            r += (1.0F - r) * hazeAmount;
-            g += (0.88F - g) * hazeAmount;
-            b += (0.7F - b) * hazeAmount;
-         }
+   // ---- time ----
 
-         if (this.seasons.getValue() && this.seasonDaylight.getValue()) {
-            int tint = this.getCurrentSeason().getFogTint();
-            r += ((float)(tint >> 16 & 0xFF) / 255.0F - r) * 0.1F;
-            g += ((float)(tint >> 8 & 0xFF) / 255.0F - g) * 0.1F;
-            b += ((float)(tint & 0xFF) / 255.0F - b) * 0.1F;
-         }
-
-         return new Vector4f(r, g, b, color.w);
-      }
+   public boolean overridesTime() {
+      return this.isEnabled() && !this.time.is("Default");
    }
 
    public long getInternalTime() {
-      if (this.mode.is("Day")) {
-         return 1000L;
-      } else if (this.mode.is("Midday")) {
+      if (this.time.is("Morning")) {
+         return 23200L;
+      } else if (this.time.is("Day")) {
          return 6000L;
-      } else if (this.mode.is("Night")) {
-         return 13000L;
+      } else if (this.time.is("Evening")) {
+         return 10500L;
+      } else if (this.time.is("Sunset")) {
+         return 12650L;
+      } else if (this.time.is("Night")) {
+         return 21000L;
       } else {
-         return this.mode.is("Midnight") ? 18000L : (long)this.customTime.getValue().doubleValue();
+         return this.cycleTicks >= 0L ? this.cycleTicks : 6000L;
       }
    }
 
-   public void syncWeather(ClientLevel level, ClientLevelData levelData) {
-      if (level != null && levelData != null) {
-         if (this.weatherSnapshotLevel != level) {
-            this.clearWeatherSnapshot();
-         }
+   // ---- weather ----
 
-         if (!this.weatherOverrideActive) {
-            this.cachedServerRaining = levelData.isRaining();
-            this.cachedServerRainLevel = level.getRainLevel(1.0F);
-            this.cachedServerThunderLevel = level.getThunderLevel(1.0F);
-            this.weatherOverrideActive = true;
-            this.weatherSnapshotLevel = level;
-         }
-
-         float intensity = this.getEffectivePrecipitationIntensity();
-         boolean raining = this.shouldForcePrecipitation() && intensity > 0.0F;
-         levelData.setRaining(raining);
-         level.setRainLevel(raining ? intensity : 0.0F);
-         level.setThunderLevel(this.isWeather("Thunder") ? Math.min(1.0F, intensity) : 0.0F);
-      } else {
-         this.clearWeatherSnapshot();
-      }
-   }
-
-   public Precipitation getForcedPrecipitation() {
-      if (!this.isEnabled()) {
-         return null;
-      } else if (this.getEffectivePrecipitationIntensity() <= 0.0F || this.isWeather("Sunny") || this.isWeather("Fog")) {
-         return Precipitation.NONE;
-      } else if (this.isWeather("Snow")) {
-         return Precipitation.SNOW;
-      } else {
-         return !this.isWeather("Rain") && !this.isWeather("Thunder") ? Precipitation.NONE : Precipitation.RAIN;
-      }
-   }
-
-   public boolean shouldForceSnow() {
-      return this.getForcedPrecipitation() == Precipitation.SNOW;
-   }
-
-   @Override
-   protected void onDisable() {
-      boolean hadSnow = this.snowStep != 0;
-      this.snowLevel = 0.0F;
-      this.snowStep = 0;
-      if (hadSnow || this.seasonSignature != -1 && this.seasonSignature != Integer.MIN_VALUE) {
-         this.seasonSignature = Integer.MIN_VALUE;
-         this.rebuildChunks();
-      }
-
-      BlackHoleSkyRenderer.clear();
-      HeavenlyWrathWorldRenderer.clear();
-      AmbienceNightixAuroraRenderer.clear();
-      AmbienceShineSkyRenderer.clear();
-      ClientLevel var2 = mc.level;
-      if (var2 instanceof ClientLevel) {
-         this.restoreWeather(var2, var2.getLevelData());
-      } else {
-         this.clearWeatherSnapshot();
-      }
-   }
-
-   @SubscribeEvent
-   private void onPacket(PacketEvent event) {
-      if (event.isReceive()) {
-         if (event.getPacket() instanceof ClientboundSetTimePacket && this.isEnabled()) {
-            event.cancel();
-         } else if (event.getPacket() instanceof ClientboundGameEventPacket packet) {
-            Type type = packet.getEvent();
-            if (isWeatherPacket(type)) {
-               this.updateCachedWeather(packet);
-               if (this.isEnabled()) {
-                  event.cancel();
-               }
-            }
-         }
-      }
+   public boolean overridesWeather() {
+      return this.isEnabled() && !this.weather.is("Default");
    }
 
    /** 0 = off, 1 = rain, 2 = snow, 3 = blizzard. */
    public int getDimasikWeatherType() {
       if (!this.isEnabled()) {
          return 0;
-      } else if (this.isWeather("Rain") || this.isWeather("Thunder")) {
+      } else if (this.weather.is("Rain")) {
          return 1;
-      } else if (this.isWeather("Snow")) {
-         return this.snowStyle.is("Blizzard") ? 3 : 2;
+      } else if (this.weather.is("Snow")) {
+         return 2;
       } else {
-         return 0;
+         return this.weather.is("Blizzard") ? 3 : 0;
       }
    }
 
    public float getDimasikWeatherIntensity() {
-      return Math.clamp(this.weatherIntensity.getFloat() / 100.0F, 0.0F, 1.0F);
-   }
-
-   public int getDimasikRainColor() {
-      return this.rainColor.getValue().getRGB();
-   }
-
-   public int getDimasikSnowColor() {
-      return this.snowColor.getValue().getRGB();
+      return Math.clamp(this.weatherIntensity.getFloat(), 0.0F, 1.0F);
    }
 
    public float getDimasikWeatherDistance() {
@@ -575,15 +301,23 @@ public class Ambience extends Module {
    }
 
    public float getDimasikParticleSize() {
-      return this.particleSize.getFloat();
+      return this.weatherParticleSize.getFloat();
    }
 
    public float getDimasikWindSpeed() {
-      return this.windStrength.getFloat() / 100.0F * 3.0F;
+      return this.windSpeed.getFloat();
    }
 
    public float getDimasikWindDirection() {
       return this.windDirection.getFloat();
+   }
+
+   public int getDimasikRainColor() {
+      return this.rainColor.getValue().getRGB();
+   }
+
+   public int getDimasikSnowColor() {
+      return this.snowColor.getValue().getRGB();
    }
 
    public boolean hasDimasikGroundEffects() {
@@ -598,177 +332,92 @@ public class Ambience extends Module {
       return this.groundEffectLifetime.getFloat();
    }
 
-   private boolean isWeather(String name) {
-      return this.activeWeather().equals(name);
-   }
-
-   private String activeWeather() {
-      String selected = this.weather.getValue();
-      if (!"Auto".equals(selected)) {
-         return selected;
+   /** Biome precipitation forced by the selected weather, or null when vanilla weather is untouched. */
+   public Precipitation getForcedPrecipitation() {
+      if (!this.overridesWeather()) {
+         return null;
+      } else if (this.weather.is("Rain")) {
+         return Precipitation.RAIN;
       } else {
-         long interval = Math.max(1L, (long)(this.autoInterval.getFloat() * 60000.0F));
-         long bucket = (System.currentTimeMillis() - START_MILLIS) / interval;
-         if (bucket != this.autoBucket) {
-            this.autoBucket = bucket;
-            this.autoWeather = this.pickAutoWeather(bucket);
+         return this.weather.is("Snow") || this.weather.is("Blizzard") ? Precipitation.SNOW : Precipitation.NONE;
+      }
+   }
+
+   public void syncWeather(ClientLevel level, ClientLevelData levelData) {
+      if (level == null || levelData == null) {
+         this.clearWeatherSnapshot();
+      } else if (!this.overridesWeather()) {
+         this.restoreWeather(level, levelData);
+      } else {
+         if (this.weatherSnapshotLevel != level) {
+            this.clearWeatherSnapshot();
          }
 
-         return this.autoWeather;
-      }
-   }
-
-   private String pickAutoWeather(long bucket) {
-      // weights: Sunny, Rain, Thunder, Snow, Fog
-      int[] weights = switch (this.seasonForAuto()) {
-         case WINTER -> new int[]{35, 10, 0, 45, 10};
-         case SPRING -> new int[]{40, 40, 10, 0, 10};
-         case SUMMER -> new int[]{60, 15, 15, 0, 10};
-         case AUTUMN -> new int[]{30, 40, 10, 0, 20};
-      };
-      String[] names = new String[]{"Sunny", "Rain", "Thunder", "Snow", "Fog"};
-      java.util.Random random = new java.util.Random(bucket * -7046029254386353131L ^ 118049640925L);
-      int total = 0;
-      for (int weight : weights) {
-         total += weight;
-      }
-
-      int roll = random.nextInt(Math.max(total, 1));
-      for (int i = 0; i < weights.length; i++) {
-         roll -= weights[i];
-         if (roll < 0) {
-            return names[i];
+         if (!this.weatherOverrideActive) {
+            this.cachedServerRaining = levelData.isRaining();
+            this.cachedServerRainLevel = level.getRainLevel(1.0F);
+            this.cachedServerThunderLevel = level.getThunderLevel(1.0F);
+            this.weatherOverrideActive = true;
+            this.weatherSnapshotLevel = level;
          }
-      }
 
-      return "Sunny";
-   }
-
-   private AmbienceSeason seasonForAuto() {
-      return this.seasons.getValue() ? this.getCurrentSeason() : AmbienceSeason.fromMonth(LocalDate.now().getMonthValue());
-   }
-
-   private void rebuildChunks() {
-      if (mc.levelRenderer != null && mc.level != null) {
-         mc.levelRenderer.allChanged();
+         boolean raining = this.hasPrecipitationSelected();
+         levelData.setRaining(raining);
+         level.setRainLevel(raining ? this.getDimasikWeatherIntensity() : 0.0F);
+         level.setThunderLevel(0.0F);
       }
    }
+
+   // ---- lifecycle ----
 
    @Override
    protected void onEnable() {
       super.onEnable();
-      AmbienceEffects.reset();
-      this.seasonSignature = Integer.MIN_VALUE;
-      this.snowLevel = 0.0F;
-      this.snowStep = 0;
+      this.cycleTicks = -1L;
+   }
+
+   @Override
+   protected void onDisable() {
+      this.cycleTicks = -1L;
+      DimasikSkyRenderer.close();
+      this.cloudRenderer.close();
+      this.cloudsActive = false;
+      this.worldColorOverlay.close();
+      ClientLevel level = mc.level;
+      if (level != null) {
+         this.restoreWeather(level, level.getLevelData());
+      } else {
+         this.clearWeatherSnapshot();
+      }
    }
 
    @SubscribeEvent
    private void onTick(TickEvent.Post event) {
-      if (this.isEnabled() && mc.level != null && mc.player != null) {
-         boolean seasonsOn = this.seasons.getValue();
-         AmbienceSeason season = seasonsOn ? this.getCurrentSeason() : null;
-         int signature = season == null ? -1 : season.ordinal() * 2 + (this.seasonFoliage.getValue() ? 1 : 0);
-         if (signature != this.seasonSignature) {
-            this.seasonSignature = signature;
-            this.rebuildChunks();
-         }
+      if (!this.isEnabled() || mc.level == null) {
+         return;
+      }
 
-         boolean winterGround = season == AmbienceSeason.WINTER && this.seasonGround.getValue();
-         if (winterGround) {
-            this.snowLevel = 1.0F;
-         } else {
-            this.snowLevel = Math.clamp(this.snowLevel + (this.isWeather("Snow") ? 0.0011F : -0.00055F), 0.0F, 1.0F);
-         }
-
-         int snowStepNow = Math.round(this.snowLevel * 4.0F);
-         if (snowStepNow != this.snowStep) {
-            this.snowStep = snowStepNow;
-            this.rebuildChunks();
-         }
-
-         float windScale = this.windStrength.getFloat() / 100.0F * 0.035F;
-         double windAngle = Math.toRadians(this.windDirection.getValue());
-         String activeWeather = this.activeWeather();
-         AmbienceEffects.tick(
-            mc,
-            season,
-            this.seasonLeaves.getValue(),
-            this.seasonFireflies.getValue(),
-            this.seasonPollen.getValue(),
-            this.seasonDensity.getFloat() / 100.0F,
-            (float)(-Math.sin(windAngle)) * windScale,
-            (float)Math.cos(windAngle) * windScale,
-            activeWeather,
-            this.storm.getValue(),
-            this.getInternalTime(),
-            this.shouldForcePrecipitation() && this.getEffectivePrecipitationIntensity() > 0.0F
-         );
+      if (this.time.is("Cycle")) {
+         this.cycleTicks = this.cycleTicks < 0L ? Math.floorMod(mc.level.getDayTime(), 24000L) : (this.cycleTicks + 20L) % 24000L;
+      } else {
+         this.cycleTicks = -1L;
       }
    }
 
-   private boolean shouldForcePrecipitation() {
-      return this.isWeather("Rain") || this.isWeather("Thunder") || this.isWeather("Snow");
-   }
-
-   private float getEffectivePrecipitationIntensity() {
-      float intensity = this.weatherIntensity.getFloat() / 100.0F;
-      if (this.isWeather("Snow") && this.snowStyle.is("Blizzard")) {
-         intensity *= 1.5F;
+   @SubscribeEvent
+   private void onPacket(PacketEvent event) {
+      if (!event.isReceive()) {
+         return;
       }
-      return Math.clamp(intensity, 0.0F, 1.0F);
-   }
 
-   private boolean isBlackHoleModeSelected() {
-      return this.customSky.getValue() && this.customSkyMode.is("Black Hole");
-   }
-
-   private boolean isHeavenlyWrathModeSelected() {
-      return this.customSky.getValue() && this.customSkyMode.is("Heavenly Wrath");
-   }
-
-   private BlackHoleSettings buildBlackHoleSettings() {
-      double yaw = Math.toRadians(this.blackHoleBearing.getValue());
-      double pitch = Math.toRadians(this.blackHoleElevation.getValue());
-      float directionX = (float)(-Math.sin(yaw) * Math.cos(pitch));
-      float directionY = (float)Math.sin(pitch);
-      float directionZ = (float)(Math.cos(yaw) * Math.cos(pitch));
-      float cameraDistance = (float)(22.0 / Math.max(0.2, this.blackHoleSize.getValue()));
-      Color hot = this.blackHoleInnerColor.getValue();
-      Color cold = this.blackHoleOuterColor.getValue();
-      Color space = this.blackHoleSpaceColor.getValue();
-      return new BlackHoleSettings(
-         directionX,
-         directionY,
-         directionZ,
-         cameraDistance,
-         (float)hot.getRed() / 255.0F,
-         (float)hot.getGreen() / 255.0F,
-         (float)hot.getBlue() / 255.0F,
-         2.7F,
-         (float)cold.getRed() / 255.0F,
-         (float)cold.getGreen() / 255.0F,
-         (float)cold.getBlue() / 255.0F,
-         13.0F,
-         1.0F,
-         0.69F,
-         0.29F,
-         1.0F,
-         (float)space.getRed() / 255.0F,
-         (float)space.getGreen() / 255.0F,
-         (float)space.getBlue() / 255.0F,
-         0.55F,
-         this.blackHoleSpin.getFloat(),
-         0.6F,
-         (float)Math.toRadians(1.0),
-         this.blackHoleOpacity.getFloat(),
-         120.0F,
-         this.blackHoleBrightness.getFloat(),
-         0.35F,
-         0.14F,
-         1.0F,
-         1.15F
-      );
+      if (event.getPacket() instanceof ClientboundSetTimePacket && this.overridesTime()) {
+         event.cancel();
+      } else if (event.getPacket() instanceof ClientboundGameEventPacket packet && isWeatherPacket(packet.getEvent())) {
+         this.updateCachedWeather(packet);
+         if (this.overridesWeather()) {
+            event.cancel();
+         }
+      }
    }
 
    private void restoreWeather(ClientLevel level, ClientLevelData levelData) {
@@ -797,10 +446,8 @@ public class Ambience extends Module {
       } else if (type == ClientboundGameEventPacket.RAIN_LEVEL_CHANGE) {
          this.cachedServerRainLevel = Math.clamp(packet.getParam(), 0.0F, 1.0F);
          this.cachedServerRaining = this.cachedServerRainLevel > 1.0E-4F;
-      } else {
-         if (type == ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE) {
-            this.cachedServerThunderLevel = Math.clamp(packet.getParam(), 0.0F, 1.0F);
-         }
+      } else if (type == ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE) {
+         this.cachedServerThunderLevel = Math.clamp(packet.getParam(), 0.0F, 1.0F);
       }
    }
 
