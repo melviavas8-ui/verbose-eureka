@@ -45,6 +45,14 @@ public class Ambience extends Module {
       new NumberSetting("Wind", "Wind strength for leaves, petals and snow.", 100.0, 0.0, 250.0, 10.0)
    );
    private final NumberSetting windDirection = this.register(new NumberSetting("Wind Direction", "Wind direction in degrees.", 315.0, 0.0, 345.0, 15.0));
+   private final ColorSetting rainColor = this.register(new ColorSetting("Rain Color", "Color of the shader rain.", new Color(150, 178, 255, 190)));
+   private final ColorSetting snowColor = this.register(new ColorSetting("Snow Color", "Color of the shader snow.", new Color(255, 255, 255, 235)));
+   private final NumberSetting fallSpeed = this.register(new NumberSetting("Fall Speed", "Speed of falling rain and snow.", 1.0, 0.2, 3.0, 0.05));
+   private final NumberSetting particleSize = this.register(new NumberSetting("Particle Size", "Size of rain and snow particles.", 1.0, 0.3, 3.0, 0.05));
+   private final NumberSetting weatherDistance = this.register(new NumberSetting("Weather Distance", "How far rain and snow are drawn.", 24.0, 12.0, 48.0, 1.0));
+   private final BooleanSetting groundEffects = this.register(new BooleanSetting("Ground Effects", "Splashes where drops hit the ground.", true));
+   private final NumberSetting groundEffectSize = this.register(new NumberSetting("Ground Effect Size", "Size of ground splashes.", 1.0, 0.3, 2.0, 0.05));
+   private final NumberSetting groundEffectLifetime = this.register(new NumberSetting("Ground Effect Lifetime", "How long ground splashes last, in seconds.", 0.6, 0.2, 2.0, 0.05));
    private final BooleanSetting storm = this.register(new BooleanSetting("Storm Sounds", "Distant thunder during thunderstorms.", true));
    private final NumberSetting fogRange = this.register(new NumberSetting("Fog Range", "Visibility distance in Fog weather.", 40.0, 12.0, 160.0, 4.0));
    private final NumberSetting mist = this.register(new NumberSetting("Mist", "How white the Fog weather looks.", 100.0, 0.0, 200.0, 5.0));
@@ -160,6 +168,14 @@ public class Ambience extends Module {
       super("Ambience", "Client-side weather, seasons, sky and world atmosphere.", ModuleCategory.WORLD);
       this.customTime.visibleWhen(() -> this.mode.is("Custom"));
       this.weatherIntensity.visibleWhen(() -> !this.weather.is("Sunny") && !this.weather.is("Fog"));
+      this.rainColor.visibleWhen(() -> this.weather.is("Rain") || this.weather.is("Thunder") || this.weather.is("Auto"));
+      this.snowColor.visibleWhen(() -> this.weather.is("Snow") || this.weather.is("Auto"));
+      this.fallSpeed.visibleWhen(() -> !this.weather.is("Sunny") && !this.weather.is("Fog"));
+      this.particleSize.visibleWhen(() -> !this.weather.is("Sunny") && !this.weather.is("Fog"));
+      this.weatherDistance.visibleWhen(() -> !this.weather.is("Sunny") && !this.weather.is("Fog"));
+      this.groundEffects.visibleWhen(() -> !this.weather.is("Sunny") && !this.weather.is("Fog"));
+      this.groundEffectSize.visibleWhen(() -> this.groundEffects.getValue() && !this.weather.is("Sunny") && !this.weather.is("Fog"));
+      this.groundEffectLifetime.visibleWhen(() -> this.groundEffects.getValue() && !this.weather.is("Sunny") && !this.weather.is("Fog"));
       this.autoInterval.visibleWhen(() -> this.weather.is("Auto"));
       this.storm.visibleWhen(() -> this.weather.is("Thunder") || this.weather.is("Auto"));
       this.fogRange.visibleWhen(() -> this.weather.is("Fog") || this.weather.is("Auto"));
@@ -523,6 +539,63 @@ public class Ambience extends Module {
             }
          }
       }
+   }
+
+   /** 0 = off, 1 = rain, 2 = snow, 3 = blizzard. */
+   public int getDimasikWeatherType() {
+      if (!this.isEnabled()) {
+         return 0;
+      } else if (this.isWeather("Rain") || this.isWeather("Thunder")) {
+         return 1;
+      } else if (this.isWeather("Snow")) {
+         return this.snowStyle.is("Blizzard") ? 3 : 2;
+      } else {
+         return 0;
+      }
+   }
+
+   public float getDimasikWeatherIntensity() {
+      return Math.clamp(this.weatherIntensity.getFloat() / 100.0F, 0.0F, 1.0F);
+   }
+
+   public int getDimasikRainColor() {
+      return this.rainColor.getValue().getRGB();
+   }
+
+   public int getDimasikSnowColor() {
+      return this.snowColor.getValue().getRGB();
+   }
+
+   public float getDimasikWeatherDistance() {
+      return this.weatherDistance.getFloat();
+   }
+
+   public float getDimasikFallSpeed() {
+      return this.fallSpeed.getFloat();
+   }
+
+   public float getDimasikParticleSize() {
+      return this.particleSize.getFloat();
+   }
+
+   public float getDimasikWindSpeed() {
+      return this.windStrength.getFloat() / 100.0F * 3.0F;
+   }
+
+   public float getDimasikWindDirection() {
+      return this.windDirection.getFloat();
+   }
+
+   public boolean hasDimasikGroundEffects() {
+      return this.isEnabled() && this.groundEffects.getValue();
+   }
+
+   public float getDimasikGroundEffectSize() {
+      return this.groundEffectSize.getFloat();
+   }
+
+   public float getDimasikGroundEffectLifetime() {
+      return this.groundEffectLifetime.getFloat();
    }
 
    private boolean isWeather(String name) {
