@@ -9,7 +9,13 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 
+import daamky.ua.api.events.annotation.SubscribeEvent;
+import daamky.ua.api.events.impl.AttackEvent;
+import daamky.ua.api.events.impl.TickEvent;
+import daamky.ua.api.events.impl.WorldRenderEvent;
 import daamky.ua.api.module.Module;
+import daamky.ua.api.module.impl.combat.AuraModule;
+import net.minecraft.world.entity.LivingEntity;
 import daamky.ua.api.module.ModuleCategory;
 import daamky.ua.api.settings.impl.BooleanSetting;
 import daamky.ua.api.settings.impl.ColorSetting;
@@ -24,11 +30,12 @@ import daamky.ua.api.settings.impl.NumberSetting;
 public final class NewKillEffect extends Module {
     private static final String PULSE_CLIENT = "local.killeffect.KillEffectClient";
     private static NewKillEffect instance;
+    private final EyeLaserKillEffect eyeLasers = new EyeLaserKillEffect();
 
     private final ModeSetting effect = this.register(new ModeSetting(
             "Effect", "Pulse kill-effect animation.", "Shahed",
             "Lightning", "Shockwave", "Spirit", "Burn", "Freeze", "Singularity",
-            "Prison Realm", "Shahed", "Kneel", "Knockout", "Throw", "Telekinesis"
+            "Prison Realm", "Shahed", "Kneel", "Knockout", "Throw", "Telekinesis", "Eye Lasers"
     ));
     private final MultiModeSetting targets = this.register(new MultiModeSetting(
             "Targets", "Entity types that can trigger the effect.",
@@ -58,6 +65,12 @@ public final class NewKillEffect extends Module {
     private final ModeSetting shahedPaint = this.register(new ModeSetting(
             "Shahed Paint", "Paint variant used by the Shahed scene.", "Gray", "Gray", "Black"
     ));
+    private final NumberSetting laserGuySize = this.register(new NumberSetting(
+            "Guy Size", "Height of the flying guy in blocks.", 2.6, 1.2, 5.0, 0.1
+    ));
+    private final BooleanSetting laserSparks = this.register(new BooleanSetting(
+            "Sparks", "Sparks flying off the burning target.", true
+    ));
     private final BooleanSetting debug = this.register(new BooleanSetting(
             "Debug", "Write Pulse diagnostic messages to the log.", false
     ));
@@ -72,6 +85,8 @@ public final class NewKillEffect extends Module {
         this.starColor.visibleWhen(this.starBurst::getValue);
         this.starBurst.visibleWhen(() -> this.effect.is("Shahed"));
         this.shahedPaint.visibleWhen(() -> this.effect.is("Shahed"));
+        this.laserGuySize.visibleWhen(() -> this.effect.is("Eye Lasers"));
+        this.laserSparks.visibleWhen(() -> this.effect.is("Eye Lasers"));
 
         this.effect.addListener((setting, oldValue, newValue) -> this.syncPulseConfig());
         this.targets.addListener((setting, oldValue, newValue) -> this.syncPulseConfig());
@@ -95,12 +110,54 @@ public final class NewKillEffect extends Module {
     protected void onDisable() {
         this.syncPulseConfig();
         clearPulseEffects();
+        this.eyeLasers.clear();
     }
 
     @Override
     public void onTick(net.minecraft.client.Minecraft client) {
         // Keeps the bundled runtime controlled by the Daamky module state.
         this.syncPulseConfig();
+    }
+
+    // ---- Eye Lasers (Daamky's own effect; the bundled Pulse runtime stays disabled while it is selected) ----
+
+    private boolean eyeLasersActive() {
+        return this.isEnabled() && this.effect.is("Eye Lasers");
+    }
+
+    @SubscribeEvent
+    private void onEyeLaserAttack(AttackEvent event) {
+        if (this.eyeLasersActive() && event.getTarget() instanceof LivingEntity target && this.laserTargetAllowed(target)) {
+            this.eyeLasers.onAttack(target);
+        }
+    }
+
+    @SubscribeEvent
+    private void onEyeLaserTick(TickEvent.Post event) {
+        if (!this.eyeLasersActive()) {
+            return;
+        }
+
+        LivingEntity auraTarget = AuraModule.target;
+        if (auraTarget != null && auraTarget.isAlive() && this.laserTargetAllowed(auraTarget)) {
+            this.eyeLasers.onAttack(auraTarget);
+        }
+
+        this.eyeLasers.tick(mc, this.sounds.getValue(), this.volume.getFloat() / 100.0F);
+    }
+
+    @SubscribeEvent
+    private void onEyeLaserRender(WorldRenderEvent event) {
+        if (this.eyeLasersActive()) {
+            int rgb = this.colorMode.is("Custom") ? this.color.getValue().getRGB() : 0xFF3030;
+            this.eyeLasers.render(mc, event, rgb, this.laserGuySize.getFloat(), this.laserSparks.getValue());
+        }
+    }
+
+    private boolean laserTargetAllowed(LivingEntity target) {
+        return EyeLaserKillEffect.matches(
+            mc, target, this.targets.isSelected("Players"), this.targets.isSelected("Mobs"), this.targets.isSelected("Animals")
+        );
     }
 
     /** Called by the bridge mixin after Pulse has loaded its configuration. */
@@ -131,8 +188,11 @@ public final class NewKillEffect extends Module {
                 return;
             }
 
-            setField(config, "enabled", this.isEnabled());
-            setField(config, "mode", enumValue("local.killeffect.EffectMode", this.effect.getValue().toUpperCase(Locale.ROOT).replace(' ', '_')));
+            boolean own = this.effect.is("Eye Lasers");
+            setField(config, "enabled", this.isEnabled() && !own);
+            if (!own) {
+                setField(config, "mode", enumValue("local.killeffect.EffectMode", this.effect.getValue().toUpperCase(Locale.ROOT).replace(' ', '_')));
+            }
             setField(config, "targets", pulseTargets());
             setField(config, "requireNetherite", this.requireNetherite.getValue());
             setField(config, "sounds", this.sounds.getValue());

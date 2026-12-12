@@ -92,6 +92,7 @@ import daamky.ua.api.module.impl.player.SpConnect;
 import daamky.ua.api.module.impl.player.WindJump;
 import daamky.ua.api.module.impl.visual.Ambience;
 import daamky.ua.api.module.impl.visual.Atmosphere;
+import daamky.ua.api.module.impl.movement.SpearSpeed;
 import daamky.ua.api.module.impl.visual.Animations;
 import daamky.ua.api.module.impl.visual.Arrows;
 import daamky.ua.api.module.impl.visual.AspectRatio;
@@ -285,6 +286,7 @@ public final class ModuleManager {
          this.register(new HitSound());
          this.register(new NoFriendDamage());
          this.register(new NoInteract());
+         this.register(new SpearSpeed());
          this.register(new TriggerBot());
          this.register(new Velocity());
          this.register(new Scaffold());
