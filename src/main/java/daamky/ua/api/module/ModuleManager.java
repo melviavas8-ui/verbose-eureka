@@ -50,7 +50,6 @@ import daamky.ua.api.module.impl.misc.AutoTpAccept;
 import daamky.ua.api.module.impl.misc.ClientSounds;
 import daamky.ua.api.module.impl.misc.DeathCoords;
 import daamky.ua.api.module.impl.misc.ElytraHelper;
-import daamky.ua.api.module.impl.movement.SpearSpeed;
 import daamky.ua.api.module.impl.misc.ExpCrafter;
 import daamky.ua.api.module.impl.misc.JoinerHelper;
 import daamky.ua.api.module.impl.misc.ServerHelper;
@@ -323,7 +322,6 @@ public final class ModuleManager {
          this.register(new Particles());
          this.register(new Predictions());
          this.register(new SeeInvisible());
-         this.register(new SpearSpeed());
          this.register(new SwingAnimation());
          this.register(new ViewModel());
          this.register(new NoRender());

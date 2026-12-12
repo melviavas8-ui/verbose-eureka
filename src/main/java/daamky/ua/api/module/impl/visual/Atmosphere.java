@@ -5,6 +5,7 @@ import daamky.ua.api.module.Module;
 import daamky.ua.api.module.ModuleCategory;
 import daamky.ua.api.settings.impl.BooleanSetting;
 import daamky.ua.api.settings.impl.ModeSetting;
+import daamky.ua.api.settings.impl.NumberSetting;
 import daamky.ua.utils.render.world.ambience.AmbienceOverlayRenderer;
 import java.util.Arrays;
 
@@ -14,6 +15,7 @@ public class Atmosphere extends Module {
 
    private final ModeSetting season = this.register(new ModeSetting("Season", "Season look of the world.", "Winter", "Winter", "Autumn", "Summer", "Spring"));
    private final ModeSetting quality = this.register(new ModeSetting("Quality", "Amount of particle layers.", "Balanced", "Balanced", "Fast", "High"));
+   private final NumberSetting overlayStrength = this.register(new NumberSetting("Overlay Strength", "How strongly the season tints the screen. 0 keeps only the particles.", 0.3, 0.0, 1.0, 0.05));
    private final BooleanSetting particles = this.register(new BooleanSetting("Particles", "Falling snow, leaves, pollen and petals.", true));
 
    private final AmbienceOverlayRenderer overlay = new AmbienceOverlayRenderer("atmosphere");
@@ -51,6 +53,9 @@ public class Atmosphere extends Module {
          this.fill(0xF2F7FF, 0.08F, 14082288, 0.14F, 0xFFFFFF, 0.90F, 0.55F, 1.0F, 1.0F, 0.25F, 0.10F);
       }
 
+      float overlay = Math.clamp(this.overlayStrength.getFloat(), 0.0F, 1.0F);
+      this.data[3] *= overlay;
+      this.data[7] *= overlay;
       boolean withParticles = this.particles.getValue();
       if (!withParticles) {
          this.data[9] = 0.0F;
