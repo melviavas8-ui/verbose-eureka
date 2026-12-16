@@ -246,7 +246,38 @@ public class SystemGuiScreen extends Screen {
    }
 
    private void bd(Ctx c, float x, float y, float w, float h, float r, Col col) {
-      c.drawRoundedBorder(x, y, w, h, 0.5F, r, this.k(col));
+      c.drawRoundedBorder(x, y, w, h, 0.5F, r, this.k(GuiStyle.glass() ? glassEdge(col) : col));
+   }
+
+   /** Glass mode: lighter, see-through edges instead of the flat graphite ones. */
+   private static Col glassEdge(Col col) {
+      return new Col(Math.min(255, col.r * 2 + 70), Math.min(255, col.g * 2 + 70), Math.min(255, col.b * 2 + 74), Math.round(col.al * 0.50F));
+   }
+
+   /** Glass mode: makes a surface colour see-through so the blurred backdrop shows. */
+   private Col gl(Col col, float k) {
+      return GuiStyle.glass() ? col.a(k) : col;
+   }
+
+   /** Glass mode: blurred scene + glass sheen behind the whole window (screen coordinates). */
+   private void glassBackdrop(float open) {
+      GuiGraphics g = this.frameGraphics;
+      float o = Mth.clamp(open, 0.0F, 1.0F);
+      if (g == null || o <= 0.01F) {
+         return;
+      }
+
+      float x = this.ox;
+      float y = this.oy;
+      float w = W * this.scale;
+      float h = H * this.scale;
+      float r = 12.0F * this.scale;
+      daamky.ua.utils.render.ui.Render2D.beginFrame(g);
+      daamky.ua.utils.render.ui.Render2D.blur(x, y, w, h, r, 26.0F, 1.0F, Math.round(130.0F * o) << 24 | 0x0A0C12);
+      daamky.ua.utils.render.ui.Render2D.glass(
+         x, y, w, h, r, Math.round(38.0F * o) << 24 | 0xC8D2FF, 0.5F * o, 40.0F, Math.round(90.0F * o) << 24 | 0xAFC2FF, 0.07F, true, 0.14F, 0.004F, 1.0F, 0.0F
+      );
+      daamky.ua.utils.render.ui.Render2D.flush();
    }
 
    private void txt(Ctx c, Fnt f, String s, float x, float y, Col col) {
@@ -525,7 +556,11 @@ public class SystemGuiScreen extends Screen {
          c.pose().scale(this.scale, this.scale);
 
          // window: graphite body, darker header strip
-         this.rr(c, 0.0F, 0.0F, W, H, 12.0F, C_WIN);
+         if (GuiStyle.glass()) {
+            this.glassBackdrop(o);
+         }
+
+         this.rr(c, 0.0F, 0.0F, W, H, 12.0F, this.gl(C_WIN, 0.30F));
          this.rr(c, 0.0F, TOP, W, 0.5F, 0.0F, C_BORDER);
          this.bd(c, 0.0F, 0.0F, W, H, 12.0F, C_BORDER);
 
@@ -592,7 +627,7 @@ public class SystemGuiScreen extends Screen {
       float fx = 106.0F;
       float fw = closeX - 8.0F - fx;
       float fy = cy1 - fh / 2.0F;
-      this.rr(c, fx, fy, fw, fh, 8.0F, C_FIELD);
+      this.rr(c, fx, fy, fw, fh, 8.0F, this.gl(C_FIELD, 0.55F));
       this.bd(c, fx, fy, fw, fh, 8.0F, C_BORDER.mix(C_MUTED, focus));
       Fnt f = fName();
       float sx = fx + 9.0F;
@@ -847,7 +882,7 @@ public class SystemGuiScreen extends Screen {
          this.toggledAt.put(m, this.now);
       }
 
-      this.rr(c, x, y, w, h, 6.0F, C_PANEL);
+      this.rr(c, x, y, w, h, 6.0F, this.gl(C_PANEL, 0.45F));
       this.bd(c, x, y, w, h, 6.0F, C_BORDER.mix(C_MUTED, Math.max(hover * 0.25F, on01 * 0.2F)));
 
       if (on01 > 0.01F) {
@@ -891,7 +926,7 @@ public class SystemGuiScreen extends Screen {
          float pulse = binding ? 0.55F + 0.45F * (float)Math.sin(this.now / 160.0D) : 0.0F;
          float prevLocal = this.localAlpha;
          this.localAlpha = prevLocal * chipA;
-         this.rr(c, cx, y + (HEAD - 11.0F) / 2.0F, cw, 11.0F, 5.5F, C_FIELD);
+         this.rr(c, cx, y + (HEAD - 11.0F) / 2.0F, cw, 11.0F, 5.5F, this.gl(C_FIELD, 0.55F));
          this.bd(c, cx, y + (HEAD - 11.0F) / 2.0F, cw, 11.0F, 5.5F, C_BORDER.mix(C_MUTED, binding ? pulse : 0.0F));
          this.txt(c, cf, label, cx + 4.5F, y + (HEAD - cf.height()) / 2.0F, binding ? C_TEXT : C_MUTED);
          this.localAlpha = prevLocal;
@@ -1111,7 +1146,7 @@ public class SystemGuiScreen extends Screen {
          this.labelBlock(c, s, x, y, w, fName());
          boolean hov = this.over(x, by, w, bh) && this.hitsOn && this.my > TOP + PAD;
          float hv = this.anim(new K(s, "bh"), hov, 18.0F);
-         this.rr(c, x, by, w, bh, 4.0F, C_FIELD.mix(C_HOVER, hv));
+         this.rr(c, x, by, w, bh, 4.0F, this.gl(C_FIELD.mix(C_HOVER, hv), 0.55F));
          this.bd(c, x, by, w, bh, 4.0F, C_BORDER.mix(C_MUTED, Math.max(t * 0.8F, hv * 0.4F)));
          String cur = s.get();
          String shown = cur == null ? "" : cur;
@@ -1146,7 +1181,7 @@ public class SystemGuiScreen extends Screen {
             float ey = by + bh + 2.0F;
             this.clip(c, x - 1.0F, ey, w + 2.0F, listH * t);
             this.localAlpha = prevLocal * t;
-            this.rr(c, x, ey, w, listH, 4.0F, C_FIELD);
+            this.rr(c, x, ey, w, listH, 4.0F, this.gl(C_FIELD, 0.80F));
             this.bd(c, x, ey, w, listH, 4.0F, C_BORDER);
             for (int ei = 0; ei < entries.length; ei++) {
                final String e = entries[ei];
@@ -1222,7 +1257,7 @@ public class SystemGuiScreen extends Screen {
          float cy = y + (NAME_H - 12.0F) / 2.0F;
          float pulse = binding ? 0.55F + 0.45F * (float)Math.sin(this.now / 160.0D) : 0.0F;
          float hv = this.anim(new K(s, "bh"), this.over(cx, cy, cw, 12.0F) && this.hitsOn, 18.0F);
-         this.rr(c, cx, cy, cw, 12.0F, 3.5F, C_FIELD.mix(C_HOVER, hv));
+         this.rr(c, cx, cy, cw, 12.0F, 3.5F, this.gl(C_FIELD.mix(C_HOVER, hv), 0.55F));
          this.bd(c, cx, cy, cw, 12.0F, 3.5F, C_BORDER.mix(C_MUTED, Math.max(pulse, hv * 0.4F)));
          this.txt(c, fName(), label, cx + 6.0F, cy + (12.0F - fName().height()) / 2.0F, binding ? C_TEXT : C_MUTED);
          this.hit(c, true, cx, cy, cw, 12.0F, () -> {
@@ -1243,7 +1278,7 @@ public class SystemGuiScreen extends Screen {
          float a = this.anim(new K(s, "b"), hov, 18.0F);
          float press = this.anim(new K(s, "p"), hov && this.mouseDown, 30.0F);
          float inset = press * 0.8F;
-         this.rr(c, x + inset, y + inset, w - inset * 2.0F, bh - inset * 2.0F, 4.0F, C_FIELD.mix(C_HOVER, a));
+         this.rr(c, x + inset, y + inset, w - inset * 2.0F, bh - inset * 2.0F, 4.0F, this.gl(C_FIELD.mix(C_HOVER, a), 0.55F));
          this.bd(c, x + inset, y + inset, w - inset * 2.0F, bh - inset * 2.0F, 4.0F, C_BORDER.mix(C_MUTED, a * 0.5F));
          String label = fName().clip(s.name, w - 10.0F);
          this.txt(c, fName(), label, x + (w - fName().width(label)) / 2.0F, y + (bh - fName().height()) / 2.0F, C_MUTED.mix(C_TEXT, Math.max(this.rowOn * 0.7F, a)));
@@ -1341,7 +1376,7 @@ public class SystemGuiScreen extends Screen {
          this.labelBlock(c, s, x, y, w, fName());
          boolean editing = this.editText == s;
          float a = this.anim(new K(s, "f"), editing, 16.0F);
-         this.rr(c, x, fy, w, fh, 4.0F, C_FIELD);
+         this.rr(c, x, fy, w, fh, 4.0F, this.gl(C_FIELD, 0.55F));
          this.bd(c, x, fy, w, fh, 4.0F, C_BORDER.mix(C_MUTED, a));
          String v = s.text();
          String shown = fName().clip(v, w - 12.0F);

@@ -30,6 +30,7 @@ public final class GuiStyle {
     public static final String LEGACY = "Legacy";
     public static final List<String> LAYERS = List.of(DARKLAYER, LEGACY);
     private static String layer = loadLayer();
+    private static boolean glass = loadGlass();
 
     private GuiStyle() {}
 
@@ -38,6 +39,16 @@ public final class GuiStyle {
     public static String layer() { return layer; }
 
     public static boolean darklayer() { return DARKLAYER.equals(layer); }
+
+    /** Glass look (blurred glass panels) for the Darklayer ClickGUI and HUD. */
+    public static boolean glass() { return glass; }
+
+    public static void setGlass(boolean value) {
+        if (glass != value) {
+            glass = value;
+            save();
+        }
+    }
 
     public static String findLayer(String name) {
         if (name != null) {
@@ -134,6 +145,21 @@ public final class GuiStyle {
         return DARKLAYER;
     }
 
+    private static boolean loadGlass() {
+        try {
+            Path file = ConfigManager.systemDirectory().resolve(FILE);
+            if (Files.exists(file)) {
+                try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+                    JsonObject json = GSON.fromJson(reader, JsonObject.class);
+                    if (json != null && json.has("glass")) return json.get("glass").getAsBoolean();
+                }
+            }
+        } catch (Exception ignored) {
+            // Glass is off by default.
+        }
+        return false;
+    }
+
     private static void save() {
         try {
             Files.createDirectories(ConfigManager.systemDirectory());
@@ -141,6 +167,7 @@ public final class GuiStyle {
             JsonObject json = new JsonObject();
             json.addProperty("type", current);
             json.addProperty("layer", layer);
+            json.addProperty("glass", glass);
             try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
                 GSON.toJson(json, writer);
             }
