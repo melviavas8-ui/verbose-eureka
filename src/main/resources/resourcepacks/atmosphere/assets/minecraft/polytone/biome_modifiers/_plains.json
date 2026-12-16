@@ -1,0 +1,8 @@
+{
+  "targets": [ "minecraft:plains", "minecraft:sunflower_plains" ],
+  "water_color": 7001583,
+  "water_fog_color": 7001583,
+  "attributes_modifiers": {
+    "minecraft:visual/water_fog_color": 7001583
+  }
+}

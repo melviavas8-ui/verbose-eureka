@@ -1,0 +1,7 @@
+{
+  "dry_foliage_color": 15109680,
+  "water_color": 5541309,
+  "attributes_modifiers": {
+    "minecraft:visual/water_fog_color": 5541309
+  }
+}

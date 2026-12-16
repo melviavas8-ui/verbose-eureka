@@ -1,0 +1,13 @@
+{
+  "targets": [
+    "minecraft:brown_mushroom", "minecraft:red_mushroom", "minecraft:mangrove_propagule", "minecraft:dead_bush", "minecraft:dirt_path",
+    "minecraft:dried_kelp_block", "minecraft:hay_block", "minecraft:mycelium", "minecraft:sugar_cane", "minecraft:target", "minecraft:tnt"
+  ],
+  "sound_type": {
+    "break_sound": "cbfix_block.grass.break",
+    "place_sound": "cbfix_block.grass.place",
+    "hit_sound": "cbfix_block.grass.hit",
+    "step_sound": "cbfix_block.grass.step",
+    "fall_sound": "cbfix_block.grass.fall"
+  }
+}

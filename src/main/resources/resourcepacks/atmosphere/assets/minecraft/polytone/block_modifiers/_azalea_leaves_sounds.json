@@ -1,0 +1,5 @@
+{
+  "targets": [ "minecraft:oak_leaves", "minecraft:jungle_leaves", "minecraft:dark_oak_leaves", "minecraft:mangrove_leaves" ],
+  "colormap": 16777215,
+  "sound_type": "azalea_leaves"
+}

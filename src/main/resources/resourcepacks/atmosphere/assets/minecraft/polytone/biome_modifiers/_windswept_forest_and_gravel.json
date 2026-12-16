@@ -1,0 +1,8 @@
+{
+  "targets": [ "minecraft:windswept_forest", "minecraft:windswept_gravelly_hills" ],
+  "water_color": 3969714,
+  "water_fog_color": 3969714,
+  "attributes_modifiers": {
+    "minecraft:visual/water_fog_color": 3969714
+  }
+}

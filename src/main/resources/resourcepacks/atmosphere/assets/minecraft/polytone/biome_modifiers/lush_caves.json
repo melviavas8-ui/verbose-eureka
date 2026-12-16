@@ -1,0 +1,7 @@
+{
+  "water_color": 6269399,
+  "water_fog_color": 6269399,
+  "attributes_modifiers": {
+    "minecraft:visual/water_fog_color": 6269399
+  }
+}

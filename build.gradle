@@ -21,10 +21,13 @@ repositories {
         name = "Mojang"
         url = "https://libraries.minecraft.net/"
     }
-    // Репозиторий Modrinth для Sodium и Iris
+    // Репозиторий Modrinth (обязательно для Sodium и Iris)
     maven {
         name = "Modrinth"
         url = "https://api.modrinth.com/maven"
+        content {
+            includeGroup "maven.modrinth"
+        }
     }
 }
 
@@ -34,7 +37,7 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-    // --- Sodium и Iris (обязательные зависимости) ---
+    // --- Sodium и Iris (обязательные зависимости для модуля Atmosphere) ---
     // Версии для Minecraft 1.21.11
     modImplementation "maven.modrinth:sodium:mc1.21.11-0.8.0-fabric"
     modImplementation "maven.modrinth:iris:1.10.8+1.21.11-fabric"

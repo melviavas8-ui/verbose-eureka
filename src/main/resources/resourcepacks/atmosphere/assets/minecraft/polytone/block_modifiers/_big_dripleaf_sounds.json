@@ -1,0 +1,5 @@
+{
+  "targets": [ "minecraft:tall_grass", "minecraft:bush", "minecraft:lily_pad" ],
+  "colormap": 16777215,
+  "sound_type": "big_dripleaf"
+}

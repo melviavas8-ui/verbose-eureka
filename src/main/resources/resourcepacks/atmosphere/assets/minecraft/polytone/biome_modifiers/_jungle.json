@@ -1,0 +1,8 @@
+{
+  "targets": [ "minecraft:jungle", "minecraft:bamboo_jungle" ],
+  "water_color": 4178131,
+  "water_fog_color": 4178131,
+  "attributes_modifiers": {
+    "minecraft:visual/water_fog_color": 4178131
+  }
+}

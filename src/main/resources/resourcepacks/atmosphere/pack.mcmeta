@@ -1,0 +1,23 @@
+{
+  "pack": {
+    "pack_format": 18,
+    "description": "daamky rp winter",
+    "supported_formats": [ 16, 64 ],
+    "min_format": 16,
+    "max_format": 97
+  },
+  "overlays": {
+    "entries": [
+      {
+        "directory": "old_items",
+        "formats": [ 16, 43 ]
+      },
+      {
+        "directory": "old_blocks",
+        "formats": [ 16, 80 ],
+        "min_format": 16,
+        "max_format": 80
+      }
+    ]
+  }
+}

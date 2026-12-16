@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cb_flowerbed_4",
+  "textures": {
+    "flowerbed": "minecraft:block/pink_petals"
+  }
+}

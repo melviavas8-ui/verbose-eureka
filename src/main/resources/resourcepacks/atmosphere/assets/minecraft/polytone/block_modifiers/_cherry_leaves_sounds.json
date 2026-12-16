@@ -1,0 +1,5 @@
+{
+  "targets": [ "minecraft:birch_leaves", "minecraft:spruce_leaves", "minecraft:acacia_leaves" ],
+  "colormap": 16777215,
+  "sound_type": "cherry_leaves"
+}

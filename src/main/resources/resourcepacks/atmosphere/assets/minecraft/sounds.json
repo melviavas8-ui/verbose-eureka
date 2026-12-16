@@ -1,0 +1,89 @@
+{
+  "block.grass.break": {
+  "replace": true,
+    "sounds": [
+	{ "name": "block.snow.break", "type": "event" }
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "block.grass.fall": {
+  "replace": true,
+    "sounds": [
+	{ "name": "block.snow.fall", "type": "event" }
+    ]
+  },
+  "block.grass.hit": {
+  "replace": true,
+    "sounds": [
+	{ "name": "block.snow.hit", "type": "event" }
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "block.grass.place": {
+  "replace": true,
+    "sounds": [
+	{ "name": "block.snow.place", "type": "event" }
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "block.grass.step": {
+  "replace": true,
+    "sounds": [
+	{ "name": "block.snow.step", "type": "event" }
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  },
+
+
+  "cbfix_block.grass.break": {
+    "sounds": [
+      "dig/grass1",
+      "dig/grass2",
+      "dig/grass3",
+      "dig/grass4"
+    ],
+    "subtitle": "subtitles.block.generic.break"
+  },
+  "cbfix_block.grass.fall": {
+    "sounds": [
+      "step/grass1",
+      "step/grass2",
+      "step/grass3",
+      "step/grass4",
+      "step/grass5",
+      "step/grass6"
+    ],
+    "subtitle": "subtitles.block.generic.fall"
+  },
+  "cbfix_block.grass.hit": {
+    "sounds": [
+      "step/grass1",
+      "step/grass2",
+      "step/grass3",
+      "step/grass4",
+      "step/grass5",
+      "step/grass6"
+    ],
+    "subtitle": "subtitles.block.generic.hit"
+  },
+  "cbfix_block.grass.place": {
+    "sounds": [
+      "dig/grass1",
+      "dig/grass2",
+      "dig/grass3",
+      "dig/grass4"
+    ],
+    "subtitle": "subtitles.block.generic.place"
+  },
+  "cbfix_block.grass.step": {
+    "sounds": [
+      "step/grass1",
+      "step/grass2",
+      "step/grass3",
+      "step/grass4",
+      "step/grass5",
+      "step/grass6"
+    ],
+    "subtitle": "subtitles.block.generic.footsteps"
+  }
+}

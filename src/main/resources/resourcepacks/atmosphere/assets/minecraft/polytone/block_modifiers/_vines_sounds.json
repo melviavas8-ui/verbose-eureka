@@ -1,0 +1,5 @@
+{
+  "targets": [ "minecraft:grass", "minecraft:short_grass" ],
+  "colormap": 16777215,
+  "sound_type": "vine"
+}

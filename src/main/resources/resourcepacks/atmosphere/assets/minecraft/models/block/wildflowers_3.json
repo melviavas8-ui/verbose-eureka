@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cb_flowerbed_3",
+  "textures": {
+    "flowerbed": "minecraft:block/wildflowers"
+  }
+}
