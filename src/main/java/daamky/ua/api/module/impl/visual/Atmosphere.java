@@ -29,7 +29,7 @@ public class Atmosphere extends Module {
 
     private void applyResourcePack(boolean enabled) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        String id = "daamky:my_pack"; // замени на свой ID
+        String id = "daamky:atmosphere"; // замени на свой ID
         if (enabled) mc.options.resourcePacks.add(id);
         else mc.options.resourcePacks.remove(id);
         mc.options.write();
