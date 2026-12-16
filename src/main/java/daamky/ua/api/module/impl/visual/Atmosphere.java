@@ -8,8 +8,8 @@ import net.minecraft.client.Minecraft;
 
 public class Atmosphere extends Module {
 
-    private final BooleanSetting resourcePack = new BooleanSetting("ResourcePack", false);
-    private final BooleanSetting shader = new BooleanSetting("Shader", false);
+    private final BooleanSetting resourcePack = new BooleanSetting("ResourcePack", "Toggle built-in resource pack", false);
+    private final BooleanSetting shader = new BooleanSetting("Shader", "Toggle Iris shaders", false);
 
     public Atmosphere() {
         super("Atmosphere", "Встроенный ресурспак и шейдер", ModuleCategory.VISUAL);
