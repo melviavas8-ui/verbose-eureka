@@ -7,7 +7,11 @@ import daamky.ua.api.settings.impl.BooleanSetting;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 
+import java.util.concurrent.CompletableFuture;
+
 public class Atmosphere extends Module {
+
+    private static final String SHADER_PACK_NAME = "atmosphere.zip";
 
     private static Atmosphere instance;
 
@@ -35,33 +39,42 @@ public class Atmosphere extends Module {
 
     @Override
     public void onEnable() {
-        applyResourcePack(resourcePack.getValue());
-        applyShader(shader.getValue());
+        boolean wantShader = shader.getValue();
+        CompletableFuture<Void> reload = applyResourcePack(resourcePack.getValue());
+        runAfter(reload, () -> applyShader(wantShader));
     }
 
     @Override
     public void onDisable() {
-        applyResourcePack(false);
-        applyShader(false);
+        CompletableFuture<Void> reload = applyResourcePack(false);
+        runAfter(reload, () -> applyShader(false));
     }
 
-    private void applyResourcePack(boolean enabled) {
+    /** Шейдер применяем только после того, как закончилась перезагрузка ресурспаков, чтобы они не мешали друг другу. */
+    private void runAfter(CompletableFuture<Void> reload, Runnable action) {
+        if (reload == null) {
+            action.run();
+            return;
+        }
+        reload.whenComplete((r, t) -> Minecraft.getInstance().execute(action));
+    }
+
+    private CompletableFuture<Void> applyResourcePack(boolean enabled) {
         Minecraft mc = Minecraft.getInstance();
         // Пока игра не дошла до загрузки опций, трогать ресурспаки нельзя
-        if (mc == null || mc.options == null) return;
+        if (mc == null || mc.options == null) return null;
 
         String id = "daamky:atmosphere";
-        boolean changed;
+        boolean listed = mc.options.resourcePacks.contains(id);
         if (enabled) {
-            changed = !mc.options.resourcePacks.contains(id);
-            if (changed) mc.options.resourcePacks.add(id);
+            if (!listed) mc.options.resourcePacks.add(id);
         } else {
-            changed = mc.options.resourcePacks.remove(id);
+            if (!listed) return null;
+            mc.options.resourcePacks.remove(id);
         }
-        if (!changed) return;
-
         mc.options.save();
-        mc.reloadResourcePacks();
+        // При включении перезагружаем всегда: id мог уже лежать в options.txt, а сам пак при этом быть неактивным
+        return mc.reloadResourcePacks();
     }
 
     private void applyShader(boolean enabled) {
@@ -69,9 +82,14 @@ public class Atmosphere extends Module {
         try {
             Class<?> iris = Class.forName("net.irisshaders.iris.Iris");
             Object config = iris.getMethod("getIrisConfig").invoke(null);
-            config.getClass().getMethod("setShadersEnabledAndApply", boolean.class).invoke(config, enabled);
+            Class<?> cfg = config.getClass();
+            if (enabled) {
+                // Выбираем именно встроенный шейдерпак, а не тот, что был выбран раньше
+                cfg.getMethod("setShaderPackName", String.class).invoke(config, SHADER_PACK_NAME);
+            }
+            cfg.getMethod("setShadersEnabledAndApply", boolean.class).invoke(config, enabled);
         } catch (Throwable t) {
-            System.err.println("[Atmosphere] Shader toggle failed: " + t.getMessage());
+            System.err.println("[Atmosphere] Shader toggle failed: " + t);
         }
     }
 }
