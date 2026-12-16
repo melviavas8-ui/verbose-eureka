@@ -6,8 +6,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -37,9 +37,9 @@ public class Engine implements ClientModInitializer {
         this.manager = new ModuleManager();
         this.manager.initClient();
 
-        MinecraftClient.getInstance().execute(this::copyBundledShader);
+        Minecraft.getInstance().execute(this::copyBundledShader);
 
-        MinecraftClient.getInstance().execute(() -> {
+        Minecraft.getInstance().execute(() -> {
             Atmosphere atmosphere = ModuleManager.getModule(Atmosphere.class);
             if (atmosphere != null && atmosphere.isEnabled()) {
                 atmosphere.onEnable();
@@ -49,7 +49,7 @@ public class Engine implements ClientModInitializer {
 
     private void copyBundledShader() {
         try {
-            Path shaderDir = MinecraftClient.getInstance().runDirectory.toPath().resolve("shaderpacks");
+            Path shaderDir = Minecraft.getInstance().gameDirectory.toPath().resolve("shaderpacks");
             Path target = shaderDir.resolve("atmosphere.zip");
             if (Files.exists(target)) return;
 
