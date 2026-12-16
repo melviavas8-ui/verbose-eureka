@@ -2,6 +2,7 @@ package daamky.ua.api.module.impl.combat;
 
 import daamky.gui.GuiStyle;
 import java.util.HashMap;
+import daamky.ua.api.module.impl.combat.aura.rotations.FunTime2Angle;
 import daamky.ua.api.module.impl.combat.aura.rotations.SpookyTime3Angle;
 import daamky.ua.api.module.impl.combat.aura.rotations.MatrixFastAngle;
 import daamky.ua.api.module.impl.combat.aura.rotations.NoRotateAngle;
@@ -122,7 +123,7 @@ public class AuraModule extends Module {
     public final ModeSetting mode = this.register(
         new ModeSetting(
             "Mode",  "Aura rotation mode.",  "MatrixNew",  
-            "MatrixNew", "Snap", "Legit", "Legit Snap", "FunTime", "SpookyTime", "SpookyTime2", "SpookyTime3",  
+            "MatrixNew", "Snap", "Legit", "Legit Snap", "FunTime", "FunTime2" "SpookyTime", "SpookyTime2", "SpookyTime3",  
             "ReallyWorld",  "Byram",  "HolyWorld", "HvH", "Neuro", "Matrix/Fast 2", "WhiteRise", "NoRotate"
         )
     );
@@ -251,6 +252,7 @@ public class AuraModule extends Module {
         switch (selected) {
             case "SpookyTime" -> AuraConfig.applySpookyTime(this);
             case "FunTime" -> AuraConfig.applyFunTime(this);
+            case "FunTime2" -> new FunTime2Angle();
             case "ReallyWorld" -> AuraConfig.applyReallyWorld(this);
             case "HypeMC" -> AuraConfig.applyHypeMC(this);
             default -> ChatMessage.brandmessage("Aura preset: Not Selected");
