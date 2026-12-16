@@ -23,7 +23,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import daamky.ua.IMinecraft;
 import daamky.ua.api.events.impl.WorldRenderEvent;
 import daamky.ua.api.module.impl.visual.Ambience;
-import daamky.ua.api.module.impl.visual.Atmosphere;
 import daamky.ua.utils.render.world.ambience.DimasikWeatherRenderer;
 import daamky.ua.api.module.impl.visual.FogBlur;
 import daamky.ua.api.module.impl.visual.JumpCircles;
@@ -279,11 +278,6 @@ public class WorldRendererMixin implements IMinecraft {
             }
 
             ambience.renderWorldColor(target);
-         }
-
-         Atmosphere atmosphere = Atmosphere.getInstance();
-         if (atmosphere != null && atmosphere.isEnabled()) {
-            atmosphere.render(target);
          }
 
          KillEffect killEffect = KillEffect.getInstanceIfReady();

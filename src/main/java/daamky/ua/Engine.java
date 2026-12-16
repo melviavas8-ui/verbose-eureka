@@ -1,6 +1,5 @@
 package daamky.ua;
 
-import daamky.ua.api.module.impl.visual.Atmosphere;
 import daamky.ua.manager.Manager;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.ModInitializer;
@@ -38,10 +37,6 @@ public class Engine implements ModInitializer, ClientModInitializer {
         if (initialized) return;
         initialized = true;
 
-        if (!FabricLoader.getInstance().isModLoaded("sodium") || !FabricLoader.getInstance().isModLoaded("iris")) {
-            throw new RuntimeException("!!! НЕ УСТАНОВЛЕН Sodium/Iris !!!");
-        }
-
         FabricLoader.getInstance().getModContainer(MOD_ID).ifPresent(container ->
                 ResourceManagerHelper.registerBuiltinResourcePack(
                         ATMOSPHERE_PACK_ID,
@@ -54,13 +49,6 @@ public class Engine implements ModInitializer, ClientModInitializer {
         this.manager.initClient();
 
         Minecraft.getInstance().execute(this::copyBundledShader);
-
-        Minecraft.getInstance().execute(() -> {
-            Atmosphere atmosphere = Atmosphere.getInstance();
-            if (atmosphere != null && atmosphere.isEnabled()) {
-                atmosphere.onEnable();
-            }
-        });
     }
 
     private void copyBundledShader() {

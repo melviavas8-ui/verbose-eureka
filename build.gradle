@@ -26,10 +26,7 @@ dependencies {
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-
-    modImplementation "maven.modrinth:sodium:mc1.21.11-0.8.15-fabric"
-    modImplementation "maven.modrinth:iris:1.10.8+1.21.11-fabric"
-
+    
     compileOnly fileTree(dir: 'src/main/resources/META-INF/jars', include: ['*.jar'])
     runtimeOnly fileTree(dir: 'src/main/resources/META-INF/jars', include: ['*.jar'])
 

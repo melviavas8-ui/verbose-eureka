@@ -91,7 +91,6 @@ import daamky.ua.api.module.impl.player.OpenWalls;
 import daamky.ua.api.module.impl.player.SpConnect;
 import daamky.ua.api.module.impl.player.WindJump;
 import daamky.ua.api.module.impl.visual.Ambience;
-import daamky.ua.api.module.impl.visual.Atmosphere;
 import daamky.ua.api.module.impl.movement.SpearSpeed;
 import daamky.ua.api.module.impl.visual.Animations;
 import daamky.ua.api.module.impl.visual.Arrows;
@@ -305,7 +304,6 @@ public final class ModuleManager {
          this.register(new AirStuck());
          this.register(new Timer());
          this.register(new Ambience());
-         this.register(new Atmosphere());
          this.register(new HolMyItems());
          this.register(new Arrows());
          this.register(new AspectRatio());
