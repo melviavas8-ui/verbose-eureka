@@ -4,7 +4,7 @@ import daamky.ua.api.module.Module;
 import daamky.ua.api.module.ModuleCategory;
 import daamky.ua.api.settings.impl.BooleanSetting;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 public class Atmosphere extends Module {
 
@@ -13,6 +13,8 @@ public class Atmosphere extends Module {
 
     public Atmosphere() {
         super("Atmosphere", "Встроенный ресурспак и шейдер", ModuleCategory.VISUAL);
+        this.register(resourcePack);
+        this.register(shader);
     }
 
     @Override
@@ -28,12 +30,17 @@ public class Atmosphere extends Module {
     }
 
     private void applyResourcePack(boolean enabled) {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        String id = "daamky:atmosphere"; // замени на свой ID
-        if (enabled) mc.options.resourcePacks.add(id);
-        else mc.options.resourcePacks.remove(id);
-        mc.options.write();
-        mc.reloadResources();
+        Minecraft mc = Minecraft.getInstance();
+        String id = "daamky:atmosphere";
+        if (enabled) {
+            if (!mc.options.resourcePacks.contains(id)) {
+                mc.options.resourcePacks.add(id);
+            }
+        } else {
+            mc.options.resourcePacks.remove(id);
+        }
+        mc.options.save();
+        mc.reloadResourcePacks();
     }
 
     private void applyShader(boolean enabled) {

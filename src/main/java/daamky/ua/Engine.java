@@ -23,13 +23,13 @@ public class Engine implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        // 1. Жёсткая проверка Sodium + Iris
+        // 1. Проверка Sodium + Iris
         if (!FabricLoader.getInstance().isModLoaded("sodium")
                 || !FabricLoader.getInstance().isModLoaded("iris")) {
             throw new RuntimeException("!!! НЕ УСТАНОВЛЕН Sodium/Iris !!!");
         }
 
-        // 2. Регистрация встроенного ресурспака (папка src/main/resources/resourcepacks/atmosphere)
+        // 2. Регистрация встроенного ресурспака
         FabricLoader.getInstance().getModContainer(MOD_ID).ifPresent(container ->
                 ResourceManagerHelper.registerBuiltinResourcePack(
                         ATMOSPHERE_PACK_ID,
@@ -38,14 +38,14 @@ public class Engine implements ClientModInitializer {
                 )
         );
 
-        // 3. Инициализация менеджера модулей (как было у тебя)
+        // 3. Менеджер модулей
         this.manager = new ModuleManager();
         this.manager.initClient();
 
-        // 4. Копирование шейдера из ресурсов мода в папку shaderpacks (если есть)
+        // 4. Копирование шейдера
         Minecraft.getInstance().execute(this::copyBundledShader);
 
-        // 5. Синхронизация состояния модуля Atmosphere после старта
+        // 5. Синхронизация Atmosphere
         Minecraft.getInstance().execute(() -> {
             Atmosphere atmosphere = ModuleManager.getModule(Atmosphere.class);
             if (atmosphere != null && atmosphere.isEnabled()) {
