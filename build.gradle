@@ -3,7 +3,6 @@ plugins {
     id 'maven-publish'
 }
 
-// Daamky: Minecraft 1.21.11 / Java 21 (official Mojang mappings).
 version = project.mod_version
 group = project.maven_group
 
@@ -13,35 +12,24 @@ base {
 
 repositories {
     mavenCentral()
-    maven {
-        name = "Fabric"
-        url = "https://maven.fabricmc.net/"
-    }
-    maven {
-        name = "Mojang"
-        url = "https://libraries.minecraft.net/"
-    }
-    // Репозиторий Modrinth (обязательно для Sodium и Iris)
+    maven { url = "https://maven.fabricmc.net/" }
+    maven { url = "https://libraries.minecraft.net/" }
     maven {
         name = "Modrinth"
         url = "https://api.modrinth.com/maven"
-        content {
-            includeGroup "maven.modrinth"
-        }
+        content { includeGroup "maven.modrinth" }
     }
 }
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings loom.officialMojangMappings()
+    mappings "net.fabricmc:yarn:1.21.11+build.6:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-    // --- Sodium и Iris (обязательные зависимости для модуля Atmosphere) ---
     modImplementation "maven.modrinth:sodium:mc1.21.11-0.8.15-fabric"
     modImplementation "maven.modrinth:iris:1.10.8+1.21.11-fabric"
 
-    // Nested jars (jar-in-jar, see "jars" in fabric.mod.json)
     compileOnly fileTree(dir: 'src/main/resources/META-INF/jars', include: ['*.jar'])
     runtimeOnly fileTree(dir: 'src/main/resources/META-INF/jars', include: ['*.jar'])
 
@@ -62,10 +50,8 @@ java {
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'
-    options.compilerArgs += ['-Xmaxerrs', '5000', '-Xmaxwarns', '5000']
 }
 
-// Generate the MSDF font atlases used by Daamky's ClickGUI and HUD.
 def daamkyFontsDir = file('fonts')
 def daamkyBakedRoot = layout.buildDirectory.dir('generated/daamky-baked').get().asFile
 def daamkyBakedOut = new File(daamkyBakedRoot, 'assets/daamky/fonts')
@@ -75,21 +61,17 @@ tasks.register('bakeDaamkyFonts', Exec) {
     inputs.dir(daamkyFontsDir)
     inputs.file('tools/MsdfBaker.java')
     outputs.dir(daamkyBakedOut)
-
     commandLine daamkyJavaExe.absolutePath, '-Djava.awt.headless=true',
             file('tools/MsdfBaker.java').absolutePath,
             daamkyFontsDir.absolutePath,
             daamkyBakedOut.absolutePath
-
-    doFirst {
-        daamkyBakedOut.mkdirs()
-    }
+    doFirst { daamkyBakedOut.mkdirs() }
 }
 
 sourceSets.main.resources.srcDir(daamkyBakedRoot)
 
 tasks.named('processResources') {
-    dependsOn tasks.named('bakeDaamkyFonts')
+    dependsOn 'bakeDaamkyFonts'
     inputs.property('version', project.version)
     filesMatching('fabric.mod.json') {
         expand(version: project.version)
@@ -97,5 +79,5 @@ tasks.named('processResources') {
 }
 
 tasks.named('sourcesJar') {
-    dependsOn tasks.named('bakeDaamkyFonts')
+    dependsOn 'bakeDaamkyFonts'
 }

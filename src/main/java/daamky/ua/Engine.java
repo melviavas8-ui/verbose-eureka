@@ -6,8 +6,8 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.Identifier;
 
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -16,20 +16,16 @@ import java.nio.file.Path;
 public class Engine implements ClientModInitializer {
 
     public static final String MOD_ID = "daamky";
-    public static final ResourceLocation ATMOSPHERE_PACK_ID =
-            ResourceLocation.fromNamespaceAndPath(MOD_ID, "atmosphere");
+    public static final Identifier ATMOSPHERE_PACK_ID = Identifier.of(MOD_ID, "atmosphere");
 
     private ModuleManager manager;
 
     @Override
     public void onInitializeClient() {
-        // 1. Проверка Sodium + Iris
-        if (!FabricLoader.getInstance().isModLoaded("sodium")
-                || !FabricLoader.getInstance().isModLoaded("iris")) {
+        if (!FabricLoader.getInstance().isModLoaded("sodium") || !FabricLoader.getInstance().isModLoaded("iris")) {
             throw new RuntimeException("!!! НЕ УСТАНОВЛЕН Sodium/Iris !!!");
         }
 
-        // 2. Регистрация встроенного ресурспака
         FabricLoader.getInstance().getModContainer(MOD_ID).ifPresent(container ->
                 ResourceManagerHelper.registerBuiltinResourcePack(
                         ATMOSPHERE_PACK_ID,
@@ -38,15 +34,12 @@ public class Engine implements ClientModInitializer {
                 )
         );
 
-        // 3. Менеджер модулей
         this.manager = new ModuleManager();
         this.manager.initClient();
 
-        // 4. Копирование шейдера
-        Minecraft.getInstance().execute(this::copyBundledShader);
+        MinecraftClient.getInstance().execute(this::copyBundledShader);
 
-        // 5. Синхронизация Atmosphere
-        Minecraft.getInstance().execute(() -> {
+        MinecraftClient.getInstance().execute(() -> {
             Atmosphere atmosphere = ModuleManager.getModule(Atmosphere.class);
             if (atmosphere != null && atmosphere.isEnabled()) {
                 atmosphere.onEnable();
@@ -56,9 +49,8 @@ public class Engine implements ClientModInitializer {
 
     private void copyBundledShader() {
         try {
-            Path shaderDir = Minecraft.getInstance().gameDirectory.toPath().resolve("shaderpacks");
+            Path shaderDir = MinecraftClient.getInstance().runDirectory.toPath().resolve("shaderpacks");
             Path target = shaderDir.resolve("atmosphere.zip");
-
             if (Files.exists(target)) return;
 
             try (InputStream in = getClass().getResourceAsStream("/shaderpacks/atmosphere.zip")) {

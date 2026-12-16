@@ -4,7 +4,7 @@ import daamky.ua.api.module.Module;
 import daamky.ua.api.module.ModuleCategory;
 import daamky.ua.api.settings.impl.BooleanSetting;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.MinecraftClient;
 
 public class Atmosphere extends Module {
 
@@ -30,7 +30,7 @@ public class Atmosphere extends Module {
     }
 
     private void applyResourcePack(boolean enabled) {
-        Minecraft mc = Minecraft.getInstance();
+        MinecraftClient mc = MinecraftClient.getInstance();
         String id = "daamky:atmosphere";
         if (enabled) {
             if (!mc.options.resourcePacks.contains(id)) {
@@ -39,8 +39,8 @@ public class Atmosphere extends Module {
         } else {
             mc.options.resourcePacks.remove(id);
         }
-        mc.options.save();
-        mc.reloadResourcePacks();
+        mc.options.write();
+        mc.reloadResources();
     }
 
     private void applyShader(boolean enabled) {
