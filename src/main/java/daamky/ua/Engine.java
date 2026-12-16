@@ -1,7 +1,7 @@
 package daamky.ua;
 
-import daamky.ua.api.module.ModuleManager;
 import daamky.ua.api.module.impl.visual.Atmosphere;
+import daamky.ua.manager.Manager;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.ResourcePackActivationType;
@@ -16,9 +16,9 @@ import java.nio.file.Path;
 public class Engine implements ClientModInitializer {
 
     public static final String MOD_ID = "daamky";
-    public static final Identifier ATMOSPHERE_PACK_ID = Identifier.of(MOD_ID, "atmosphere");
+    public static final Identifier ATMOSPHERE_PACK_ID = Identifier.fromNamespaceAndPath(MOD_ID, "atmosphere");
 
-    private ModuleManager manager;
+    private Manager manager;
 
     @Override
     public void onInitializeClient() {
@@ -34,13 +34,13 @@ public class Engine implements ClientModInitializer {
                 )
         );
 
-        this.manager = new ModuleManager();
+        this.manager = new Manager();
         this.manager.initClient();
 
         Minecraft.getInstance().execute(this::copyBundledShader);
 
         Minecraft.getInstance().execute(() -> {
-            Atmosphere atmosphere = ModuleManager.getModule(Atmosphere.class);
+            Atmosphere atmosphere = Atmosphere.getInstance();
             if (atmosphere != null && atmosphere.isEnabled()) {
                 atmosphere.onEnable();
             }
@@ -63,7 +63,7 @@ public class Engine implements ClientModInitializer {
         }
     }
 
-    public ModuleManager getManager() {
+    public Manager getManager() {
         return manager;
     }
 }
