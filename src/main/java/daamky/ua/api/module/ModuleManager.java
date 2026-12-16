@@ -46,7 +46,6 @@ import daamky.ua.api.module.impl.misc.AutoLes;
 import daamky.ua.api.module.impl.combat.AutoExplosion;
 
 import daamky.ua.api.module.impl.misc.AutoMine;
-import daamky.ua.api.module.impl.misc.BaseFinder;
 import daamky.ua.api.module.impl.misc.AutoTpAccept;
 import daamky.ua.api.module.impl.misc.ClientSounds;
 import daamky.ua.api.module.impl.misc.DeathCoords;
@@ -271,7 +270,6 @@ public final class ModuleManager {
          this.register(new ShaderHand());
          this.register(new ExpFarm());
          this.register(new AutoMine());
-         this.register(new BaseFinder());
          this.register(new WindJump());
          this.register(new AutoWarden());
          for (Module hvhModule : daamky.ua.api.module.impl.hvh.HvH.all()) {
