@@ -39,7 +39,7 @@ dependencies {
 
     // --- Sodium и Iris (обязательные зависимости для модуля Atmosphere) ---
     // Версии для Minecraft 1.21.11
-    modImplementation "maven.modrinth:sodium:mc1.21.11-0.8.0-fabric"
+    modImplementation "maven.modrinth:sodium:mc1.21.11-0.8.15-fabric"
     modImplementation "maven.modrinth:iris:1.10.8+1.21.11-fabric"
 
     // Nested jars (jar-in-jar, see "jars" in fabric.mod.json)
