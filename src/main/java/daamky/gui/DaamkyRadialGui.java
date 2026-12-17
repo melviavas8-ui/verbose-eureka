@@ -59,7 +59,7 @@ public class DaamkyRadialGui extends Screen {
             new Sec("Combat", Icons.COMBAT, 0), new Sec("Movement", Icons.MOVEMENT, 1),
             new Sec("Render", Icons.RENDER, 2), new Sec("Player", Icons.PLAYER, 3),
             new Sec("Util", Icons.UTIL, 4), new Sec("Themes", Icons.THEMES, 6),
-            new Sec("AutoBuy", Icons.ITEMS, 7), new Sec("Configs", Icons.CONFIGS, CAT_CONFIGS)};
+            new Sec("HvH", Icons.ITEMS, 7), new Sec("Configs", Icons.CONFIGS, CAT_CONFIGS)};
     private static final int N = SECS.length;
     private static final float SEG = (float) (Math.PI * 2.0 / N);
 

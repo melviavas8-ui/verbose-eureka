@@ -166,12 +166,7 @@ public final class SysHud {
    /** Glass look: blurred scene behind, a faint dark tint, glass sheen and a light edge. */
    private static void glassPanel(float x, float y, float w, float h, float a) {
       float k = Mth.clamp(a, 0.0F, 1.0F);
-      daamky.ua.utils.render.ui.Render2D.beginFrame(g);
-      daamky.ua.utils.render.ui.Render2D.blur(x, y, w, h, RADIUS, 16.0F, 1.0F, Math.round(120.0F * k) << 24 | 0x0A0C12);
-      daamky.ua.utils.render.ui.Render2D.glass(
-         x, y, w, h, RADIUS, Math.round(36.0F * k) << 24 | 0xC8D2FF, 0.5F * k, 40.0F, Math.round(80.0F * k) << 24 | 0xAFC2FF, 0.07F, true, 0.14F, 0.003F, 1.0F, 0.0F
-      );
-      daamky.ua.utils.render.ui.Render2D.flush();
+      daamky.gui.SysGlass.panel(g, x, y, w, h, RADIUS, k);
       rect(x, y, w, h, RADIUS, fade(PANEL, k * 0.22F));
       SdfRect.border(m, x, y, w, h, RADIUS, 0.5F, fade(rgb(255, 255, 255), k * 0.20F));
    }

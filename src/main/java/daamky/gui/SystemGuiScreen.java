@@ -272,12 +272,7 @@ public class SystemGuiScreen extends Screen {
       float w = W * this.scale;
       float h = H * this.scale;
       float r = 12.0F * this.scale;
-      daamky.ua.utils.render.ui.Render2D.beginFrame(g);
-      daamky.ua.utils.render.ui.Render2D.blur(x, y, w, h, r, 26.0F, 1.0F, Math.round(130.0F * o) << 24 | 0x0A0C12);
-      daamky.ua.utils.render.ui.Render2D.glass(
-         x, y, w, h, r, Math.round(38.0F * o) << 24 | 0xC8D2FF, 0.5F * o, 40.0F, Math.round(90.0F * o) << 24 | 0xAFC2FF, 0.07F, true, 0.14F, 0.004F, 1.0F, 0.0F
-      );
-      daamky.ua.utils.render.ui.Render2D.flush();
+      SysGlass.window(g, x, y, w, h, r, o);
    }
 
    private void txt(Ctx c, Fnt f, String s, float x, float y, Col col) {
@@ -463,6 +458,24 @@ public class SystemGuiScreen extends Screen {
    @Override
    public boolean isPauseScreen() {
       return false;
+   }
+
+   /**
+    * Glass mode: no vanilla blurred/dimmed world behind the window. The world stays sharp and the
+    * window itself frosts and refracts it, which is what makes the glass look like glass.
+    */
+   @Override
+   public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+      if (GuiStyle.glass() && this.minecraft != null && this.minecraft.level != null) {
+         int dim = Math.round(34.0F * Mth.clamp(this.alpha, 0.0F, 1.0F));
+         if (dim > 0) {
+            g.fill(0, 0, this.width, this.height, dim << 24);
+         }
+
+         return;
+      }
+
+      super.renderBackground(g, mouseX, mouseY, delta);
    }
 
    @Override

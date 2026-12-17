@@ -31,6 +31,10 @@ public final class GuiStyle {
     public static final List<String> LAYERS = List.of(DARKLAYER, LEGACY);
     private static String layer = loadLayer();
     private static boolean glass = loadGlass();
+    // glass tuning, 0..100 each (Appearance sliders)
+    private static float glassBlur = loadNum("glassBlur", 60.0F);
+    private static float glassRefract = loadNum("glassRefract", 55.0F);
+    private static float glassFrost = loadNum("glassFrost", 45.0F);
 
     private GuiStyle() {}
 
@@ -48,6 +52,34 @@ public final class GuiStyle {
             glass = value;
             save();
         }
+    }
+
+    /** Blur radius of the glass in Render2D (design) units. */
+    public static float glassBlur() { return 6.0F + glassBlur * 0.36F; }
+
+    /** Refraction strength passed to the glass shader. */
+    public static float glassRefraction() { return glassRefract / 100.0F * 0.08F; }
+
+    /** How milky / tinted the glass is, 0..1. */
+    public static float glassFrost() { return glassFrost / 100.0F; }
+
+    /** Raw 0..100 slider value: glassBlur, glassRefract or glassFrost. */
+    public static float glassValue(String key) {
+        switch (key) {
+            case "glassBlur": return glassBlur;
+            case "glassRefract": return glassRefract;
+            default: return glassFrost;
+        }
+    }
+
+    public static void setGlassValue(String key, float value) {
+        float v = Math.max(0.0F, Math.min(100.0F, value));
+        switch (key) {
+            case "glassBlur": glassBlur = v; break;
+            case "glassRefract": glassRefract = v; break;
+            default: glassFrost = v; break;
+        }
+        save();
     }
 
     public static String findLayer(String name) {
@@ -145,6 +177,21 @@ public final class GuiStyle {
         return DARKLAYER;
     }
 
+    private static float loadNum(String key, float def) {
+        try {
+            Path file = ConfigManager.systemDirectory().resolve(FILE);
+            if (Files.exists(file)) {
+                try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+                    JsonObject json = GSON.fromJson(reader, JsonObject.class);
+                    if (json != null && json.has(key)) return json.get(key).getAsFloat();
+                }
+            }
+        } catch (Exception ignored) {
+            // Use the default.
+        }
+        return def;
+    }
+
     private static boolean loadGlass() {
         try {
             Path file = ConfigManager.systemDirectory().resolve(FILE);
@@ -168,6 +215,9 @@ public final class GuiStyle {
             json.addProperty("type", current);
             json.addProperty("layer", layer);
             json.addProperty("glass", glass);
+            json.addProperty("glassBlur", glassBlur);
+            json.addProperty("glassRefract", glassRefract);
+            json.addProperty("glassFrost", glassFrost);
             try (Writer writer = Files.newBufferedWriter(file, StandardCharsets.UTF_8)) {
                 GSON.toJson(json, writer);
             }

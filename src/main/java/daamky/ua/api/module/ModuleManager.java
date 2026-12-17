@@ -62,6 +62,7 @@ import daamky.ua.api.module.impl.movement.Fly;
 import daamky.ua.api.module.impl.movement.InventoryMove;
 import daamky.ua.api.module.impl.movement.NoSlow;
 import daamky.ua.api.module.impl.movement.NoWeb;
+import daamky.ua.api.module.impl.movement.NewNoWeb;
 import daamky.ua.api.module.impl.movement.Scaffold;
 import daamky.ua.api.module.impl.movement.Speed;
 import daamky.ua.api.module.impl.movement.Spider;
@@ -294,6 +295,7 @@ public final class ModuleManager {
          this.register(new Fly());
          this.register(new ElytraTarget());
          this.register(new NoWeb());
+         this.register(new NewNoWeb());
          this.register(new NoSlow());
          this.register(new InventoryMove());
          this.register(new Spider());
