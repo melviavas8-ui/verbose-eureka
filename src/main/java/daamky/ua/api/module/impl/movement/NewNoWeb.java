@@ -65,8 +65,8 @@ public final class NewNoWeb extends Module {
     }
 
     private boolean shouldBoost() {
-        int boost = (int) pulseBoost.getValue();
-        int idle = (int) pulseIdle.getValue();
+        int boost = pulseBoost.getValue().intValue();
+        int idle = pulseIdle.getValue().intValue();
         int cycle = boost + idle;
 
         boolean boostPhase = (pulseTick % cycle) < boost;
