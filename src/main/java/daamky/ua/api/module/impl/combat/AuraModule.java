@@ -123,7 +123,7 @@ public class AuraModule extends Module {
     public final ModeSetting mode = this.register(
         new ModeSetting(
             "Mode",  "Aura rotation mode.",  "MatrixNew",  
-            "MatrixNew", "Snap", "Legit", "Legit Snap", "FunTime", "FunTime2" "SpookyTime", "SpookyTime2", "SpookyTime3",  
+            "MatrixNew", "Snap", "Legit", "Legit Snap", "FunTime", "FunTime2", "SpookyTime", "SpookyTime2", "SpookyTime3",  
             "ReallyWorld",  "Byram",  "HolyWorld", "HvH", "Neuro", "Matrix/Fast 2", "WhiteRise", "NoRotate"
         )
     );
