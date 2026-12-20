@@ -2,11 +2,12 @@ package daamky.ua.mixin;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
+import daamky.ua.access.CosmeticRenderStateAccessor;
 import daamky.ua.access.SeeInvisibleRenderStateAccessor;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
 @Mixin({LivingEntityRenderState.class})
-public abstract class LivingEntityRenderStateMixin implements SeeInvisibleRenderStateAccessor {
+public abstract class LivingEntityRenderStateMixin implements SeeInvisibleRenderStateAccessor, CosmeticRenderStateAccessor {
    @Unique
    private float daamky$seeInvisibleAlpha = 1.0F;
    @Unique
@@ -15,6 +16,18 @@ public abstract class LivingEntityRenderStateMixin implements SeeInvisibleRender
    private int daamky$chamsColor;
    @Unique
    private boolean daamky$renderChams;
+   @Unique
+   private String daamky$cosmeticOwner;
+
+   @Override
+   public void daamky$setCosmeticOwner(String playerName) {
+      this.daamky$cosmeticOwner = playerName;
+   }
+
+   @Override
+   public String daamky$getCosmeticOwner() {
+      return this.daamky$cosmeticOwner;
+   }
 
    public LivingEntityRenderStateMixin() {
    }

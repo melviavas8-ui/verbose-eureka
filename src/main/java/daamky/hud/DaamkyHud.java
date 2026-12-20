@@ -106,7 +106,7 @@ public final class DaamkyHud {
         boolean enabled() { return Modules.WM_ON.value; }
         boolean want(boolean chat) { return true; }
         void layout() {
-            String s = "DAAMKY 1.0 RELEASE  »  " + mc.getUser().getName() + "  »  " + LocalTime.now().format(TIME);
+            String s = "DAAMKY 1.2 RELEASE  »  " + mc.getUser().getName() + "  »  " + LocalTime.now().format(TIME);
             text = Modules.WM_LOWER.value ? s.toLowerCase() : s.toUpperCase(Locale.ROOT);
             w = wb(text, Modules.WM_SIZE.value) + 12;
             h = Modules.WM_SIZE.value + 8;

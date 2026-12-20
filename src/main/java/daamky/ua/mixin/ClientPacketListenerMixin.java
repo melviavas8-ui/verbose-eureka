@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import daamky.ua.api.events.impl.ChatEvent;
 import daamky.ua.api.events.impl.PacketEvent;
 import daamky.ua.manager.Manager;
+import daamky.ua.newyear.NewYearEvents;
 import daamky.ua.utils.network.Network;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
@@ -111,6 +112,7 @@ public abstract class ClientPacketListenerMixin {
       cancellable = true
    )
    private void daamky$onLogin(ClientboundLoginPacket packet, CallbackInfo ci) {
+      NewYearEvents.onJoin();
       PacketEvent event = Manager.postEvent(new PacketEvent(PacketEvent.Type.RECEIVE, packet));
       if (event.isCancelled()) {
          ci.cancel();

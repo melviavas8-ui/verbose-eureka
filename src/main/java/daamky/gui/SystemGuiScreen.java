@@ -2,6 +2,7 @@ package daamky.gui;
 
 import daamky.gui.Modules.BindValue;
 import daamky.gui.Modules.Bool;
+import daamky.ua.newyear.ui.CosmeticsScreen;
 import daamky.gui.Modules.Button;
 import daamky.gui.Modules.ColorValue;
 import daamky.gui.Modules.Group;
@@ -256,7 +257,34 @@ public class SystemGuiScreen extends Screen {
 
    /** Glass mode: makes a surface colour see-through so the blurred backdrop shows. */
    private Col gl(Col col, float k) {
-      return GuiStyle.glass() ? col.a(k) : col;
+      return GuiStyle.glass() ? glassTint(col).a(k) : col;
+   }
+
+   /** Glass mode: the near-black neutral surfaces become a deep cool navy, so they read as tinted glass and not as grey murk. */
+   private static Col glassTint(Col col) {
+      return new Col(
+         Math.round(col.r * 0.6F),
+         Math.min(255, Math.round(col.g * 0.8F + 3.0F)),
+         Math.min(255, Math.round(col.b * 1.5F + 14.0F)),
+         col.al
+      );
+   }
+
+   /** Glass mode: the muted grey texts and icons were made for a black window, so lift them to stay readable on glass. */
+   private static Col glassInk(Col col) {
+      int lo = Math.min(col.r, Math.min(col.g, col.b));
+      int hi = Math.max(col.r, Math.max(col.g, col.b));
+      if (hi - lo > 14 || hi < 70 || hi > 232) {
+         return col;
+      }
+
+      float t = 0.62F;
+      return new Col(
+         Math.round(col.r + (255 - col.r) * t),
+         Math.round(col.g + (255 - col.g) * t),
+         Math.round(col.b + (255 - col.b) * t),
+         col.al
+      );
    }
 
    /** Glass mode: blurred scene + glass sheen behind the whole window (screen coordinates). */
@@ -589,9 +617,21 @@ public class SystemGuiScreen extends Screen {
    //  header: logo, sliding tab pill, search, close
    // ---------------------------------------------------------------------
 
-   private static final String[] PAGE_LABELS = {};
+   private static final String[] PAGE_LABELS = {"Cosmetics"};
+
+   private void openCosmetics() {
+      this.sfx(10);
+      if (this.minecraft != null) {
+         this.minecraft.setScreen(new CosmeticsScreen(this));
+      }
+   }
 
    private void selectTab(int i) {
+      if (i >= CATEGORIES.length + 1) {
+         this.openCosmetics();
+         return;
+      }
+
       int cat = i == 0 ? -1 : CATEGORIES[i - 1];
       if (this.category == cat) {
          return;
@@ -712,7 +752,7 @@ public class SystemGuiScreen extends Screen {
       float pillX = this.smooth("tabx", tx[sel], 20.0F);
       float pillW = this.smooth("tabw", tw[sel], 20.0F);
       this.localAlpha = this.stage(60L, 300L);
-      this.rr(c, pillX, py, pillW, ph, 7.0F, C_HOVER);
+      this.rr(c, pillX, py, pillW, ph, 7.0F, GuiStyle.glass() ? new Col(255, 255, 255, 40) : C_HOVER);
       this.bd(c, pillX, py, pillW, ph, 7.0F, C_BORDER);
 
       for (int i = 0; i < n; i++) {
@@ -723,7 +763,7 @@ public class SystemGuiScreen extends Screen {
          float hv = this.anim(new K("tab", labels[i] + "h"), hov && !selected, 18.0F);
          float sv = this.anim(new K("tab", labels[i] + "s"), selected, 16.0F);
          if (hv > 0.01F) {
-            this.rr(c, tx[i], py, tw[i], ph, 7.0F, C_HOVER.a(hv * 0.6F));
+            this.rr(c, tx[i], py, tw[i], ph, 7.0F, (GuiStyle.glass() ? new Col(255, 255, 255, 40) : C_HOVER).a(hv * 0.6F));
          }
 
          Col col = C_MUTED.mix(C_TEXT, Math.max(sv, hv * 0.8F));
@@ -895,7 +935,11 @@ public class SystemGuiScreen extends Screen {
          this.toggledAt.put(m, this.now);
       }
 
-      this.rr(c, x, y, w, h, 6.0F, this.gl(C_PANEL, 0.45F));
+      this.rr(c, x, y, w, h, 6.0F, this.gl(C_PANEL, 0.55F));
+      if (GuiStyle.glass() && on01 > 0.01F) {
+         // enabled modules get a soft cool glow so they stand out on the glass
+         this.rr(c, x, y, w, h, 6.0F, new Col(120, 150, 255, Math.round(26.0F * on01)));
+      }
       this.bd(c, x, y, w, h, 6.0F, C_BORDER.mix(C_MUTED, Math.max(hover * 0.25F, on01 * 0.2F)));
 
       if (on01 > 0.01F) {
@@ -1803,13 +1847,13 @@ public class SystemGuiScreen extends Screen {
 
       void drawText(Fnt f, String s, float x, float y, Col col) {
          if (col.al > 0 && f.atlas != null) {
-            MsdfText.draw(this.m, f.atlas, s, x, y, f.size, col.argb(), MsdfText.baseWeight);
+            MsdfText.draw(this.m, f.atlas, s, x, y, f.size, (GuiStyle.glass() ? glassInk(col) : col).argb(), MsdfText.baseWeight);
          }
       }
 
       void icon(int cp, float x, float y, float size, Col col) {
          if (col.al > 0) {
-            Txt.icon(this.m, cp, x, y, size, col.argb());
+            Txt.icon(this.m, cp, x, y, size, (GuiStyle.glass() ? glassInk(col) : col).argb());
          }
       }
 

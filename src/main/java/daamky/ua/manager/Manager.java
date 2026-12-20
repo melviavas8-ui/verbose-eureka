@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.EndTic
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.StartTick;
 import net.minecraft.client.Minecraft;
 import daamky.ua.api.command.CommandManager;
+import daamky.ua.newyear.NewYearEvents;
 import daamky.ua.api.config.ConfigManager;
 import daamky.ua.api.drag.core.ElementManager;
 import daamky.ua.api.events.Event;
@@ -70,6 +71,7 @@ public class Manager {
             this.warmClickGuiText();
             WorldAnimation.tick();
             ClickGui.tickMovementKeys();
+            NewYearEvents.tick();
             postEvent(new TickEvent.Pre(client));
          });
          ClientTickEvents.END_CLIENT_TICK.register((EndTick)client -> postEvent(new TickEvent.Post(client)));

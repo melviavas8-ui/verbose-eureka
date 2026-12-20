@@ -1,6 +1,23 @@
+// ЦЕ ЦЕЛЕСТИАЛ КЛИКГУИ
+//⠀⠀⠀⡔⠉⠑⢤⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣰⠋⠉⠉⠓⡆⠀⠀
+//⠀⣸⠁⠀⠀⠀⠙⢦⡀⢸⡉⠓⠲⣄⡀⢀⡞⠀⠀⠀⠀⣀⣽⡤⠀
+//⠀⡇⠀⠀⠀⠀⠀⠀⠙⣦⠷⠄⠀⠀⠙⠞⠀⠀⠀⠀⠀⠒⠚⡏⠁
+//⠀⡇⠀⠀⠀⠀⣀⣀⡚⠓⠒⠒⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⡇⠀
+//⠀⡇⠀⠀⠀⡎⠀⠀⠈⡆⠀⠀⠀⠀⠘⢄⣀⣀⡀⠀⠀⠀⣸⠁⠀
+//⠀⠈⣇⠀⠐⡶⠖⣲⣶⡆⠀⠀⠀⠀⣶⣶⡒⠲⡒⠀⢀⡼⠁⠀⠀
+//⠰⣖⠺⠧⢸⠁⠀⣿⣿⠇⠀⠀⠀⠀⣿⣿⠇⠀⡇⠀⠉⣩⠇⠀⠀
+//⠀⠈⣳⠀⣨⢃⠀⠈⠉⠀⠒⠂⠀⠀⠈⠁⢀⠄⡡⠀⢼
+//⠀⢰⣃⣈⣀⠁⠀⠀⠀⠦⠔⠓⠲⡲⠃⠀⠀⢈⣀⣀⣀⣹⡄⠀⠀
+//⠀⠀⠀⠀⠀⠉⢳⠲⠤⢄⣀⣀⣀⣠⢶⠒⣏⠉⠀⠀⠀⠀⠀⠀⠀
+//⠀⠀⠀⠀⠀⠀⠈⣳⠒⢲⠋⢱⠤⠧⠚⠋⠘⡆⠀⠀⠀⠀⠀⠀⠀
+//⠀⠀⠀⠀⠀⠀⠘⠓⡆⠈⠒⠁⠀⠀⠀⠀⠀⢹⡀⠀⠀⠀⠀⠀⠀
+//⠀⠀⠀⠀⠀⠀⠀⣼⣁⣀⣀⣀⣀⣀⣀⣀⣀⣀⡇⠀⠀⠀⠀
+
+
 package daamky.gui;
 
 import daamky.gui.Modules.Bool;
+import daamky.ua.newyear.ui.CosmeticsScreen;
 import daamky.gui.Modules.Button;
 import daamky.gui.Modules.Group;
 import daamky.gui.Modules.Mod;
@@ -59,7 +76,8 @@ public class DaamkyClickGui extends Screen {
             new Nav("Combat", Icons.COMBAT, 0, 81), new Nav("Movement", Icons.MOVEMENT, 1, 112.5f),
             new Nav("Render", Icons.RENDER, 2, 144), new Nav("Player", Icons.PLAYER, 3, 175.5f),
             new Nav("Util", Icons.UTIL, 4, 207), new Nav("Configs", Icons.CONFIGS, 5, 258),
-            new Nav("Themes", Icons.THEMES, 6, 290), new Nav("HvH", Icons.ITEMS, 7, 341)};
+            new Nav("Themes", Icons.THEMES, 6, 290), new Nav("HvH", Icons.ITEMS, 7, 341),
+            new Nav("Cosmetics", Icons.ITEMS, 8, 369)};
 
     private record Hit(float x, float y, float w, float h, Runnable left, Runnable right, Runnable mid) {
         Hit(float x, float y, float w, float h, Runnable left, Runnable right) { this(x, y, w, h, left, right, null); }
@@ -261,6 +279,10 @@ public class DaamkyClickGui extends Screen {
     private void front(Panel p) { panels.remove(p); panels.add(p); }
 
     private void selectCat(int target) {
+        if (target == 8) {
+            if (this.minecraft != null) this.minecraft.setScreen(new CosmeticsScreen(this));
+            return;
+        }
         if (cat == target && query.isEmpty()) return;
         cat = target; query = ""; scroll = scrollT = 0; catT0 = time;
         if (target == CAT_CONFIGS) ConfigsBridge.refresh();
@@ -360,7 +382,7 @@ public class DaamkyClickGui extends Screen {
         grad(7, 7, 34, 34, 9);
         ico(Icons.ATOM, 12, 12, 24, WHITE);
         tb("Daamky", 48, ty(23, 15), 15, WHITE);
-        tr("1.0 RELEASE", 49, ty(36, 6.5f), 6.5f, ACCENT_TXT);
+        tr("1.2 RELEASE", 49, ty(36, 6.5f), 6.5f, ACCENT_TXT);
 
         tr("Модули", 10, ty(56, 8), 8, DIM);
         tr("Настройки", 10, ty(234, 8), 8, DIM);
@@ -538,7 +560,7 @@ public class DaamkyClickGui extends Screen {
         grad(x, y, PANEL_W, 30, 9);
         ico(Icons.ATOM, x + 10, y + 8, 13, WHITE);
         tb("DAAMKY", x + 30, ty(y + 15, 10), 10, WHITE);
-        tb("1.0 RELEASE", x + PANEL_W - 65, ty(y + 15, 7), 7, 0xFFD1E6FF);
+        tb("1.2 RELEASE", x + PANEL_W - 65, ty(y + 15, 7), 7, 0xFFD1E6FF);
         float cy = y + 86;
         float titleW = Txt.wBold("Выбери модуль", 12);
         tb("Выбери модуль", x + (PANEL_W - titleW) / 2f, ty(cy, 12), 12, WHITE);

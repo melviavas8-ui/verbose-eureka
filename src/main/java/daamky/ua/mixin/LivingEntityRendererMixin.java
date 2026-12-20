@@ -7,6 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import daamky.ua.access.CosmeticRenderStateAccessor;
 import daamky.ua.access.SeeInvisibleRenderStateAccessor;
 import daamky.ua.api.module.impl.combat.aura.AngleConnection;
 import daamky.ua.api.module.impl.player.NameProtect;
@@ -15,14 +16,18 @@ import daamky.ua.api.module.impl.visual.ESP;
 import daamky.ua.api.module.impl.visual.KillEffect;
 import daamky.ua.api.module.impl.visual.SeeInvisible;
 import daamky.ua.api.module.impl.visual.frageffect.LegacyGlassRenderer;
+import daamky.ua.newyear.CosmeticRenderer;
 import daamky.ua.utils.render.world.blockoverlay.ChamsRenderTypes;
 import daamky.ua.utils.render.world.legacy.LegacySoulRenderTypes;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
@@ -40,6 +45,33 @@ public abstract class LivingEntityRendererMixin<S extends LivingEntityRenderStat
    @Shadow
    public abstract Identifier getTextureLocation(S var1);
 
+   @Shadow
+   protected abstract void setupRotations(S var1, PoseStack var2, float var3, float var4);
+
+   @Shadow
+   protected abstract void scale(S var1, PoseStack var2);
+
+   @Inject(
+      method = {"submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V"},
+      at = {@At("TAIL")},
+      require = 0
+   )
+   private void daamky$renderNewYearCosmetics(S state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
+      if (!(state instanceof AvatarRenderState)) {
+         return;
+      }
+      AvatarRenderState avatar = (AvatarRenderState)state;
+      poseStack.pushPose();
+      float bodyScale = ((LivingEntityRenderState)state).scale;
+      poseStack.scale(bodyScale, bodyScale, bodyScale);
+      this.setupRotations(state, poseStack, ((LivingEntityRenderState)state).bodyRot, bodyScale);
+      poseStack.scale(-1.0F, -1.0F, 1.0F);
+      this.scale(state, poseStack);
+      poseStack.translate(0.0F, -1.501F, 0.0F);
+      CosmeticRenderer.submit(avatar, poseStack, collector);
+      poseStack.popPose();
+   }
+
 
 
    @Inject(
@@ -48,6 +80,14 @@ public abstract class LivingEntityRendererMixin<S extends LivingEntityRenderStat
       require = 0
    )
    private void updateRenderStateHook(LivingEntity entity, S state, float tickDelta, CallbackInfo ci) {
+      if (state instanceof CosmeticRenderStateAccessor) {
+         CosmeticRenderStateAccessor cosmeticAccessor = (CosmeticRenderStateAccessor)(Object)state;
+         if (entity instanceof net.minecraft.client.player.AbstractClientPlayer) {
+            cosmeticAccessor.daamky$setCosmeticOwner(entity.getScoreboardName());
+         } else {
+            cosmeticAccessor.daamky$setCosmeticOwner(null);
+         }
+      }
       SeeInvisibleRenderStateAccessor accessor = (SeeInvisibleRenderStateAccessor)state;
       Chams chams = Chams.getInstance();
       if (chams != null && chams.shouldRender(entity)) {
