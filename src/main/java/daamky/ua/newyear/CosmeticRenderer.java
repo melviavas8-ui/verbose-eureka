@@ -59,7 +59,8 @@ public final class CosmeticRenderer {
         if (state.isInvisible) {
             return;
         }
-        if (mc.screen == null && mc.options != null
+        // Hide only our own cosmetics in first person; other players must always be drawn.
+        if (state.id == player.getId() && mc.screen == null && mc.options != null
                 && mc.options.getCameraType().isFirstPerson()) {
             return;
         }
