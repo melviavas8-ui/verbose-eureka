@@ -71,7 +71,7 @@ public class DaamkyDropDownGui extends Screen {
     private static final Cat[] CATS = {
             new Cat("Combat", Icons.COMBAT, 0), new Cat("Movement", Icons.MOVEMENT, 1), new Cat("Render", Icons.RENDER, 2),
             new Cat("Player", Icons.PLAYER, 3), new Cat("Util", Icons.UTIL, 4), new Cat("Configs", Icons.CONFIGS, CAT_CONFIGS),
-            new Cat("Themes", Icons.THEMES, 6), new Cat("AutoBuy", Icons.ITEMS, 7)};
+            new Cat("Themes", Icons.THEMES, 6), new Cat("HvH", Icons.ITEMS, 7)};
 
     private record Row(Setting s, int depth) {}
     private record K(Object o, int kind) {}

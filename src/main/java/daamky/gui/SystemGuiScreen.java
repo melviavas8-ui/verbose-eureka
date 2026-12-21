@@ -84,9 +84,9 @@ public class SystemGuiScreen extends Screen {
    private static final Col C_OFF = new Col(40, 40, 45, 255);
    private static final Col C_KNOB_ON = new Col(12, 12, 13, 255);
 
-   /** Modules.Mod#category ids: 0 Combat, 1 Movement, 2 Render, 3 Player, 4 Misc, 6 Themes (Display), 7 AutoBuy. */
+   /** Modules.Mod#category ids: 0 Combat, 1 Movement, 2 Render, 3 Player, 4 Misc, 6 Themes (Display), 7 jejsje. */
    private static final int[] CATEGORIES = {0, 1, 2, 3, 4, 7, 6};
-   private static final String[] CAT_NAMES = {"Combat", "Movement", "Render", "Player", "Misc", "AutoBuy", "Themes"};
+   private static final String[] CAT_NAMES = {"Combat", "Movement", "Render", "Player", "Misc", "HvH", "Themes"};
 
    private record K(Object o, String t) {
    }
