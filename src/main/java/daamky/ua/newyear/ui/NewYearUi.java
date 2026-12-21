@@ -35,21 +35,11 @@ public final class NewYearUi {
         Render2D.drawRoundOutline(ctx, x, y, w, h, r, 1.0f, 1722403058);
     }
 
-    public static void coin(GuiGraphics ctx, float cx, float cy, float radius) {
-        Render2D.drawRound(ctx, cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, radius, -4752859);
-        Render2D.drawRound(ctx, cx - radius + 1.5f, cy - radius + 1.5f, radius * 2.0f - 3.0f, radius * 2.0f - 3.0f, radius, -603815);
-        Render2D.drawRound(ctx, cx - radius * 0.55f, cy - radius * 0.62f, radius * 0.75f, radius * 0.55f, radius * 0.35f, 0x66FFFFFF);
-    }
-
     public static void snowflake(GuiGraphics ctx, float cx, float cy, float size, int color) {
         Render2D.drawRound(ctx, cx - size * 0.5f, cy - 0.6f, size, 1.2f, 0.6f, color);
         Render2D.drawRound(ctx, cx - 0.6f, cy - size * 0.5f, 1.2f, size, 0.6f, color);
         Render2D.drawRound(ctx, cx - size * 0.32f, cy - size * 0.32f, size * 0.64f, 1.0f, 0.5f, color);
         Render2D.drawRound(ctx, cx - size * 0.32f, cy - size * 0.32f, size * 0.64f, 1.0f, 0.5f, color);
-    }
-
-    public static String coins(int amount) {
-        return amount + " \u043c\u043e\u043d\u0435\u0442";
     }
 
     public static void ambientSnow(GuiGraphics ctx, int width, int height, float time, int count) {

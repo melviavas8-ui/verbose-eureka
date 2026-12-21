@@ -810,7 +810,7 @@ public final class CosmeticCatalog {
         }
 
         public int price() {
-            return CosmeticCatalog.NEW_YEAR.contains(this.id) ? this.rarity.price : 0;
+            return 0;
         }
 
         public boolean isNewYear() {

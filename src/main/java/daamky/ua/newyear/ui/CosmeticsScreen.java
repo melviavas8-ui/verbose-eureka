@@ -3,6 +3,7 @@ package daamky.ua.newyear.ui;
 import daamky.ua.newmenu.render.Render2D;
 import daamky.ua.newmenu.render.font.Fonts;
 import daamky.ua.newyear.CosmeticCatalog;
+import daamky.ua.newyear.CosmeticSync;
 import daamky.ua.newyear.NewYearStore;
 import java.util.ArrayList;
 import java.util.List;
@@ -230,14 +231,12 @@ public final class CosmeticsScreen extends Screen {
         Render2D.drawRoundOutline(context, 0.0f, 0.0f, CARD_W, CARD_H, 14.0f, 1.2f, -1996500358);
 
         Fonts.SEMIBOLD.drawString(context, "МАГАЗИН КОСМЕТИКИ", 24.0f, 10.0f, 12.5f, GOLD);
-        Fonts.REGULAR.drawString(context, "Новогодняя коллекция — за монеты, остальное бесплатно",
+        Fonts.REGULAR.drawString(context, "Вся косметика бесплатная: надень и её увидят другие игроки Daamky",
                 24.0f, 30.0f, 7.0f, DIM);
 
         NewYearStore store = NewYearStore.get();
-        int coins = store.coins();
-        NewYearUi.coin(context, CARD_W - 118.0f, 23.0f, 8.0f);
-        Fonts.SEMIBOLD.drawRightString(context, String.valueOf(coins), CARD_W - 132.0f, 17.0f, 9.0f, GOLD);
-        Fonts.REGULAR.drawRightString(context, "монет", CARD_W - 132.0f, 28.0f, 5.6f, DIM);
+        String status = CosmeticSync.connected() ? "Связь с сервером: есть" : "Связь с сервером: нет";
+        Fonts.REGULAR.drawRightString(context, status, CARD_W - 40.0f, 22.0f, 6.6f, DIM);
 
         boolean closeHover = this.overClose(mouseX, mouseY);
         Render2D.drawRound(context, CARD_W - 28.0f, 8.0f, 20.0f, 20.0f, 6.0f,
@@ -277,7 +276,7 @@ public final class CosmeticsScreen extends Screen {
             int row = visibleIndex / COLS;
             float x = GRID_X + (float) col * (ITEM_W + GAP_X);
             float y = GRID_Y + (float) row * (ITEM_H + GAP_Y);
-            this.drawItem(context, store, item, x, y, mouseX, mouseY, coins);
+            this.drawItem(context, store, item, x, y, mouseX, mouseY);
         }
 
         if (items.isEmpty()) {
@@ -321,7 +320,7 @@ public final class CosmeticsScreen extends Screen {
     }
 
     private void drawItem(GuiGraphics context, NewYearStore store, CosmeticCatalog.Item item,
-                          float x, float y, double mouseX, double mouseY, int coins) {
+                          float x, float y, double mouseX, double mouseY) {
         boolean owned = store.owns(item.id);
         boolean equipped = store.isEquipped(item.id);
         boolean hover = this.vx(mouseX) >= x && this.vx(mouseX) <= x + ITEM_W
@@ -361,19 +360,10 @@ public final class CosmeticsScreen extends Screen {
             String action = equipped ? "СНЯТЬ" : "НАДЕТЬ";
             Fonts.SEMIBOLD.drawString(context, action, x + 68.0f, y + 48.0f, 8.0f,
                     equipped ? -4601378 : -8801025);
-            Fonts.REGULAR.drawString(context, "Куплено", x + 68.0f + Fonts.SEMIBOLD.getWidth(action, 8.0f) + 7.0f,
+            Fonts.REGULAR.drawString(context, "Бесплатно", x + 68.0f + Fonts.SEMIBOLD.getWidth(action, 8.0f) + 7.0f,
                     y + 49.5f, 6.2f, -9840986);
-        } else if (item.price() <= 0) {
-            Fonts.SEMIBOLD.drawString(context, "БЕСПЛАТНО", x + 68.0f, y + 48.0f, 8.0f, -7623961);
-            Fonts.REGULAR.drawString(context, "получить", x + 68.0f + Fonts.SEMIBOLD.getWidth("БЕСПЛАТНО", 8.0f) + 6.0f,
-                    y + 49.5f, 6.2f, -7623961);
         } else {
-            boolean afford = coins >= item.price();
-            Render2D.drawRound(context, x + 68.0f, y + 48.0f, 5.0f, 5.0f, 2.5f, -10370);
-            Fonts.SEMIBOLD.drawString(context, String.valueOf(item.price()), x + 76.0f, y + 46.0f, 8.6f,
-                    afford ? GOLD : -2069910);
-            Fonts.SEMIBOLD.drawString(context, afford ? "КУПИТЬ" : "МАЛО МОНЕТ", x + 102.0f, y + 48.0f, 7.0f,
-                    afford ? -10370 : -2069910);
+            Fonts.SEMIBOLD.drawString(context, "ПОДКЛЮЧЕНИЕ...", x + 68.0f, y + 48.0f, 7.4f, DIM);
         }
         GlobalSnowOverlay.addZone(this.ox + x * this.sc, this.oy + y * this.sc, ITEM_W * this.sc, ITEM_H * this.sc);
     }
@@ -386,19 +376,7 @@ public final class CosmeticsScreen extends Screen {
                     store.isEquipped(item.id) ? -4601378 : -8153942);
             return;
         }
-        if (item.price() <= 0) {
-            if (store.buy(item.id)) {
-                this.notify("Получено бесплатно: " + item.name, -7623961);
-            }
-            return;
-        }
-        if (store.coins() < item.price()) {
-            this.notify("Не хватает монет: нужно " + item.price(), -2069910);
-            return;
-        }
-        if (store.buy(item.id)) {
-            this.notify("Куплено и надето: " + item.name, GOLD);
-        }
+        this.notify("Нет связи с сервером, попробуйте позже", GOLD);
     }
 
     @Override

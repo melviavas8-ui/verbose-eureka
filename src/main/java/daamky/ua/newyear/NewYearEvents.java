@@ -15,6 +15,7 @@ public final class NewYearEvents {
     }
 
     public static void tick() {
+        CosmeticSync.tick();
         if (joinDelay < 0) {
             return;
         }
