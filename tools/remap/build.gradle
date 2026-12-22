@@ -1,0 +1,38 @@
+// Throwaway project: MoreVisuals sources (Yarn) go in src/main, `migrateMappings` rewrites them
+// into Mojang names (target = fake "yarn" artifact built by make_mojmap_repo.py).
+plugins {
+    id 'fabric-loom' version '1.16.1'
+}
+
+repositories {
+    maven {
+        url = uri(layout.projectDirectory.dir('localrepo'))
+        metadataSources {
+            mavenPom()
+            artifact()
+        }
+    }
+    mavenCentral()
+    maven { url = 'https://maven.fabricmc.net/' }
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.11'
+    mappings 'net.fabricmc:yarn:1.21.11+build.6:v2'
+    modImplementation 'net.fabricmc:fabric-loader:0.18.5'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.141.6+1.21.11'
+    modCompileOnly 'maven.modrinth:sodium:mc1.21.11-0.8.14-fabric'
+}
+
+loom {
+    accessWidenerPath = file('src/main/resources/morevisuals.accesswidener')
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
