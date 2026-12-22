@@ -1,0 +1,1899 @@
+package ru.morevisuals.ui.settings;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.gui.Click;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.input.CharInput;
+import net.minecraft.client.input.KeyInput;
+import net.minecraft.text.Text;
+import org.joml.Matrix3x2fStack;
+import org.jspecify.annotations.Nullable;
+import org.lwjgl.glfw.GLFW;
+import ru.morevisuals.menu.SpaceBackground;
+import ru.morevisuals.menu.MainMenuFeature;
+import ru.morevisuals.menu.CharacterPreview;
+import ru.morevisuals.core.ClientRuntime;
+import ru.morevisuals.core.ClientSettings;
+import ru.morevisuals.core.FeatureRegistry;
+import ru.morevisuals.core.FeatureCategory;
+import ru.morevisuals.core.KeyNames;
+import ru.morevisuals.core.Feature;
+import ru.morevisuals.font.FontFace;
+import ru.morevisuals.font.FontStyle;
+import ru.morevisuals.icons.Icon;
+import ru.morevisuals.ui.common.TextureCache;
+import ru.morevisuals.ui.common.UiActions;
+import ru.morevisuals.ui.common.SelectionControl;
+import ru.morevisuals.ui.common.FeatureCardRenderer;
+import ru.morevisuals.hud.editor.HudEditorScreen;
+import ru.morevisuals.ui.controls.ToggleControl;
+import ru.morevisuals.ui.controls.PanelControl;
+import ru.morevisuals.ui.controls.SliderControl;
+import ru.morevisuals.ui.controls.ChoiceControl;
+import ru.morevisuals.ui.controls.ButtonControl;
+import ru.morevisuals.ui.controls.TextControl;
+import ru.morevisuals.ui.controls.KeybindControl;
+import ru.morevisuals.ui.controls.TextInputControl;
+import ru.morevisuals.ui.controls.ColorControl;
+import ru.morevisuals.ui.controls.ValueControl;
+import ru.morevisuals.ui.controls.SpacerControl;
+import ru.morevisuals.text.Translations;
+import ru.morevisuals.config.Setting;
+import ru.morevisuals.config.SettingTypes;
+import ru.morevisuals.render.canvas.LogoTexture;
+import ru.morevisuals.render.canvas.Canvas;
+import ru.morevisuals.render.canvas.GlassStyle;
+import ru.morevisuals.render.geometry.ColorProvider;
+import ru.morevisuals.animation.SpringPreset;
+import ru.morevisuals.animation.SpringAnimation;
+import ru.morevisuals.ui.layout.Element;
+import ru.morevisuals.ui.layout.FlexLayout;
+import ru.morevisuals.ui.layout.UiInput;
+import ru.morevisuals.ui.layout.ScrollContainer;
+import ru.morevisuals.ui.layout.SplitLayout;
+import ru.morevisuals.ui.layout.UiContext;
+import ru.morevisuals.ui.layout.ElementStyle;
+import ru.morevisuals.ui.layout.TextMetrics;
+import ru.morevisuals.ui.layout.ThemeColors;
+import ru.morevisuals.ui.layout.UiFeedback;
+import ru.morevisuals.ui.layout.FocusRing;
+import ru.morevisuals.ui.layout.GridLayout;
+import ru.morevisuals.ui.layout.SizeSpec;
+import ru.morevisuals.ui.layout.UiScreen;
+import ru.morevisuals.ui.layout.LayoutMetrics;
+import ru.morevisuals.hud.HudManager;
+import ru.morevisuals.ui.navigation.ScreenRouter;
+import ru.morevisuals.cosmetics.wardrobe.WardrobeScreen;
+import ru.morevisuals.performance.BudgetFeature;
+import ru.morevisuals.performance.QualitySettings;
+import ru.morevisuals.performance.RenderBudget;
+import ru.morevisuals.performance.ProfilingStage;
+import ru.morevisuals.system.ThemeFeature;
+import ru.morevisuals.commands.CommandActions;
+import ru.morevisuals.commands.CommandParser;
+
+public final class SettingsScreen extends UiScreen {
+   private static final FontStyle a_recovered1 = new FontStyle(FontFace.UNBOUNDED_800, 16.0F, -0.010000001F, false);
+   private static final FontStyle ax = FontStyle.a(FontFace.GOLOS_500, 14.0F);
+   private static final FontStyle b_recovered1 = FontStyle.a(FontFace.GOLOS_700, 11.0F);
+   private static final FontStyle el = new FontStyle(FontFace.UNBOUNDED_800, 22.0F, -0.010000001F, false);
+   private static final FontStyle by = FontStyle.a(FontFace.GOLOS_400, 13.0F);
+   private static final FontStyle s_recovered1 = FontStyle.a(FontFace.GOLOS_700, 15.0F);
+   private static final FontStyle f = FontStyle.a(FontFace.GOLOS_400, 12.5F);
+   private static final FontStyle dw = FontStyle.a(FontFace.GOLOS_500, 13.5F);
+   private static final FontStyle bx = FontStyle.a(FontFace.GOLOS_400, 12.5F);
+   private final @Nullable Screen d;
+   private FeatureCategory e = FeatureCategory.INTERFACE;
+   private int qs;
+   private static final Map o = new EnumMap<>(FeatureCategory.class);
+   private static final Map<FeatureCategory, Integer> an = new EnumMap<>(FeatureCategory.class);
+   private @Nullable Float a_recovered2;
+   private final List<SettingsScreen.Entry2> h_recovered1 = new ArrayList();
+   private Element g;
+   private ScrollContainer b_recovered2;
+   private @Nullable Element h_recovered2;
+   private @Nullable TextInputControl a_recovered3;
+   private String q = "";
+   private boolean ae_recovered1;
+   private @Nullable String ew_recovered1;
+   private int xi;
+   private CommandParser.@Nullable Data3 a_recovered4;
+   private final List u = new ArrayList();
+   private CommandActions.@Nullable Region a_recovered5;
+   private @Nullable Element i_recovered1;
+   private final List<Object[]> s_recovered2 = new ArrayList();
+   private @Nullable String n;
+   private @Nullable String dg;
+   private boolean df;
+   private static final float se = 0.25999996F;
+   private @Nullable String a_recovered6;
+   private boolean gh;
+   private boolean bw;
+   private static final Set s_recovered3 = new HashSet();
+   private final UiActions.Handler a_recovered7;
+   private @Nullable String fg;
+   private static final FontStyle af = FontStyle.a(FontFace.GOLOS_400, 14.0F);
+   private static final FontStyle j = FontStyle.a(FontFace.GOLOS_500, 13.0F);
+   private static final FontStyle i_recovered2 = new FontStyle(FontFace.MONO_500, 12.5F, -0.020000001F, true);
+   private static final FontStyle cl = new FontStyle(FontFace.UNBOUNDED_800, 30.0F, -0.010000001F, false);
+   private final Map ag = new HashMap();
+   private static final FontStyle bt = FontStyle.a(FontFace.GOLOS_700, 17.0F);
+   private long ex;
+   private static final float gk = 0.15999998F;
+   private static final FontStyle cs = new FontStyle(FontFace.MONO_700, 14.0F, 0.0F, false);
+   private boolean da;
+   private boolean i_recovered3;
+   private long ae_recovered2;
+   private long ew_recovered2;
+   private long am;
+   private static final FontStyle ap = FontStyle.a(FontFace.GOLOS_400, 13.0F);
+
+   public SettingsScreen(@Nullable Screen screen2) {
+      this(screen2, MinecraftClient.getInstance().world == null ? FeatureCategory.INTERFACE : FeatureCategory.HUD);
+   }
+
+   public SettingsScreen(@Nullable Screen screen3, FeatureCategory featureCategory) {
+      super(Text.literal("MoreVisuals"));
+      this.a_recovered7 = new UiActions.Handler() {
+         @Override
+         public void bb() {
+            SettingsScreen.this.fc();
+         }
+
+         @Override
+         public void u(@Nullable String text2) {
+            SettingsScreen.this.g(text2);
+         }
+
+         @Override
+         public void af() {
+            SettingsScreen.this.cy();
+         }
+
+         @Override
+         public void an(@Nullable String text3) {
+            SettingsScreen.this.ew_recovered1 = text3;
+         }
+
+         @Override
+         public Screen a() {
+            return SettingsScreen.this;
+         }
+
+         @Override
+         public void a(FeatureCategory featureCategory2) {
+            SettingsScreen.this.b(featureCategory2);
+         }
+
+         @Override
+         public void c(Feature feature2) {
+            SettingsScreen.this.b(feature2);
+         }
+
+         @Override
+         public @Nullable String ae() {
+            return SettingsScreen.this.ew_recovered1;
+         }
+      };
+      this.ex = System.nanoTime();
+      this.d = screen3;
+      this.e = featureCategory;
+   }
+
+   @Override
+   protected int bm() {
+      return RenderBudget.fz;
+   }
+
+   public static SettingsScreen a(@Nullable Screen screen4, String text4) {
+      Feature feature3 = ClientRuntime.a_method249().b(text4);
+      s_recovered3.remove(text4);
+      SettingsScreen settingsScreen = new SettingsScreen(screen4, feature3 == null ? FeatureCategory.HUD : feature3.descriptor().c);
+      settingsScreen.n = text4;
+      return settingsScreen;
+   }
+
+   public @Nullable Screen b() {
+      return this.d;
+   }
+
+   public FeatureCategory a_method120() {
+      return this.e;
+   }
+
+   public ScrollContainer a_method121() {
+      return this.b_recovered2;
+   }
+
+   @Override
+   protected Element g() {
+      Element element = new Element().a(FlexLayout.a(16.0F)).setPadding(20.0F, 24.0F);
+      Element element2 = element.c(new Element().a(FlexLayout.b(0.0F).a(ElementStyle.Alignment.CENTER).a(FlexLayout.Alignment.CENTER)));
+      element2.c(this.i_method123());
+      Element element3 = element.c(new Element().a(FlexLayout.b(24.0F)).a(SizeSpec.b));
+      SettingsScreen.Entry8 entry8 = (SettingsScreen.Entry8)element3.c(new SettingsScreen.Entry8());
+      entry8.b(SizeSpec.b(0.3F)).a(SizeSpec.b);
+      element3.c(this.c());
+      Element element4 = element.c(new Element().a(FlexLayout.b(0.0F).a(ElementStyle.Alignment.CENTER)));
+      element4.c(new Element().b(SizeSpec.a(0.0F)).b(1.0F));
+      PanelControl panelControl = (PanelControl)element4.c(PanelControl.a(GlassStyle.b, 999.0F));
+      panelControl.a(FlexLayout.b(0.0F)).setPadding(9.0F, 18.0F);
+      panelControl.c(new SpacerControl(() -> Translations.y("morevisuals.atelier.hint"), bx, ThemeColors.ua));
+      Element element5 = element4.c(new Element().a(FlexLayout.b(0.0F).a(FlexLayout.Alignment.END)).b(SizeSpec.a(0.0F)).b(1.0F));
+      element5.c(new SettingsScreen.Entry9());
+      this.b(this.e);
+      return element;
+   }
+
+   private Element i_method123() {
+      PanelControl panelControl2 = PanelControl.a(GlassStyle.b, 999.0F).a(ThemeColors.w(46), 14.0F);
+      panelControl2.a(FlexLayout.b(4.0F).a(ElementStyle.Alignment.CENTER)).setPadding(6.0F, 8.0F);
+      Element element6 = panelControl2.c(new Element().a(FlexLayout.b(8.0F).a(ElementStyle.Alignment.CENTER)).setPadding(0.0F, 10.0F));
+      element6.c(new SettingsScreen.Entry10(18.0F));
+      element6.c(SpacerControl.a("MoreVisuals", a_recovered1, -788999));
+      panelControl2.c(new Element().setSize(1.0F, 22.0F));
+      SettingsScreen.Entry entry = (SettingsScreen.Entry)panelControl2.c(new SettingsScreen.Entry());
+      entry.a(FlexLayout.b(2.0F).a(ElementStyle.Alignment.CENTER));
+
+      for (FeatureCategory featureCategory3 : FeatureCategory.values()) {
+         SettingsScreen.Entry2 entry2 = (SettingsScreen.Entry2)entry.c(new SettingsScreen.Entry2(featureCategory3));
+         this.h_recovered1.add(entry2);
+      }
+
+      panelControl2.c(new Element().setSize(1.0F, 22.0F));
+      SettingsScreen.Entry6 entry6 = (SettingsScreen.Entry6)panelControl2.c(new SettingsScreen.Entry6());
+      entry6.a(FlexLayout.b(0.0F));
+      ((TextInputControl)entry6.c(this.a_method122())).b(SizeSpec.a(250.0F));
+      panelControl2.c(new Element().setSize(1.0F, 22.0F));
+      panelControl2.c(this.j());
+      return panelControl2;
+   }
+
+   private TextInputControl a_method122() {
+      TextInputControl textInputControl = new TextInputControl(() -> Translations.y("morevisuals.search.placeholder"), Icon.SEARCH, text5 -> {
+         this.q = text5;
+         this.xi = 0;
+         this.ew_recovered1 = null;
+         this.a_recovered5 = null;
+         this.fc();
+         if (this.b_recovered2 != null) {
+            this.b_recovered2.c(0.0F, true);
+         }
+      });
+      this.a_recovered3 = textInputControl;
+      textInputControl.a(result -> {
+         this.ae_recovered1 = result;
+         if (this.q.isBlank()) {
+            this.bw = true;
+         }
+      });
+      return textInputControl;
+   }
+
+   private Element j() {
+      return new SliderControl(
+            () -> Translations.y("morevisuals.atelier.language"),
+            List.<java.util.function.Supplier<String>>of(() -> "RU", () -> "EN"),
+            () -> Translations.cl() ? 0 : 1,
+            value -> this.c(value == 0 ? Translations.Mode.RU : Translations.Mode.EN)
+         )
+         .a();
+   }
+
+   private Element c() {
+      SettingsSidebar settingsSidebar = new SettingsSidebar(SettingsSidebar.Mode.SHEET, 20.0F);
+      settingsSidebar.a(FlexLayout.a(14.0F)).setPadding(22.0F, 6.0F).a(SizeSpec.b);
+      settingsSidebar.b(1.0F);
+      settingsSidebar.a_recovered2.mg = 420.0F;
+      Element element7 = settingsSidebar.c(new Element().a(FlexLayout.b(14.0F).a(ElementStyle.Alignment.CENTER)));
+      element7.setPadding(0.0F, 16.0F);
+      element7.c(new SettingsScreen.Entry7());
+      Element element8 = element7.c(new Element().a(FlexLayout.a(4.0F)).b(1.0F));
+      element8.c(
+         new SpacerControl(
+            () -> this.ej() ? Translations.y("morevisuals.search.title") : Translations.y("morevisuals.category." + this.e.name().toLowerCase(Locale.ROOT)), el, -788999
+         )
+      );
+      element8.c(new SpacerControl(() -> this.ej() ? this.ep() : Translations.a("morevisuals.atelier.count", e_method125(this.e), a(this.e)), by, ThemeColors.ua));
+      List<java.util.function.Supplier<String>> items = List.of(
+         () -> Translations.y("morevisuals.atelier.filter.all"), () -> Translations.y("morevisuals.atelier.filter.on"), () -> Translations.y("morevisuals.atelier.filter.off")
+      );
+      this.h_recovered2 = element7.c(new SliderControl(() -> Translations.y("morevisuals.atelier.filter"), items, () -> this.qs, value2 -> {
+         this.qs = value2;
+         an.put(this.e, value2);
+         this.fc();
+      }).a());
+      this.i_recovered1 = settingsSidebar.c(new Element().a(FlexLayout.b(0.0F)));
+      this.i_recovered1.setPadding(0.0F, 16.0F);
+      this.g = new Element().a(GridLayout.b(340.0F, 12.0F));
+      this.g.setPadding(14.0F, 16.0F);
+      this.b_recovered2 = (ScrollContainer)settingsSidebar.c(new ScrollContainer(this.g));
+      this.b_recovered2.a(SizeSpec.b).b(SizeSpec.b);
+      return settingsSidebar;
+   }
+
+   private void c(FeatureCategory featureCategory4) {
+      if (featureCategory4 == FeatureCategory.COSMETICS && this.client != null && this.client.world != null) {
+         this.ee();
+      } else {
+         this.b(featureCategory4);
+      }
+   }
+
+   private void ee() {
+      this.client.setScreen(new WardrobeScreen(this));
+   }
+
+   private void b(FeatureCategory featureCategory5) {
+      this.e = featureCategory5;
+      ScreenRouter.d(featureCategory5);
+      this.qs = an.getOrDefault(featureCategory5, 0);
+      this.fc();
+      if (this.b_recovered2 != null) {
+         this.b_recovered2.c(0.0F, true);
+      }
+
+      Float result2 = (Float)o.get(featureCategory5);
+      this.a_recovered2 = result2 != null && result2 > 0.0F && this.n == null ? result2 : null;
+   }
+
+   private static int e_method125(FeatureCategory featureCategory6) {
+      int value3 = 0;
+
+      for (Feature feature4 : ClientRuntime.a_method249().b()) {
+         if (feature4.descriptor().c == featureCategory6) {
+            value3++;
+         }
+      }
+
+      return value3;
+   }
+
+   private static int a(FeatureCategory featureCategory7) {
+      int value4 = 0;
+
+      for (Feature feature5 : ClientRuntime.a_method249().b()) {
+         if (feature5.descriptor().c == featureCategory7 && ClientRuntime.a_method249().l(feature5.featureId())) {
+            value4++;
+         }
+      }
+
+      return value4;
+   }
+
+   private void fc() {
+      if (this.g != null) {
+         this.g.cl();
+         this.ag.clear();
+         this.s_recovered2.clear();
+         this.u.clear();
+         if (this.ej()) {
+            if (this.a_recovered5 != null) {
+               this.a_method129(this.a_recovered5);
+            } else {
+               this.fm();
+            }
+         } else {
+            if (this.h_recovered2 != null) {
+               this.h_recovered2.a(this.e != FeatureCategory.SETTINGS);
+            }
+
+            this.g.a(this.e == FeatureCategory.SETTINGS ? FlexLayout.a(10.0F) : GridLayout.b(340.0F, 12.0F));
+            if (this.e == FeatureCategory.SETTINGS) {
+               this.ae();
+
+               for (Feature feature6 : ClientRuntime.a_method249().b()) {
+                  if (feature6.descriptor().c == FeatureCategory.SETTINGS && !feature6.featureId().equals("system.budget")) {
+                     Element element9 = this.a_method127(feature6);
+                     this.ag.put(feature6.featureId(), element9);
+                     this.g.c(element9);
+                  }
+               }
+
+               PerformancePage.e(this.g);
+            } else {
+               FeatureRegistry featureRegistry = ClientRuntime.a_method249();
+               this.ae();
+
+               for (Feature feature7 : featureRegistry.b()) {
+                  if (feature7.descriptor().c == this.e) {
+                     boolean enabled2 = featureRegistry.l(feature7.featureId());
+                     if ((this.qs != 1 || enabled2) && (this.qs != 2 || !enabled2)) {
+                        Element element10 = this.a_method127(feature7);
+                        this.ag.put(feature7.featureId(), element10);
+                        this.g.c(element10);
+                     }
+                  }
+               }
+
+               if (this.g.children().isEmpty()) {
+                  SpacerControl spacerControl = (SpacerControl)this.g.c(new SpacerControl(() -> Translations.y("morevisuals.atelier.empty"), by, ThemeColors.na));
+                  spacerControl.setPadding(8.0F, 4.0F);
+               }
+            }
+         }
+      }
+   }
+
+   private void ae() {
+      Element i_recovered12 = this.i_recovered1;
+      if (i_recovered12 != null) {
+         i_recovered12.cl();
+         boolean enabled3 = this.client != null && this.client.world != null;
+         String text6 = !enabled3 ? null : (this.e == FeatureCategory.COSMETICS ? "wardrobe" : (this.e == FeatureCategory.HUD ? "hudedit" : null));
+         i_recovered12.a(text6 != null);
+         if (text6 != null) {
+            SettingsSidebar settingsSidebar2 = (SettingsSidebar)i_recovered12.c(new SettingsSidebar(SettingsSidebar.Mode.BANNER, 14.0F));
+            settingsSidebar2.a(FlexLayout.b(16.0F).a(ElementStyle.Alignment.CENTER)).setPadding(12.0F, 14.0F);
+            settingsSidebar2.b(1.0F);
+            settingsSidebar2.c(new SettingsScreen.Entry4(text6.equals("wardrobe") ? Icon.HAT : Icon.MONITOR));
+            Element element11 = settingsSidebar2.c(new Element().a(FlexLayout.a(3.0F)).b(1.0F));
+            element11.a_recovered2.dc = 1.0F;
+            element11.a_recovered2.mg = 0.0F;
+            element11.c(new SpacerControl(() -> Translations.y("morevisuals." + text6 + ".banner"), s_recovered1, -788999));
+            element11.c(new TextControl(() -> Translations.y("morevisuals." + text6 + ".atelier"), f, ThemeColors.ua).a(2));
+            Runnable runnable = text6.equals("wardrobe") ? this::ee : () -> this.client.setScreen(new HudEditorScreen(this));
+            ((ButtonControl)settingsSidebar2.c(
+                  new ButtonControl(() -> Translations.y("morevisuals." + text6 + ".open"), ButtonControl.Mode.PRIMARY, runnable)
+                     .a(text6.equals("wardrobe") ? Icon.SPARK : Icon.MOVE)
+                     .a()
+               ))
+               .a(40.0F);
+         }
+      }
+   }
+
+   private Element a_method127(Feature feature8) {
+      String text7 = feature8.featureId();
+      SettingsSidebar settingsSidebar3 = new SettingsSidebar(SettingsSidebar.Mode.CARD, 14.0F);
+      settingsSidebar3.a(FlexLayout.a(12.0F)).setPadding(15.0F, 17.0F);
+      settingsSidebar3.j = () -> this.s(text7);
+      if (TextureCache.b_method234(feature8)) {
+         ((SettingsScreen.Entry3)settingsSidebar3.c(new SettingsScreen.Entry3(feature8))).a(SizeSpec.a(104.0F));
+      }
+
+      Element element12 = settingsSidebar3.c(new Element().a(FlexLayout.b(12.0F).a(ElementStyle.Alignment.CENTER)));
+      Element element13 = element12.c(new Element().a(FlexLayout.a(4.0F)).b(1.0F));
+      element13.a_recovered2.dc = 1.0F;
+      element13.a_recovered2.mg = 0.0F;
+      Supplier supplier = () -> Translations.y("morevisuals.feature." + text7);
+      element13.c(new SpacerControl(supplier, s_recovered1, -788999));
+      element13.c(new TextControl(() -> Translations.y("morevisuals.feature." + text7 + ".desc"), f, ThemeColors.ua).a(3));
+      if (!text7.equals("system.configs")) {
+         element12.c(new ToggleControl(supplier, () -> ClientRuntime.a_method249().l(text7), result3 -> {
+            ClientRuntime.a_method249().g(text7, result3);
+            CommandParser.ad(text7);
+         }));
+      }
+
+      if (text7.equals("system.configs")) {
+         ConfigProfilesPage.a(settingsSidebar3, () -> this.bw = true);
+         return settingsSidebar3;
+      }
+
+      int value5 = UiActions.a_method279(feature8);
+      if (value5 == 0) {
+         return settingsSidebar3;
+      }
+
+      Element element14 = new Element().a(FlexLayout.a(12.0F));
+      SettingsScreen.Entry11 entry11 = (SettingsScreen.Entry11)settingsSidebar3.c(new SettingsScreen.Entry11(text7, value5, element14));
+      settingsSidebar3.c(element14);
+      boolean enabled4 = s_recovered3.contains(text7);
+      element14.a(!enabled4);
+      entry11.a(enabled4);
+      settingsSidebar3.l = entry11::gr;
+      Setting setting2 = TextureCache.a_method237(feature8);
+
+      for (Setting setting3 : ClientRuntime.a_method244().a()) {
+         if (setting3.ce.startsWith(text7 + ".") && !setting3.ce.endsWith(".enabled")) {
+            Element element15 = setting3 == setting2 && setting3 instanceof SettingTypes.EnumSetting enumSetting ? new SelectionControl(enumSetting, 92.0F, 8.0F) : a(setting3);
+            if (element15 != null) {
+               Element element16 = element14.c(new Element().a(new SplitLayout(12.0F, 8.0F)));
+               element16.c(new SpacerControl(() -> Translations.y(e(setting3)), dw, -554437127));
+               element16.c(element15);
+               element16.a(setting3.bq());
+               this.s_recovered2.add(new Object[]{element16, setting3});
+               if (setting3 instanceof SettingTypes.ColorChoiceSetting colorChoiceSetting) {
+                  Element element17 = element14.c(new ValueControl(colorChoiceSetting::f, colorChoiceSetting::d));
+                  BooleanSupplier booleanSupplier = () -> setting3.bq() && colorChoiceSetting.dn();
+                  element17.a(booleanSupplier.getAsBoolean());
+                  this.s_recovered2.add(new Object[]{element17, booleanSupplier});
+               }
+            }
+         }
+      }
+
+      return settingsSidebar3;
+   }
+
+   private void c(Translations.Mode mode) {
+      if (Translations.a() != mode) {
+         Translations.d(mode);
+         MainMenuFeature.b(mode);
+         UiInput uiInput = this.c;
+         if (uiInput != null) {
+            uiInput.b.io();
+         }
+
+         this.fc();
+      }
+   }
+
+   private boolean ej() {
+      return !this.q.isBlank() || this.ae_recovered1;
+   }
+
+   private String ep() {
+      CommandParser.Data3 a_recovered42 = this.a_recovered4;
+      if (this.q.isBlank()) {
+         return Translations.y("morevisuals.search.recent");
+      }
+
+      if (a_recovered42 == null) {
+         return "";
+      }
+
+      String text8 = Translations.a("morevisuals.search.found", a_recovered42.hits().size());
+      return a_recovered42.corrected() != null ? text8 + " · " + Translations.a("morevisuals.search.fixed", this.q.trim(), a_recovered42.corrected()) : text8;
+   }
+
+   public CommandParser.@Nullable Data3 a(@Nullable String text9) {
+      TextInputControl a_recovered32 = this.a_recovered3;
+      if (a_recovered32 != null && text9 != null) {
+         a_recovered32.as(text9);
+      }
+
+      return this.ej() ? this.a_recovered4 : null;
+   }
+
+   private void fm() {
+      if (this.h_recovered2 != null) {
+         this.h_recovered2.a(false);
+      }
+
+      if (this.i_recovered1 != null) {
+         this.i_recovered1.a(false);
+      }
+
+      this.g.a(FlexLayout.a(8.0F));
+      CommandParser.Data3 data3 = this.q.isBlank() ? CommandParser.a() : CommandParser.b(this.q);
+      this.a_recovered4 = data3;
+      if (data3.hits().isEmpty()) {
+         SpacerControl spacerControl2 = (SpacerControl)this.g.c(new SpacerControl(() -> Translations.y("morevisuals.search.nothing"), by, ThemeColors.na));
+         spacerControl2.setPadding(8.0F, 4.0F);
+      } else {
+         this.xi = Math.max(0, Math.min(this.xi, data3.hits().size() - 1));
+
+         for (int index = 0; index < data3.hits().size(); index++) {
+            this.g.c(this.a((CommandParser.Data2)data3.hits().get(index), index));
+         }
+      }
+   }
+
+   private Element a(CommandParser.Data2 data2, int value6) {
+      SettingsSidebar settingsSidebar4 = new SettingsSidebar(SettingsSidebar.Mode.CARD, 14.0F);
+      settingsSidebar4.a(FlexLayout.b(14.0F).a(ElementStyle.Alignment.CENTER)).setPadding(11.0F, 16.0F);
+      settingsSidebar4.cm = value6 == this.xi;
+      settingsSidebar4.i = () -> this.a(data2, true);
+      this.u.add(settingsSidebar4);
+      CommandParser.Mode mode2 = data2.kind();
+      Feature feature9 = data2.feature();
+      Element element18 = settingsSidebar4.c(new Element().a(FlexLayout.a(3.0F)).b(1.0F));
+      element18.a_recovered2.dc = 1.0F;
+      element18.a_recovered2.mg = 0.0F;
+      switch (mode2) {
+         case ACTION:
+            boolean enabled5 = "tip".equals(data2.action());
+            String text10 = data2.action() + ":" + data2.argument();
+            element18.c(new SpacerControl(() -> enabled5 ? Translations.y("morevisuals.search.tip") : data2.text(), s_recovered1, enabled5 ? ThemeColors.ws : -788999));
+            element18.c(
+               new SpacerControl(
+                  () -> enabled5 ? data2.text() : (text10.equals(this.ew_recovered1) ? Translations.y("morevisuals.search.confirm") : Translations.y("morevisuals.search.enter")),
+                  f,
+                  enabled5 ? ThemeColors.ua : (text10.equals(this.ew_recovered1) ? ThemeColors.kn : ThemeColors.na)
+               )
+            );
+            break;
+         case FEATURE:
+            element18.c(new SettingsScreen.Entry5(data2.text(), data2.marks(), s_recovered1));
+            element18.c(new SpacerControl(() -> Translations.y("morevisuals.feature." + feature9.featureId() + ".desc"), f, ThemeColors.ua));
+            settingsSidebar4.c(new SpacerControl(() -> Translations.y("morevisuals.category." + feature9.descriptor().c.name().toLowerCase(Locale.ROOT)), by, ThemeColors.na));
+            if (!feature9.featureId().equals("system.configs")) {
+               String text11 = feature9.featureId();
+               settingsSidebar4.c(new ToggleControl(() -> data2.text(), () -> ClientRuntime.a_method249().l(text11), result4 -> {
+                  ClientRuntime.a_method249().g(text11, result4);
+                  CommandParser.ad(text11);
+               }));
+            }
+            break;
+         case HELP:
+            CommandActions.Region region = CommandActions.a(data2.argument());
+            element18.c(new SettingsScreen.Entry5(data2.text(), data2.marks(), s_recovered1));
+            if (region != null) {
+               element18.c(new SpacerControl(() -> am(region.dg()), f, ThemeColors.ua));
+            }
+
+            settingsSidebar4.c(new SpacerControl(() -> Translations.y("morevisuals.search.help"), by, ThemeColors.na));
+            break;
+         case SETTING:
+            String text12 = CommandParser.b(feature9) + " › ";
+            boolean[] values2 = new boolean[text12.length() + data2.marks().length];
+            System.arraycopy(data2.marks(), 0, values2, text12.length(), data2.marks().length);
+            element18.c(new SettingsScreen.Entry5(text12 + data2.text(), values2, dw));
+            Setting setting4 = data2.setting();
+            Element element19 = setting4 == null ? null : a(setting4);
+            if (element19 != null) {
+               settingsSidebar4.c(element19);
+            }
+      }
+
+      return settingsSidebar4;
+   }
+
+   private void a(CommandParser.Data2 data22, boolean enabled6) {
+      UiActions.a(data22, enabled6, this.a_recovered7);
+   }
+
+   public static SettingsScreen a(@Nullable Screen screen5, String text13, String text14) {
+      SettingsScreen settingsScreen2 = new SettingsScreen(screen5, FeatureCategory.SETTINGS);
+      settingsScreen2.dg = text13;
+      settingsScreen2.fg = text14;
+      return settingsScreen2;
+   }
+
+   public void g(@Nullable String text15) {
+      this.a_recovered5 = CommandActions.a(text15);
+      if (this.a_recovered5 != null) {
+         UiFeedback.a(UiFeedback.State.EXPAND);
+         this.fc();
+         if (this.b_recovered2 != null) {
+            this.b_recovered2.c(0.0F, true);
+         }
+      }
+   }
+
+   public @Nullable String ek() {
+      return this.a_recovered5 != null && this.ej() ? this.a_recovered5.id() : null;
+   }
+
+   private static String am(String text16) {
+      return UiActions.k_method276(text16);
+   }
+
+   private void a_method129(CommandActions.Region region2) {
+      if (this.h_recovered2 != null) {
+         this.h_recovered2.a(false);
+      }
+
+      if (this.i_recovered1 != null) {
+         this.i_recovered1.a(false);
+      }
+
+      this.g.a(FlexLayout.a(10.0F));
+      SettingsSidebar settingsSidebar5 = (SettingsSidebar)this.g.c(new SettingsSidebar(SettingsSidebar.Mode.CARD, 14.0F));
+      settingsSidebar5.a(FlexLayout.a(14.0F)).setPadding(20.0F, 22.0F);
+      Element element20 = settingsSidebar5.c(new Element().a(FlexLayout.b(14.0F).a(ElementStyle.Alignment.CENTER)));
+      element20.c(new SettingsScreen.Entry4(Icon.SEARCH));
+      Element element21 = element20.c(new Element().a(FlexLayout.a(4.0F)).b(1.0F));
+      element21.c(new SpacerControl(() -> Translations.y("morevisuals.search.help"), by, ThemeColors.na));
+      element21.c(new SpacerControl(region2::s, s_recovered1, -788999));
+      settingsSidebar5.c(new TextControl(region2::dg, af, -420219399));
+      Element element22 = settingsSidebar5.c(new Element().a(FlexLayout.b(10.0F).a(ElementStyle.Alignment.CENTER)));
+      if (region2.action() != null && this.q_method131(region2.action())) {
+         ((ButtonControl)element22.c(new ButtonControl(region2::bx, ButtonControl.Mode.PRIMARY, () -> this.z(region2.action())).a(Icon.ARROW_RIGHT).a())).a(38.0F);
+      }
+
+      ((ButtonControl)element22.c(new ButtonControl(() -> Translations.y("morevisuals.search.back"), ButtonControl.Mode.GHOST, () -> {
+         this.a_recovered5 = null;
+         this.fc();
+      }).a())).a(38.0F);
+   }
+
+   private boolean q_method131(String text17) {
+      return UiActions.m(text17);
+   }
+
+   private void z(String text18) {
+      UiActions.a(text18, this.a_recovered7);
+   }
+
+   private static void a(SettingTypes.ColorChoiceSetting colorChoiceSetting2, Enum result5) {
+      colorChoiceSetting2.a(result5);
+   }
+
+   private void b(Feature feature10) {
+      this.cy();
+      if (feature10.descriptor().c == FeatureCategory.COSMETICS && this.client != null && this.client.world != null) {
+         this.ee();
+      } else {
+         s_recovered3.remove(feature10.featureId());
+         this.b(feature10.descriptor().c);
+         this.n = feature10.featureId();
+      }
+   }
+
+   private void cy() {
+      TextInputControl a_recovered33 = this.a_recovered3;
+      this.q = "";
+      this.a_recovered5 = null;
+      if (a_recovered33 != null && !a_recovered33.d().isEmpty()) {
+         a_recovered33.as("");
+      }
+   }
+
+   public static String e(Setting setting5) {
+      return setting5 instanceof SettingTypes.KeybindSetting && setting5.ce.endsWith(".key") ? "morevisuals.setting.key" : "morevisuals.setting." + setting5.ce;
+   }
+
+   public static @Nullable Element a(Setting setting6) {
+      Supplier supplier2 = () -> Translations.y(e(setting6));
+      if (setting6 instanceof SettingTypes.KeybindSetting keybindSetting) {
+         return new KeybindControl(supplier2, keybindSetting::a, keybindSetting::a_method80, KeyNames::f, -1);
+      } else if (setting6 instanceof SettingTypes.BooleanSetting booleanSetting) {
+         return new ToggleControl(supplier2, booleanSetting::a, booleanSetting::a_method80);
+      } else if (setting6 instanceof SettingTypes.FloatSetting floatSetting) {
+         boolean enabled7 = floatSetting.ul == 0.0F && floatSetting.r == 1.0F;
+         Consumer consumer = setting6.ce.equals("system.theme.hue") ? result6 -> {
+            floatSetting.a_method80(result6);
+            ThemeFeature.ev();
+         } : floatSetting::a_method80;
+         ColorControl colorControl = new ColorControl(
+            supplier2,
+            floatSetting.ul,
+            floatSetting.r,
+            floatSetting.bl,
+            (Float)floatSetting.b_recovered1,
+            floatSetting::a,
+            consumer::accept,
+            amount -> floatSetting.d(amount) != null ? floatSetting.d(amount) : (enabled7 ? Math.round(amount * 100.0F) + " %" : String.format(Locale.ROOT, "%.2f", amount))
+         );
+         colorControl.b(SizeSpec.a(190.0F));
+         return colorControl;
+      } else if (setting6.ce.equals("system.theme.preset") && setting6 instanceof SettingTypes.EnumSetting enumSetting2) {
+         Enum[] values3 = enumSetting2.options();
+         ArrayList<java.util.function.Supplier<String>> items2 = new ArrayList();
+
+         for (Enum result7 : values3) {
+            items2.add(() -> Translations.y("morevisuals.setting." + setting6.ce + "." + result7.name().toLowerCase(Locale.ROOT)));
+         }
+
+         return new ChoiceControl(supplier2, items2, value7 -> p(value7), () -> ((Enum)enumSetting2.a()).ordinal(), value8 -> enumSetting2.a_method80(values3[value8]));
+      } else if (setting6 instanceof SettingTypes.ColorChoiceSetting colorChoiceSetting3) {
+         Enum[] values4 = colorChoiceSetting3.b();
+         int length2 = values4.length;
+         ArrayList<java.util.function.Supplier<String>> items3 = new ArrayList();
+
+         for (Enum result8 : values4) {
+            items3.add(() -> Translations.y("morevisuals.setting." + setting6.ce + "." + result8.name().toLowerCase(Locale.ROOT)));
+         }
+
+         items3.add(() -> Translations.y("morevisuals.colour.custom"));
+         return new ChoiceControl(
+               supplier2,
+               items3,
+               value9 -> value9 < length2 ? ((ColorProvider)values4[value9]).aa() : (colorChoiceSetting3.dn() ? colorChoiceSetting3.f() : 16743112),
+               () -> colorChoiceSetting3.dn() ? length2 : (colorChoiceSetting3.selectedColor() != null ? colorChoiceSetting3.selectedColor().ordinal() : 0),
+               value10 -> {
+                  if (value10 < length2) {
+                     a(colorChoiceSetting3, values4[value10]);
+                  } else {
+                     colorChoiceSetting3.d(colorChoiceSetting3.dn() ? colorChoiceSetting3.f() : 16743112);
+                  }
+               }
+            )
+            .a();
+      } else if (setting6 instanceof SettingTypes.EnumSetting enumSetting3 && enumSetting3.options().length > 0 && enumSetting3.options()[0] instanceof ColorProvider) {
+         Enum[] values5 = enumSetting3.options();
+         ArrayList<java.util.function.Supplier<String>> items4 = new ArrayList();
+
+         for (Enum result9 : values5) {
+            items4.add(() -> Translations.y("morevisuals.setting." + setting6.ce + "." + result9.name().toLowerCase(Locale.ROOT)));
+         }
+
+         return new ChoiceControl(supplier2, items4, value11 -> ((ColorProvider)values5[value11]).aa(), () -> ((Enum)enumSetting3.a()).ordinal(), value12 -> enumSetting3.a_method80(values5[value12]));
+      } else if (!(setting6 instanceof SettingTypes.EnumSetting enumSetting4)) {
+         return null;
+      } else {
+         Enum[] values6 = enumSetting4.options();
+         ArrayList<java.util.function.Supplier<String>> items5 = new ArrayList();
+
+         for (Enum result10 : values6) {
+            items5.add(() -> Translations.y("morevisuals.setting." + setting6.ce + "." + result10.name().toLowerCase(Locale.ROOT)));
+         }
+
+         SliderControl sliderControl = new SliderControl(supplier2, items5, () -> ((Enum)enumSetting4.a()).ordinal(), value13 -> enumSetting4.a_method80(values6[value13]));
+         sliderControl.a(ElementStyle.Alignment.STRETCH);
+         return sliderControl;
+      }
+   }
+
+   private static int p(int value14) {
+      ThemeFeature.Mode3 mode3 = ThemeFeature.Mode3.values()[value14];
+      if (mode3 != ThemeFeature.Mode3.CUSTOM) {
+         return mode3.qk;
+      }
+
+      Setting setting7 = ClientRuntime.a_method244().b("system.theme.hue");
+      float amount2 = setting7 != null && setting7.a() instanceof Float result11 ? result11 : 190.0F;
+      return ThemeColors.a(amount2 / 360.0F, 0.5199999F, 1.0F) & 16777215;
+   }
+
+   @Override
+   public boolean keyPressed(KeyInput input) {
+      if (this.am != 0L) {
+         return true;
+      }
+
+      if (this.a_recovered6 != null) {
+         this.s(input.key());
+         return true;
+      }
+
+      int value15 = this.g(input.modifiers());
+      boolean enabled8 = input.key() == 47 && (value15 & 2) == 0;
+      boolean enabled9 = (value15 & 2) != 0 && (input.key() == 70 || input.key() == 75);
+      UiInput uiInput2 = this.c;
+      TextInputControl a_recovered34 = this.a_recovered3;
+      if ((enabled8 || enabled9) && uiInput2 != null && a_recovered34 != null && uiInput2.d() != a_recovered34) {
+         uiInput2.a(a_recovered34, true);
+         if (enabled8) {
+            String text19 = GLFW.glfwGetKeyName(47, 0);
+            a_recovered34.l(text19 != null && !text19.isEmpty() ? text19.codePointAt(0) : 47);
+         }
+
+         return true;
+      } else {
+         if ((this.g(input.modifiers()) & 2) != 0 && input.key() >= 49 && input.key() <= 57) {
+            int value16 = input.key() - 49;
+            if (value16 < FeatureCategory.values().length) {
+               this.c(FeatureCategory.values()[value16]);
+               UiInput uiInput3 = this.c;
+               if (uiInput3 != null) {
+                  uiInput3.a((Element)this.h_recovered1.get(value16), true);
+               }
+
+               return true;
+            }
+         }
+
+         return super.keyPressed(input);
+      }
+   }
+
+   @Override
+   public void renderBackground(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
+      RenderBudget.a(RenderBudget.fz, ProfilingStage.GUI_EXTRACT);
+
+      try {
+         if (this.client.world != null) {
+            ThemeFeature.Mode2 mode22 = ThemeFeature.a();
+            if (mode22 != ThemeFeature.Mode2.WORLD) {
+               new Canvas(context).d(this.o(), mode22 == ThemeFeature.Mode2.GLOW);
+            }
+
+            HudManager hudManager = HudManager.a();
+            if (hudManager != null) {
+               hudManager.a(context, this.client.getRenderTickCounter(), true);
+               context.createNewRootLayer();
+            }
+
+            return;
+         }
+
+         Framebuffer framebuffer = this.client.getFramebuffer();
+         SpaceBackground.a(
+            framebuffer.getColorAttachmentView(),
+            framebuffer.textureWidth,
+            framebuffer.textureHeight,
+            SpaceBackground.ch(),
+            0.0F,
+            0.0F,
+            0.0F,
+            1.0F,
+            0.7799999F,
+            0.62F,
+            0.044999998F,
+            1.0F,
+            0.0F,
+            0.0F
+         );
+      } finally {
+         RenderBudget.ht();
+      }
+   }
+
+   public void x() {
+      this.b(FeatureCategory.SETTINGS);
+      UiInput uiInput4 = this.c;
+      if (uiInput4 != null) {
+         uiInput4.a((Element)this.h_recovered1.get(FeatureCategory.SETTINGS.ordinal()), false);
+      }
+   }
+
+   @Override
+   protected void a(DrawContext context2, Canvas canvas2, float amount3) {
+   }
+
+   @Override
+   public boolean shouldPause() {
+      return false;
+   }
+
+   @Override
+   public void render(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
+      UiInput uiInput5 = this.c;
+      if (this.bw && (uiInput5 == null || uiInput5.e() == null)) {
+         this.bw = false;
+         this.fc();
+      }
+
+      for (Object[] values7 : this.s_recovered2) {
+         ((Element)values7[0]).a(values7[1] instanceof Setting setting8 ? setting8.bq() : ((BooleanSupplier)values7[1]).getAsBoolean());
+      }
+
+      float amount4 = this.o();
+      if (this.am != 0L && amount4 <= 0.002F) {
+         this.client.setScreen(this.d);
+      } else {
+         Canvas.sa = amount4;
+         Matrix3x2fStack matrices = context.getMatrices();
+         matrices.pushMatrix();
+
+         try {
+            float amount5 = this.width / 2.0F;
+            float amount6 = this.height / 2.0F;
+            float amount7 = 0.9649999F + 0.034999996F * amount4;
+            matrices.translate(amount5, amount6 + (1.0F - amount4) * 12.0F);
+            matrices.scale(amount7, amount7);
+            matrices.translate(-amount5, -amount6);
+            super.render(context, mouseX, mouseY, deltaTicks);
+         } finally {
+            matrices.popMatrix();
+            Canvas.sa = 1.0F;
+         }
+
+         Element element23 = this.n == null ? null : (Element)this.ag.get(this.n);
+         if (element23 != null && this.b_recovered2 != null && element23.bounds.mj > 0.0F) {
+            this.b_recovered2.c(element23.bounds.nt, element23.bounds.mj);
+            this.n = null;
+         }
+
+         ScrollContainer b_recovered22 = this.b_recovered2;
+         if (b_recovered22 != null && this.g != null && this.g.bounds.mj > 0.0F && !this.ej() && this.a_recovered5 == null) {
+            Float a_recovered22 = this.a_recovered2;
+            if (a_recovered22 != null) {
+               if (b_recovered22.aq() >= a_recovered22 || this.g.bounds.mj > 0.0F && System.nanoTime() - this.ex > 600000000L) {
+                  b_recovered22.c(a_recovered22, true);
+                  this.a_recovered2 = null;
+               }
+            } else {
+               o.put(this.e, b_recovered22.ag());
+            }
+         }
+
+         this.c(context);
+      }
+   }
+
+   @Override
+   protected void init() {
+      super.init();
+      if (!this.gh) {
+         this.gh = true;
+         this.ex = System.nanoTime();
+         UiFeedback.a(UiFeedback.State.OPEN);
+      }
+
+      if (this.client.world != null && !this.i_recovered3) {
+         this.df = this.client.options.hudHidden;
+         this.client.options.hudHidden = true;
+         this.i_recovered3 = true;
+      }
+
+      TextInputControl a_recovered35 = this.a_recovered3;
+      if (this.dg != null && a_recovered35 != null) {
+         a_recovered35.as(this.dg);
+         UiInput uiInput6 = this.c;
+         if (uiInput6 != null) {
+            uiInput6.a(a_recovered35, false);
+         }
+
+         this.dg = null;
+      }
+
+      if (this.fg != null) {
+         this.g(this.fg);
+         this.fg = null;
+      }
+   }
+
+   @Override
+   public void removed() {
+      if (this.i_recovered3) {
+         this.client.options.hudHidden = this.df;
+         this.i_recovered3 = false;
+      }
+
+      super.removed();
+   }
+
+   private float o() {
+      long timestamp = System.nanoTime();
+      if (this.am != 0L) {
+         float amount8 = Math.min(1.0F, (float)(timestamp - this.am) / 1.0E9F / 0.15999998F);
+         return 1.0F - amount8 * amount8;
+      } else {
+         float amount9 = Math.min(1.0F, (float)(timestamp - this.ex) / 1.0E9F / 0.25999996F);
+         return 1.0F - (1.0F - amount9) * (1.0F - amount9) * (1.0F - amount9);
+      }
+   }
+
+   @Override
+   public void close() {
+      if (this.am == 0L) {
+         this.am = System.nanoTime();
+         UiFeedback.a(UiFeedback.State.CLOSE);
+      }
+   }
+
+   @Override
+   public boolean mouseClicked(Click click, boolean doubled) {
+      if (this.a_recovered6 != null) {
+         this.s(256);
+         return true;
+      } else {
+         return this.am != 0L || super.mouseClicked(click, doubled);
+      }
+   }
+
+   @Override
+   public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+      return this.a_recovered6 != null || super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+   }
+
+   @Override
+   public boolean charTyped(CharInput input) {
+      return this.a_recovered6 == null && System.nanoTime() >= this.ew_recovered2 ? super.charTyped(input) : true;
+   }
+
+   private void s(String text20) {
+      this.a_recovered6 = text20;
+      this.ae_recovered2 = System.nanoTime();
+      this.da = ClientRuntime.a_method249().a_method253(text20) == null;
+      UiFeedback.a(this.da ? UiFeedback.State.ERROR : UiFeedback.State.EXPAND);
+      this.p(this.da ? Translations.y("morevisuals.atelier.bind.none") : Translations.y("morevisuals.atelier.bind.press") + ". " + Translations.y("morevisuals.feature." + text20));
+   }
+
+   private void s(int value17) {
+      String a_recovered62 = this.a_recovered6;
+      this.a_recovered6 = null;
+      this.ew_recovered2 = System.nanoTime() + 150000000L;
+      if (a_recovered62 != null && !this.da) {
+         SettingTypes.KeybindSetting keybindSetting2 = ClientRuntime.a_method249().a_method253(a_recovered62);
+         if (keybindSetting2 != null && value17 != 256) {
+            boolean enabled10 = value17 == 259 || value17 == 261;
+            keybindSetting2.a_method80(enabled10 ? -1 : value17);
+            UiFeedback.a(UiFeedback.State.SUCCESS);
+            this.p(Translations.a("morevisuals.atelier.bind.set", Translations.y("morevisuals.feature." + a_recovered62), KeyNames.f((Integer)keybindSetting2.a())));
+         } else {
+            UiFeedback.a(UiFeedback.State.COLLAPSE);
+         }
+      }
+   }
+
+   private void p(String text21) {
+      UiInput uiInput7 = this.c;
+      if (uiInput7 != null) {
+         uiInput7.av(text21);
+      }
+   }
+
+   public void ap(String text22) {
+      this.s(text22);
+   }
+
+   public float @Nullable [] d(String text23) {
+      Element element24 = (Element)this.ag.get(text23);
+      if (element24 != null && !(element24.bounds.mj <= 0.0F)) {
+         float amount10 = 0.0F;
+
+         for (Element index2 = element24.k(); index2 != null; index2 = index2.k()) {
+            amount10 += index2.cj();
+         }
+
+         return new float[]{element24.bounds.tx + 24.0F, element24.bounds.nt + 24.0F - amount10};
+      } else {
+         return null;
+      }
+   }
+
+   public float al() {
+      return this.b_recovered2 == null ? 0.0F : this.b_recovered2.ag();
+   }
+
+   public void b(float amount11) {
+      if (this.b_recovered2 != null) {
+         this.b_recovered2.c(amount11, true);
+      }
+   }
+
+   public void e_method126(FeatureCategory featureCategory8) {
+      this.b(featureCategory8);
+   }
+
+   public void q_method132(String text24) {
+      this.n = text24;
+   }
+
+   public static boolean u_method133(String text25) {
+      return !s_recovered3.contains(text25);
+   }
+
+   public @Nullable String ax() {
+      return this.a_recovered6;
+   }
+
+   private void c(DrawContext context3) {
+      String a_recovered63 = this.a_recovered6;
+      if (a_recovered63 != null) {
+         float amount12 = (float)(System.nanoTime() - this.ae_recovered2) / 1.0E9F;
+         if (this.da && amount12 > 1.6F) {
+            this.a_recovered6 = null;
+         } else {
+            float amount13 = Math.min(1.0F, amount12 / 0.18F);
+            amount13 = 1.0F - (1.0F - amount13) * (1.0F - amount13) * (1.0F - amount13);
+            Canvas canvas3 = new Canvas(context3);
+            float amount14 = canvas3.d(1.0F);
+            float amount15 = canvas3.r();
+            float amount16 = canvas3.e();
+            float amount17 = amount15 / 2.0F;
+            float amount18 = amount16 * 0.45F;
+            canvas3.a(0.0F, 0.0F, amount15, amount16, 0.0F, Canvas.a(-939194871, amount13), Canvas.a(-603650551, amount13), 0, false);
+            canvas3.b(amount17 - 260.0F * amount14, amount18 - 70.0F * amount14, 520.0F * amount14, 160.0F * amount14, 80.0F * amount14, Canvas.a(ThemeColors.w(42), amount13), 40.0F);
+            if (TextMetrics.a_method38(cl) && TextMetrics.a_method38(bt) && TextMetrics.a_method38(ap)) {
+               String text26 = Translations.y(this.da ? "morevisuals.atelier.bind.none" : "morevisuals.atelier.bind.press");
+               float amount19 = !this.da && !ClientSettings.bc ? 0.8F + 0.2F * (float)Math.sin(amount12 * 4.0) : 1.0F;
+               canvas3.a(cl, text26, amount17 - canvas3.b(cl, text26) / 2.0F, canvas3.a(cl, amount18), Canvas.a(-788999, amount13 * amount19));
+               String text27 = Translations.y("morevisuals.feature." + a_recovered63);
+               canvas3.a(bt, text27, amount17 - canvas3.b(bt, text27) / 2.0F, canvas3.a(bt, amount18 + 40.0F * amount14), Canvas.a(ThemeColors.nh, amount13));
+               if (!this.da) {
+                  SettingTypes.KeybindSetting keybindSetting3 = ClientRuntime.a_method249().a_method253(a_recovered63);
+                  float amount20 = amount18 + 74.0F * amount14;
+                  if (keybindSetting3 != null && (Integer)keybindSetting3.a() != -1 && TextMetrics.a_method38(cs)) {
+                     String text28 = KeyNames.f((Integer)keybindSetting3.a());
+                     String text29 = Translations.y("morevisuals.atelier.bind.now") + "  ";
+                     float amount21 = canvas3.b(ap, text29);
+                     float amount22 = canvas3.b(cs, text28) + 20.0F * amount14;
+                     float amount23 = amount17 - (amount21 + amount22) / 2.0F;
+                     canvas3.a(ap, text29, amount23, canvas3.a(ap, amount20), Canvas.a(ThemeColors.ua, amount13));
+                     canvas3.a(
+                        amount23 + amount21, amount20 - 13.0F * amount14, amount22, 26.0F * amount14, 6.0F * amount14, Canvas.a(1090519039, amount13), Canvas.a(620756991, amount13), 40, false
+                     );
+                     canvas3.a(cs, text28, amount23 + amount21 + 10.0F * amount14, canvas3.a(cs, amount20), Canvas.a(-788999, amount13));
+                     amount20 += 40.0F * amount14;
+                  }
+
+                  String text30 = Translations.y("morevisuals.atelier.bind.hint");
+                  canvas3.a(ap, text30, amount17 - canvas3.b(ap, text30) / 2.0F, canvas3.a(ap, amount20), Canvas.a(ThemeColors.na, amount13));
+               }
+            }
+         }
+      }
+   }
+
+   private final class Entry extends Element {
+      private final SpringAnimation bg;
+      private boolean v;
+      private final SpringAnimation m = SpringAnimation.b(0.0F, SpringPreset.BOUNCY);
+
+      @Override
+      protected void e(UiContext uiContext) {
+         if (this.v) {
+            float amount24 = uiContext.gr;
+            float amount25 = this.bounds.nt;
+            float amount26 = this.bounds.mj;
+            uiContext.a.a(this.m.eg * amount24, amount25 * amount24, this.bg.eg * amount24, amount26 * amount24, amount26 * 0.5F * amount24, 704643071, 268435455, 0, false);
+            float amount27 = Math.min(14.0F, Math.abs(this.m.jt) * 0.025000002F);
+            float amount28 = 18.0F + amount27;
+            float amount29 = this.m.eg + this.bg.eg * 0.5F - amount28 * 0.5F;
+            float amount30 = amount25 + amount26 - 5.0F;
+            uiContext.a.b(amount29 * amount24, amount30 * amount24, amount28 * amount24, 3.5F * amount24, 1.75F * amount24, ThemeColors.w(179), 6.0F);
+            uiContext.a.a(amount29 * amount24, amount30 * amount24, amount28 * amount24, 3.5F * amount24, 1.75F * amount24, ThemeColors.ws, ThemeColors.jh, 40, false);
+         }
+      }
+
+      private Entry() {
+         this.bg = SpringAnimation.b(0.0F, SpringPreset.BOUNCY);
+      }
+
+      @Override
+      public void p_method191(float amount31) {
+         SettingsScreen.Entry2 entry22 = null;
+
+         for (SettingsScreen.Entry2 entry23 : SettingsScreen.this.h_recovered1) {
+            if (entry23.b_recovered2 == SettingsScreen.this.e) {
+               entry22 = entry23;
+            }
+         }
+
+         if (entry22 != null) {
+            if (!this.v) {
+               this.v = true;
+               this.m.a_method1(entry22.bounds.tx);
+               this.bg.a_method1(entry22.bounds.qu);
+            }
+
+            this.m.c(entry22.bounds.tx);
+            this.bg.c(entry22.bounds.qu);
+         }
+
+         this.m.s(amount31);
+         this.bg.s(amount31);
+         super.p_method191(amount31);
+      }
+   }
+
+   private final class Entry2 extends Element {
+      private final SpringAnimation br = SpringAnimation.b(0.0F, SpringPreset.SNAPPY);
+      private final FocusRing i = new FocusRing();
+      final FeatureCategory b_recovered2;
+
+      @Override
+      public String ci() {
+         return this.cf();
+      }
+
+      @Override
+      public void p_method191(float amount32) {
+         this.br.c(this.bc_method55() ? 1.0F : 0.0F);
+         this.br.s(amount32);
+         this.i.b(amount32, this.ei());
+         super.p_method191(amount32);
+      }
+
+      Entry2(FeatureCategory featureCategory9) {
+         this.b_recovered2 = featureCategory9;
+         this.c(true);
+         this.a(SizeSpec.a(36.0F));
+      }
+
+      @Override
+      protected void e(UiContext uiContext2) {
+         Canvas canvas4 = uiContext2.a;
+         float amount33 = uiContext2.gr;
+         boolean enabled11 = this.b_recovered2 == SettingsScreen.this.e;
+         if (this.br.eg > 0.01F && !enabled11) {
+            canvas4.a(
+               this.bounds.tx * amount33,
+               this.bounds.nt * amount33,
+               this.bounds.qu * amount33,
+               this.bounds.mj * amount33,
+               this.bounds.mj * 0.5F * amount33,
+               Canvas.a(352321535, this.br.eg),
+               Canvas.a(218103807, this.br.eg),
+               0,
+               false
+            );
+         }
+
+         if (TextMetrics.a_method38(SettingsScreen.ax)) {
+            int value18 = SettingsScreen.e_method125(this.b_recovered2);
+            int value19 = enabled11 ? -788999 : ThemeColors.a(ThemeColors.ua, -788999, this.br.eg);
+            if (value18 == 0 && !enabled11) {
+               value19 = ThemeColors.na;
+            }
+
+            canvas4.a(SettingsScreen.ax, this.cf(), (this.bounds.tx + 14.0F) * amount33, canvas4.a(SettingsScreen.ax, (this.bounds.r() - 1.0F) * amount33), value19);
+            if (value18 > 0 && TextMetrics.a_method38(SettingsScreen.b_recovered1)) {
+               String text31 = Integer.toString(value18);
+               float amount34 = TextMetrics.a(SettingsScreen.b_recovered1, text31);
+               float amount35 = Math.max(18.0F, amount34 + 10.0F);
+               float amount36 = this.bounds.ba() - 10.0F - amount35;
+               if (enabled11) {
+                  canvas4.b(amount36 * amount33, (this.bounds.r() - 9.0F) * amount33, amount35 * amount33, 18.0F * amount33, 9.0F * amount33, ThemeColors.w(128), 7.0F);
+                  canvas4.a(amount36 * amount33, (this.bounds.r() - 9.0F) * amount33, amount35 * amount33, 18.0F * amount33, 9.0F * amount33, ThemeColors.ws, ThemeColors.z, 50, false);
+               }
+
+               canvas4.a(
+                  SettingsScreen.b_recovered1,
+                  text31,
+                  (amount36 + (amount35 - amount34) * 0.5F) * amount33,
+                  canvas4.a(SettingsScreen.b_recovered1, this.bounds.r() * amount33),
+                  enabled11 ? ThemeColors.uy : ThemeColors.na
+               );
+            }
+         }
+      }
+
+      private String cf() {
+         return Translations.y("morevisuals.category." + this.b_recovered2.name().toLowerCase(Locale.ROOT));
+      }
+
+      @Override
+      protected void a(UiContext uiContext3) {
+         this.i.a(uiContext3, this.bounds, this.bounds.mj * 0.5F);
+      }
+
+      @Override
+      public boolean e(int value20, int value21) {
+         if (value20 != 257 && value20 != 335 && value20 != 32) {
+            return false;
+         }
+
+         SettingsScreen.this.c(this.b_recovered2);
+         return true;
+      }
+
+      @Override
+      public void a(LayoutMetrics layoutMetrics, boolean enabled12) {
+         if (enabled12) {
+            SettingsScreen.this.c(this.b_recovered2);
+         }
+      }
+
+      @Override
+      public boolean a_method57(LayoutMetrics layoutMetrics2) {
+         return layoutMetrics2.ey == 0;
+      }
+
+      @Override
+      protected void a(float amount37, float amount38, float[] values8) {
+         int value22 = SettingsScreen.e_method125(this.b_recovered2);
+         float amount39 = value22 > 0 && TextMetrics.a_method38(SettingsScreen.b_recovered1)
+            ? 6.0F + Math.max(18.0F, TextMetrics.a(SettingsScreen.b_recovered1, Integer.toString(value22)) + 10.0F)
+            : 0.0F;
+         values8[0] = 14.0F + (TextMetrics.a_method38(SettingsScreen.ax) ? TextMetrics.a(SettingsScreen.ax, this.cf()) : 60.0F) + amount39 + 12.0F;
+         values8[1] = 36.0F;
+      }
+   }
+
+   private static final class Entry3 extends Element {
+      private final Feature b;
+
+      Entry3(Feature feature11) {
+         this.b = feature11;
+      }
+
+      @Override
+      protected void e(UiContext uiContext4) {
+         float amount40 = uiContext4.gr;
+         boolean enabled13 = ClientRuntime.a_method249().l(this.b.featureId());
+         FeatureCardRenderer.a(
+            uiContext4.a,
+            this.b,
+            this.bounds.tx * amount40,
+            this.bounds.nt * amount40,
+            this.bounds.qu * amount40,
+            this.bounds.mj * amount40,
+            10.0F * amount40,
+            0.0F,
+            enabled13,
+            1.0F
+         );
+      }
+   }
+
+   private static final class Entry4 extends Element {
+      private final Icon e;
+
+      Entry4(Icon icon) {
+         this.e = icon;
+         this.setSize(46.0F, 46.0F);
+      }
+
+      @Override
+      protected void e(UiContext uiContext5) {
+         Canvas canvas5 = uiContext5.a;
+         float amount41 = uiContext5.gr;
+         float amount42 = this.bounds.tx * amount41;
+         float amount43 = this.bounds.nt * amount41;
+         float amount44 = this.bounds.qu * amount41;
+         float amount45 = 12.0F * amount41;
+         canvas5.b(amount42, amount43, amount44, amount44, amount45, ThemeColors.w(85), 10.0F);
+         canvas5.a(amount42, amount43, amount44, amount44, amount45, ThemeColors.a(-15067088, ThemeColors.nh, 0.32000002F), ThemeColors.a(-15922152, ThemeColors.z, 0.21999998F), 70, false);
+         canvas5.a(amount42, amount43, amount44, amount44, amount45, 1.2F * amount41, ThemeColors.w(153));
+         float amount46 = amount44 * 0.5199999F;
+         canvas5.a(this.e, amount42 + (amount44 - amount46) / 2.0F, amount43 + (amount44 - amount46) / 2.0F, amount46, -790273);
+      }
+   }
+
+   private static final class Entry5 extends Element {
+      private final String cj;
+      private final FontStyle de;
+      private final boolean[] a;
+
+      @Override
+      protected void a(float amount47, float amount48, float[] values9) {
+         values9[0] = TextMetrics.a(this.de, this.cj);
+         values9[1] = this.de.size() * 1.3F;
+      }
+
+      Entry5(String text32, boolean[] values10, FontStyle fontStyle) {
+         this.cj = text32;
+         this.a = values10;
+         this.de = fontStyle;
+      }
+
+      @Override
+      protected void e(UiContext uiContext6) {
+         if (TextMetrics.a_method38(this.de)) {
+            Canvas canvas6 = uiContext6.a;
+            float amount49 = uiContext6.gr;
+            float amount50 = this.bounds.tx;
+            float amount51 = canvas6.a(this.de, this.bounds.r() * amount49);
+            int value23 = 0;
+
+            while (value23 < this.cj.length()) {
+               boolean enabled14 = value23 < this.a.length && this.a[value23];
+               int value24 = value23 + 1;
+
+               while (value24 < this.cj.length() && (value24 < this.a.length && this.a[value24]) == enabled14) {
+                  value24++;
+               }
+
+               String text33 = this.cj.substring(value23, value24);
+               canvas6.a(this.de, text33, amount50 * amount49, amount51, enabled14 ? ThemeColors.a(ThemeColors.nh, -1, 0.2F) : -788999);
+               amount50 += TextMetrics.a(this.de, text33);
+               value23 = value24;
+            }
+         }
+      }
+   }
+
+   private final class Entry6 extends Element {
+      @Override
+      public boolean e(int value25, int value26) {
+         CommandParser.Data3 a_recovered43 = SettingsScreen.this.a_recovered4;
+         if (SettingsScreen.this.ej() && a_recovered43 != null && !a_recovered43.hits().isEmpty()) {
+            int value27 = a_recovered43.hits().size();
+            switch (value25) {
+               case 257:
+               case 335:
+                  SettingsScreen.this.a((CommandParser.Data2)a_recovered43.hits().get(Math.min(SettingsScreen.this.xi, value27 - 1)), (value26 & 1) != 0);
+                  return true;
+               case 264:
+               case 265:
+                  SettingsScreen.this.xi = (SettingsScreen.this.xi + (value25 == 264 ? 1 : value27 - 1)) % value27;
+
+                  for (int index3 = 0; index3 < SettingsScreen.this.u.size(); index3++) {
+                     ((SettingsSidebar)SettingsScreen.this.u.get(index3)).cm = index3 == SettingsScreen.this.xi;
+                  }
+
+                  if (SettingsScreen.this.xi < SettingsScreen.this.u.size() && SettingsScreen.this.b_recovered2 != null) {
+                     SettingsSidebar settingsSidebar6 = (SettingsSidebar)SettingsScreen.this.u.get(SettingsScreen.this.xi);
+                     SettingsScreen.this.b_recovered2.c(settingsSidebar6.bounds.nt, settingsSidebar6.bounds.mj);
+                  }
+
+                  return true;
+               default:
+                  return false;
+            }
+         } else {
+            return false;
+         }
+      }
+   }
+
+   private final class Entry7 extends Element {
+      Entry7() {
+         this.setSize(34.0F, 34.0F);
+      }
+
+      @Override
+      protected void e(UiContext uiContext7) {
+         float amount52 = uiContext7.gr;
+         float amount53 = this.bounds.tx * amount52;
+         float amount54 = this.bounds.nt * amount52;
+         float amount55 = this.bounds.qu * amount52;
+         Icon icon2;
+         if (SettingsScreen.this.ej()) {
+            icon2 = Icon.SEARCH;
+         } else {
+            switch (SettingsScreen.this.e) {
+               case HUD:
+                  icon2 = Icon.BARS;
+                  break;
+               case WORLD:
+                  icon2 = Icon.GLOBE;
+                  break;
+               case COMBAT:
+                  icon2 = Icon.SWORD;
+                  break;
+               case PLAYER:
+                  icon2 = Icon.USER;
+                  break;
+               case COSMETICS:
+                  icon2 = Icon.HAT;
+                  break;
+               case INTERFACE:
+                  icon2 = Icon.WINDOW;
+                  break;
+               default:
+                  icon2 = Icon.GEAR;
+            }
+         }
+
+         Icon icon3 = icon2;
+         uiContext7.a.b(amount53 + amount55 * 0.2F, amount54 + amount55 * 0.2F, amount55 * 0.6F, amount55 * 0.6F, amount55 * 0.3F, ThemeColors.w(64), 10.0F);
+         uiContext7.a.a(icon3, amount53, amount54, amount55, ThemeColors.a(ThemeColors.nh, -1, 0.12F));
+      }
+   }
+
+   private final class Entry8 extends Element {
+      private final long cq = System.nanoTime();
+
+      @Override
+      protected void e(UiContext uiContext8) {
+         Canvas canvas7 = uiContext8.a;
+         float amount56 = uiContext8.gr;
+         float amount57 = this.bounds.b();
+         float amount58 = this.bounds.q();
+         boolean enabled15 = ClientSettings.bc;
+         float amount59 = enabled15 ? 0.0F : (float)(System.nanoTime() - this.cq) / 1.0E9F;
+         MinecraftClient instance = MinecraftClient.getInstance();
+         DrawContext context4 = canvas7.a_method108();
+         float amount60 = Math.min(this.bounds.mj * 0.5F, this.bounds.qu * 1.1F);
+         float amount61 = this.bounds.r() + amount60 * 0.5F;
+         float amount62 = amount61 - amount60;
+         float amount63 = amount60 * 0.32000002F;
+         float[][] values11 = new float[][]{
+            {amount61, amount63, amount63 * 0.21999998F, 0.0F, 0.0F},
+            {amount61 - amount60 * 0.21999998F, amount60 * 0.3F, amount60 * 0.3F * 0.3F, 1.2F, 0.15F},
+            {amount61 - amount60 * 0.5199999F, amount60 * 0.36000004F, amount60 * 0.36000004F * 0.25999996F, -0.90000004F, 0.6F}
+         };
+
+         for (float[] values12 : values11) {
+            canvas7.a(amount57 * amount56, values12[0] * amount56, values12[1] * amount56, values12[2] * amount56, 2, enabled15 ? 0.0F : values12[3], values12[4], 1.0F);
+         }
+
+         this.a(canvas7, amount56, amount57, amount62, amount60, amount59, false);
+         double scaledX = instance.mouse.getScaledX(instance.getWindow());
+         double scaledY = instance.mouse.getScaledY(instance.getWindow());
+         CharacterPreview.a(
+            context4,
+            instance.player != null ? instance.player.getSkin() : null,
+            amount57 * amount56,
+            amount61 * amount56,
+            amount60 * amount56,
+            (float)scaledX,
+            (float)scaledY,
+            context4.getScaledWindowWidth(),
+            context4.getScaledWindowHeight(),
+            ThemeColors.nh & 16777215
+         );
+
+         for (float[] values13 : values11) {
+            canvas7.a(amount57 * amount56, values13[0] * amount56, values13[1] * amount56, values13[2] * amount56, 1, enabled15 ? 0.0F : values13[3], values13[4], 1.0F);
+         }
+
+         this.a(canvas7, amount56, amount57, amount62, amount60, amount59, true);
+      }
+
+      private void a(Canvas canvas8, float amount64, float amount65, float amount66, float amount67, float amount68, boolean enabled16) {
+         float[][] values14 = new float[][]{
+            {-0.39999998F, 0.14F, 9.0F, 0.0F},
+            {0.36000004F, 0.25999996F, 7.0F, 1.3F},
+            {-0.31999996F, 0.6F, 6.0F, 2.1F},
+            {0.42F, 0.56000006F, 9.0F, 3.4F},
+            {0.1F, -0.040000003F, 6.0F, 4.6F}
+         };
+
+         for (int index4 = 0; index4 < values14.length; index4++) {
+            if (index4 % 2 == 0 == enabled16) {
+               float[] values15 = values14[index4];
+               float amount69 = amount65 + values15[0] * amount67;
+               float amount70 = amount66 + values15[1] * amount67 + (float)Math.sin(amount68 * 1.1F + values15[3]) * 5.0F;
+               float amount71 = values15[2];
+               float amount72 = 45.0F + (float)Math.sin(amount68 * 0.6F + values15[3]) * 20.0F;
+               canvas8.b((amount69 - amount71 * 0.5F) * amount64, (amount70 - amount71 * 0.5F) * amount64, amount71 * amount64, amount71 * amount64, 2.0F * amount64, ThemeColors.w(179), 10.0F);
+               Matrix3x2fStack matrices2 = canvas8.a_method108().getMatrices();
+               matrices2.pushMatrix();
+
+               try {
+                  matrices2.translate(amount69 * amount64, amount70 * amount64);
+                  matrices2.rotate((float)Math.toRadians(amount72));
+                  canvas8.a(-amount71 / 2.0F * amount64, -amount71 / 2.0F * amount64, amount71 * amount64, amount71 * amount64, 1.6F * amount64, ThemeColors.a(ThemeColors.nh, -1, 0.4F), ThemeColors.z, 70, false);
+               } finally {
+                  matrices2.popMatrix();
+               }
+            }
+         }
+      }
+   }
+
+   private final class Entry9 extends Element {
+      private final FocusRing h;
+      private final SpringAnimation y = SpringAnimation.b(0.0F, SpringPreset.SNAPPY);
+
+      @Override
+      protected void e(UiContext uiContext9) {
+         Canvas canvas9 = uiContext9.a;
+         float amount73 = uiContext9.gr;
+         float amount74 = this.bounds.tx;
+         float amount75 = this.bounds.nt;
+         float amount76 = this.bounds.qu;
+         float amount77 = this.bounds.mj;
+         float amount78 = this.bounds.r();
+         canvas9.a(amount74 * amount73, amount75 * amount73, amount76 * amount73, amount77 * amount73, amount77 * 0.5F * amount73, GlassStyle.b, 1.0F);
+         if (this.y.eg > 0.01F) {
+            canvas9.a(
+               amount74 * amount73, amount75 * amount73, amount76 * amount73, amount77 * amount73, amount77 * 0.5F * amount73, Canvas.a(352321535, this.y.eg), Canvas.a(184549375, this.y.eg), 0, false
+            );
+         }
+
+         if (TextMetrics.a_method38(SettingsScreen.j) && TextMetrics.a_method38(SettingsScreen.i_recovered2)) {
+            canvas9.a(SettingsScreen.j, Translations.y("morevisuals.budget.title"), (amount74 + 16.0F) * amount73, canvas9.a(SettingsScreen.j, amount78 * amount73), ThemeColors.ua);
+            float amount79 = 0.0F;
+            boolean enabled17 = RenderBudget.cq() && RenderBudget.c.dg();
+            String text34;
+            if (enabled17) {
+               float amount80 = BudgetFeature.z();
+               amount79 = PerformancePage.a.cd() / amount80;
+               text34 = PerformancePage.h(PerformancePage.a.cd()) + "/" + PerformancePage.c_method95(amount80) + " " + Translations.y("morevisuals.budget.ms");
+            } else {
+               text34 = "—";
+            }
+
+            float amount81 = TextMetrics.a(SettingsScreen.i_recovered2, text34);
+            float amount82 = amount74 + amount76 - 16.0F - amount81;
+            canvas9.a(SettingsScreen.i_recovered2, text34, amount82 * amount73, canvas9.a(SettingsScreen.i_recovered2, amount78 * amount73), -788999);
+            int value28 = enabled17 ? Math.max(amount79 > 0.005F ? 1 : 0, Math.min(5, (int)Math.ceil(amount79 * 5.0F - 1.0E-4F))) : 0;
+            int value29 = PerformancePage.c_method96(amount79);
+            float amount83 = 9.0F;
+            float amount84 = 3.0F;
+            float amount85 = amount74 + 16.0F + TextMetrics.a(SettingsScreen.j, Translations.y("morevisuals.budget.title")) + 12.0F;
+            float[] values16 = new float[20];
+            int[] values17 = new int[5];
+
+            for (int index5 = 0; index5 < 5; index5++) {
+               values16[index5 * 4] = (amount85 + index5 * (amount83 + amount84)) * amount73;
+               values16[index5 * 4 + 1] = (amount78 - 5.0F) * amount73;
+               values16[index5 * 4 + 2] = amount83 * amount73;
+               values16[index5 * 4 + 3] = 10.0F * amount73;
+               values17[index5] = index5 < value28 ? value29 : 654311423;
+            }
+
+            canvas9.a(values16, values17, 5, 2.0F * amount73);
+         }
+      }
+
+      @Override
+      public void p_method191(float amount86) {
+         if (RenderBudget.cq()) {
+            PerformancePage.a.a(ClientRuntime.a_method249());
+         }
+
+         this.y.c(!this.bc_method55() && !this.ei() ? 0.0F : 1.0F);
+         this.y.s(amount86);
+         this.h.b(amount86, this.ei());
+         super.p_method191(amount86);
+      }
+
+      @Override
+      public void a(LayoutMetrics layoutMetrics3, boolean enabled18) {
+         if (enabled18) {
+            SettingsScreen.this.x();
+         }
+      }
+
+      Entry9() {
+         this.h = new FocusRing();
+         this.c(true);
+         this.setSize(316.0F, 34.0F);
+      }
+
+      @Override
+      protected void a(UiContext uiContext10) {
+         this.h.a(uiContext10, this.bounds, this.bounds.mj * 0.5F);
+         float amount87 = this.y.eg;
+         if (!(amount87 <= 0.02F) && RenderBudget.cq() && TextMetrics.a_method38(SettingsScreen.j) && TextMetrics.a_method38(SettingsScreen.i_recovered2)) {
+            Canvas canvas10 = uiContext10.a;
+            canvas10.a_method108().createNewRootLayer();
+            float amount88 = uiContext10.gr;
+            float amount89 = 300.0F;
+            float amount90 = 22.0F;
+            ArrayList<QualitySettings.Entry> items6 = new ArrayList();
+
+            for (QualitySettings.Entry entry3 : PerformancePage.a.k()) {
+               if (PerformancePage.a.a(entry3) && (!entry3.ae() || entry3.cp) && items6.size() < 5) {
+                  items6.add(entry3);
+               }
+            }
+
+            float amount91 = 40.0F + Math.max(1, items6.size()) * amount90;
+            float amount92 = this.bounds.ba() - amount89;
+            float amount93 = this.bounds.nt - 10.0F - amount91 + (1.0F - amount87) * 6.0F;
+            canvas10.a(
+               amount92 * amount88,
+               amount93 * amount88,
+               amount89 * amount88,
+               amount91 * amount88,
+               14.0F * amount88,
+               Canvas.a(-183693548, amount87),
+               Canvas.a(-183693548, amount87),
+               Math.round(30.0F * amount87),
+               true
+            );
+            canvas10.a(SettingsScreen.j, Translations.y("morevisuals.budget.top"), (amount92 + 16.0F) * amount88, canvas10.a(SettingsScreen.j, (amount93 + 20.0F) * amount88), Canvas.a(ThemeColors.ua, amount87));
+            float amount94 = amount93 + 32.0F;
+
+            for (QualitySettings.Entry entry4 : items6) {
+               float amount95 = amount94 + amount90 * 0.5F;
+               canvas10.a((amount92 + 20.0F) * amount88, amount95 * amount88, 3.5F * amount88, Canvas.a(PerformancePage.q(entry4.vz), amount87), Canvas.a(PerformancePage.q(entry4.vz), amount87), 0);
+               canvas10.a(SettingsScreen.j, PerformancePage.a(entry4), (amount92 + 32.0F) * amount88, canvas10.a(SettingsScreen.j, amount95 * amount88), Canvas.a(-788999, amount87));
+               String text35 = PerformancePage.h(entry4.af()) + " " + Translations.y("morevisuals.budget.ms");
+               canvas10.a(
+                  SettingsScreen.i_recovered2,
+                  text35,
+                  (amount92 + amount89 - 16.0F - TextMetrics.a(SettingsScreen.i_recovered2, text35)) * amount88,
+                  canvas10.a(SettingsScreen.i_recovered2, amount95 * amount88),
+                  Canvas.a(ThemeColors.ua, amount87)
+               );
+               amount94 += amount90;
+            }
+         }
+      }
+
+      @Override
+      public boolean e(int value30, int value31) {
+         if (value30 != 257 && value30 != 335 && value30 != 32) {
+            return false;
+         }
+
+         SettingsScreen.this.x();
+         return true;
+      }
+
+      @Override
+      public String ci() {
+         return Translations.y("morevisuals.budget.title") + ": " + PerformancePage.h(PerformancePage.a.cd()) + " " + Translations.y("morevisuals.budget.ms");
+      }
+
+      @Override
+      public boolean a_method57(LayoutMetrics layoutMetrics4) {
+         return layoutMetrics4.ey == 0;
+      }
+   }
+
+   private static final class Entry10 extends Element {
+      private final float ds;
+
+      Entry10(float amount96) {
+         this.ds = amount96;
+         this.setSize(amount96, amount96);
+      }
+
+      @Override
+      protected void e(UiContext uiContext11) {
+         float amount97 = uiContext11.gr;
+         float amount98 = this.ds * 0.5F;
+         float amount99 = this.bounds.b();
+         float amount100 = this.bounds.r();
+         LogoTexture.e(uiContext11.a, (amount99 - amount98) * amount97, (amount100 - amount98) * amount97, 2.0F * amount98 * amount97, 1.0F);
+      }
+   }
+
+   private final class Entry11 extends Element {
+      private final SpringAnimation ay = SpringAnimation.b(0.0F, SpringPreset.SNAPPY);
+      private final int dk;
+      private final SpringAnimation bm;
+      private final Element n;
+      private final String x;
+
+      private boolean cm() {
+         return !SettingsScreen.s_recovered3.contains(this.x);
+      }
+
+      @Override
+      public void p_method191(float amount101) {
+         this.ay.c(!this.bc_method55() && !this.ei() ? 0.0F : 1.0F);
+         this.ay.s(amount101);
+         this.bm.c(this.cm() ? 1.0F : 0.0F);
+         this.bm.s(amount101);
+         super.p_method191(amount101);
+      }
+
+      @Override
+      public boolean e(int value32, int value33) {
+         if (value32 != 257 && value32 != 335 && value32 != 32) {
+            return false;
+         }
+
+         this.gr();
+         return true;
+      }
+
+      @Override
+      protected void e(UiContext uiContext12) {
+         Canvas canvas11 = uiContext12.a;
+         float amount102 = uiContext12.gr;
+         float amount103 = this.bounds.tx * amount102;
+         float amount104 = this.bounds.nt * amount102;
+         float amount105 = this.bounds.qu * amount102;
+         float amount106 = this.bounds.mj * amount102;
+         float amount107 = Math.max(0.0F, Math.min(1.0F, this.ay.eg));
+         canvas11.a(amount103, amount104, amount105, Math.max(1.0F, amount102), 0.0F, 352321535, 352321535, 0, false);
+         if (amount107 > 0.01F) {
+            canvas11.a(
+               amount103 - 6.0F * amount102,
+               amount104 + 2.0F * amount102,
+               amount105 + 12.0F * amount102,
+               amount106 - 2.0F * amount102,
+               8.0F * amount102,
+               Canvas.a(318767103, amount107),
+               Canvas.a(150994943, amount107),
+               0,
+               false
+            );
+         }
+
+         if (TextMetrics.a_method38(SettingsScreen.dw)) {
+            int value34 = ThemeColors.a(ThemeColors.ua, -788999, Math.max(amount107, this.bm.eg * 0.6F));
+            String text36 = Translations.y("morevisuals.atelier.settings") + "  ·  " + this.dk;
+            canvas11.a(SettingsScreen.dw, text36, amount103, canvas11.a(SettingsScreen.dw, amount104 + 2.0F * amount102 + (amount106 - 2.0F * amount102) * 0.5F), value34);
+            float amount108 = 14.0F * amount102;
+            float amount109 = amount103 + amount105 - amount108 - 2.0F * amount102;
+            float amount110 = amount104 + 2.0F * amount102 + (amount106 - 2.0F * amount102 - amount108) * 0.5F;
+            Matrix3x2fStack matrices3 = canvas11.a_method108().getMatrices();
+            matrices3.pushMatrix();
+            matrices3.translate(amount109 + amount108 * 0.5F, amount110 + amount108 * 0.5F);
+            matrices3.rotate((float)(this.bm.eg * 3.1415926535897936 / 2.0));
+            canvas11.a(Icon.CHEVRON_RIGHT, -amount108 * 0.5F, -amount108 * 0.5F, amount108, value34);
+            matrices3.popMatrix();
+         }
+      }
+
+      @Override
+      public boolean a_method57(LayoutMetrics layoutMetrics5) {
+         return layoutMetrics5.ey == 0;
+      }
+
+      @Override
+      public void a(LayoutMetrics layoutMetrics6, boolean enabled19) {
+         if (enabled19) {
+            this.gr();
+         }
+      }
+
+      @Override
+      public String ci() {
+         return Translations.y("morevisuals.atelier.settings") + " " + this.dk;
+      }
+
+      private void gr() {
+         boolean enabled20 = !this.cm();
+         if (enabled20) {
+            SettingsScreen.s_recovered3.remove(this.x);
+         } else {
+            SettingsScreen.s_recovered3.add(this.x);
+         }
+
+         this.n.a(enabled20);
+         this.a(!enabled20);
+         UiFeedback.a(enabled20 ? UiFeedback.State.EXPAND : UiFeedback.State.COLLAPSE);
+      }
+
+      Entry11(String text37, int value35, Element element25) {
+         this.x = text37;
+         this.dk = value35;
+         this.n = element25;
+         this.bm = SpringAnimation.b(SettingsScreen.s_recovered3.contains(text37) ? 0.0F : 1.0F, SpringPreset.SNAPPY);
+         this.c(true);
+         this.a(SizeSpec.a(26.0F));
+      }
+   }
+}

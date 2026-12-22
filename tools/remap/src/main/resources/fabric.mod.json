@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "morevisuals",
+  "version": "0.1.0+mc1.21.11",
+  "name": "MoreVisuals",
+  "description": "Живой интерфейс, HUD и визуальные эффекты. Только честный визуал.",
+  "authors": [
+    "MoreVisuals"
+  ],
+  "contact": {
+    "homepage": "https://morevisuals.ru",
+    "issues": "https://morevisuals.ru/support"
+  },
+  "license": "ARR",
+  "icon": "assets/morevisuals/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "ru.morevisuals.loader.LoaderEntrypoint"
+    ]
+  },
+  "mixins": [
+    "morevisuals.core.mixins.json"
+  ],
+  "accessWidener": "morevisuals.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "breaks": {
+    "optifabric": "*"
+  },
+  "suggests": {
+    "sodium": "*"
+  },
+  "jars": [
+    {
+      "file": "META-INF/jars/immediatelyfast-1.14.3+1.21.11-fabric.jar"
+    },
+    {
+      "file": "META-INF/jars/zakoopt-2.1.8+1.21.11.jar"
+    }
+  ]
+}

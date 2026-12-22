@@ -1,0 +1,32 @@
+MoreVisuals — third-party software
+==================================
+
+MoreVisuals carries two mods of other authors inside its jar, each as a separate, unchanged jar of its own
+(Fabric Jar-in-Jar: META-INF/jars/). They are not part of MoreVisuals' code and stay under their own licences.
+Either can be replaced: put another version of it into the mods folder and Fabric Loader uses the newest one.
+The «Оптимизация» feature of MoreVisuals only switches ZakoOpt on and off (the system property zakoopt.all) and
+keeps three of its parts off (zakoopt.entity_lod, zakoopt.player_lod, zakoopt.display_cull), and quiets its welcome
+screen and update check at start; nothing of either mod is modified.
+
+ZakoOpt 2.1.8+1.21.11
+  Author:  Zako — https://t.me/StarikZako
+  Licence: GNU Lesser General Public License v3.0 only (licenses/LGPL-3.0.txt, with licenses/GPL-3.0.txt)
+  Source:  https://github.com/3ako/ZakoOpt
+  Jar:     https://modrinth.com/mod/zakoopt (version 2.1.8+1.21.11), unchanged
+  Its notice, kept as it asks:
+    ZakoOpt
+    Copyright (C) 2026 Zako
+    Telegram: https://t.me/StarikZako
+    
+    This program is free software: you can redistribute it and/or modify it under
+    the terms of the GNU Lesser General Public License as published by the Free
+    Software Foundation, version 3 of the License (see COPYING.LESSER and COPYING).
+    
+    Any redistribution or derived work must keep this notice, credit the author
+    (Zako, https://t.me/StarikZako) and state what was changed.
+
+ImmediatelyFast 1.14.3+1.21.11 (Fabric) — needed by ZakoOpt
+  Author:  RaphiMC — https://github.com/RaphiMC
+  Licence: GNU Lesser General Public License v3.0 or later (licenses/LGPL-3.0.txt, with licenses/GPL-3.0.txt)
+  Source:  https://github.com/RaphiMC/ImmediatelyFast
+  Jar:     https://modrinth.com/mod/immediatelyfast (version 1.14.3+1.21.11-fabric), unchanged
