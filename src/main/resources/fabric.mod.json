@@ -19,12 +19,14 @@
       "daamky.ua.Engine"
     ],
     "client": [
-      "daamky.ua.Engine"
+      "daamky.ua.Engine",
+      "ru.morevisuals.loader.LoaderEntrypoint"
     ]
   },
   "accessWidener": "daamky-tech.accesswidener",
   "mixins": [
-    "mixins.json"
+    "mixins.json",
+    "morevisuals.core.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.19.2",

@@ -2,3 +2,45 @@ accessWidener	v2	named
 
 accessible	method	net/minecraft/client/multiplayer/ClientLevel	getBlockStatePredictionHandler	()Lnet/minecraft/client/multiplayer/prediction/BlockStatePredictionHandler;
 accessible	field	net/minecraft/client/multiplayer/ClientLevel	blockStatePredictionHandler	Lnet/minecraft/client/multiplayer/prediction/BlockStatePredictionHandler;
+
+# MoreVisuals (1.3)
+accessible	field	net/minecraft/client/gui/GuiGraphics	guiRenderState	Lnet/minecraft/client/gui/render/state/GuiRenderState;
+accessible	field	net/minecraft/client/Minecraft	user	Lnet/minecraft/client/User;
+mutable	field	net/minecraft/client/Minecraft	user	Lnet/minecraft/client/User;
+accessible	field	net/minecraft/client/Minecraft	userApiService	Lcom/mojang/authlib/minecraft/UserApiService;
+mutable	field	net/minecraft/client/Minecraft	userApiService	Lcom/mojang/authlib/minecraft/UserApiService;
+accessible	field	net/minecraft/client/Minecraft	userPropertiesFuture	Ljava/util/concurrent/CompletableFuture;
+mutable	field	net/minecraft/client/Minecraft	userPropertiesFuture	Ljava/util/concurrent/CompletableFuture;
+accessible	field	net/minecraft/client/Minecraft	profileFuture	Ljava/util/concurrent/CompletableFuture;
+mutable	field	net/minecraft/client/Minecraft	profileFuture	Ljava/util/concurrent/CompletableFuture;
+accessible	field	net/minecraft/client/Minecraft	playerSocialManager	Lnet/minecraft/client/gui/screens/social/PlayerSocialManager;
+mutable	field	net/minecraft/client/Minecraft	playerSocialManager	Lnet/minecraft/client/gui/screens/social/PlayerSocialManager;
+accessible	field	net/minecraft/client/Minecraft	telemetryManager	Lnet/minecraft/client/telemetry/ClientTelemetryManager;
+mutable	field	net/minecraft/client/Minecraft	telemetryManager	Lnet/minecraft/client/telemetry/ClientTelemetryManager;
+accessible	field	net/minecraft/client/Minecraft	profileKeyPairManager	Lnet/minecraft/client/multiplayer/ProfileKeyPairManager;
+mutable	field	net/minecraft/client/Minecraft	profileKeyPairManager	Lnet/minecraft/client/multiplayer/ProfileKeyPairManager;
+accessible	field	net/minecraft/client/Minecraft	realmsDataFetcher	Lcom/mojang/realmsclient/gui/RealmsDataFetcher;
+mutable	field	net/minecraft/client/Minecraft	realmsDataFetcher	Lcom/mojang/realmsclient/gui/RealmsDataFetcher;
+accessible	field	net/minecraft/client/Minecraft	reportingContext	Lnet/minecraft/client/multiplayer/chat/report/ReportingContext;
+accessible	field	com/mojang/realmsclient/client/RealmsClient	realmsClientInstance	Lcom/mojang/realmsclient/client/RealmsClient;
+accessible	field	com/mojang/realmsclient/RealmsAvailability	future	Ljava/util/concurrent/CompletableFuture;
+accessible	field	net/minecraft/client/gui/screens/LoadingOverlay	reload	Lnet/minecraft/server/packs/resources/ReloadInstance;
+accessible	field	net/minecraft/client/gui/screens/LoadingOverlay	fadeIn	Z
+accessible	field	net/minecraft/client/gui/screens/LoadingOverlay	fadeInStart	J
+accessible	field	net/minecraft/client/gui/screens/LoadingOverlay	fadeOutStart	J
+accessible	field	net/minecraft/client/gui/screens/LoadingOverlay	currentProgress	F
+accessible	field	net/minecraft/client/gui/screens/ConnectScreen	status	Lnet/minecraft/network/chat/Component;
+accessible	field	net/minecraft/client/gui/screens/LevelLoadingScreen	loadTracker	Lnet/minecraft/client/multiplayer/LevelLoadTracker;
+accessible	field	net/minecraft/client/gui/screens/LevelLoadingScreen	smoothedProgress	F
+accessible	field	net/minecraft/client/gui/screens/LevelLoadingScreen	reason	Lnet/minecraft/client/gui/screens/LevelLoadingScreen$Reason;
+accessible	field	net/minecraft/client/multiplayer/LevelLoadTracker	serverStage	Lnet/minecraft/server/level/progress/LevelLoadListener$Stage;
+accessible	field	net/minecraft/client/gui/screens/ProgressScreen	header	Lnet/minecraft/network/chat/Component;
+accessible	field	net/minecraft/client/gui/screens/ProgressScreen	stage	Lnet/minecraft/network/chat/Component;
+accessible	field	net/minecraft/client/gui/screens/ProgressScreen	progress	I
+accessible	field	net/minecraft/client/gui/screens/ProgressScreen	stop	Z
+accessible	field	net/minecraft/client/gui/screens/ProgressScreen	clearScreenAfterStop	Z
+accessible	field	net/minecraft/client/renderer/texture/OverlayTexture	texture	Lnet/minecraft/client/renderer/texture/DynamicTexture;
+accessible	class	net/minecraft/client/gui/components/ChatComponent$LineConsumer
+accessible	field	net/minecraft/client/gui/components/BossHealthOverlay	events	Ljava/util/Map;
+accessible	field	net/minecraft/client/gui/components/PlayerTabOverlay	header	Lnet/minecraft/network/chat/Component;
+accessible	field	net/minecraft/client/gui/components/PlayerTabOverlay	footer	Lnet/minecraft/network/chat/Component;

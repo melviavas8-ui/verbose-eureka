@@ -56,12 +56,11 @@ public final class HudRenderLayer {
       if (shouldRender(client)) {
          Hud hud = Hud.getInstance();
          if (hud != null && hud.isEnabled()) {
-            if (daamky.gui.GuiStyle.darklayer()) {
-               daamky.hud.SysHud.render(graphics);
-            } else {
+            // 1.3: SysHud is switched off (kept in the sources); the MoreVisuals HUD replaces it.
+            if (!daamky.gui.GuiStyle.darklayer()) {
                daamky.hud.DaamkyHud.render(graphics);
+               graphics.nextStratum();
             }
-            graphics.nextStratum();
          }
       }
    }
