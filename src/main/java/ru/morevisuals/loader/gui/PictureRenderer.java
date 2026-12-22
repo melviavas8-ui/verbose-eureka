@@ -14,7 +14,8 @@ public final class PictureRenderer extends PictureInPictureRenderer<MvPictureSta
       return MvPictureState.class;
    }
 
-   protected void render(MvPictureState mvPictureState, PoseStack matrices) {
+   @Override
+   protected void renderToTexture(MvPictureState mvPictureState, PoseStack matrices) {
       mvPictureState.painter().paint(matrices, this.bufferSource);
    }
 

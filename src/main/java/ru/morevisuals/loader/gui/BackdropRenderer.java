@@ -23,12 +23,14 @@ public final class BackdropRenderer extends PictureInPictureRenderer<MvBackdropS
       return MvBackdropState.class;
    }
 
-   protected void render(MvBackdropState mvBackdropState, PoseStack matrices) {
+   @Override
+   protected void renderToTexture(MvBackdropState mvBackdropState, PoseStack matrices) {
       this.i = RenderSystem.outputColorTextureOverride;
       mvBackdropState.painter().paint(matrices, this.bufferSource);
    }
 
-   protected void a(MvBackdropState mvBackdropState2, GuiRenderState guiRenderState) {
+   @Override
+   protected void blitTexture(MvBackdropState mvBackdropState2, GuiRenderState guiRenderState) {
       if (this.i == null) {
          super.blitTexture(mvBackdropState2, guiRenderState);
       } else {

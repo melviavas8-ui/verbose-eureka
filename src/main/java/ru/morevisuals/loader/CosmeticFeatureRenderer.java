@@ -22,7 +22,8 @@ public final class CosmeticFeatureRenderer extends RenderLayer<AvatarRenderState
       return h.contains(result);
    }
 
-   public void render(PoseStack matrices, SubmitNodeCollector orderedRenderCommandQueue, int value, AvatarRenderState playerEntityRenderState, float amount, float amount2) {
+   @Override
+   public void submit(PoseStack matrices, SubmitNodeCollector orderedRenderCommandQueue, int value, AvatarRenderState playerEntityRenderState, float amount, float amount2) {
       if (!playerEntityRenderState.isInvisible && !playerEntityRenderState.isSpectator) {
          MvHooks.Skin skin2 = MvHooks.skin;
          if (skin2 != null && skin2.takes(playerEntityRenderState)) {
