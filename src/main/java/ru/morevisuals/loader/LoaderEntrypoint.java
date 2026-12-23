@@ -36,7 +36,11 @@ public final class LoaderEntrypoint implements ClientModInitializer {
       MvHooks.emoteKey = keyBinding3::matches;
       KeyMapping keyBinding4 = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.morevisuals.zoom", Type.KEYSYM, 67, category));
       MvHooks.zoomHeld = keyBinding4::isDown;
-      HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("morevisuals", "hud"), (context, tickCounter) -> MvHooks.hud.render(context, tickCounter));
+      HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Identifier.fromNamespaceAndPath("morevisuals", "hud"), (context, tickCounter) -> {
+         if (daamky.gui.GuiStyle.exiled()) {
+            MvHooks.hud.render(context, tickCounter);
+         }
+      });
       LivingEntityFeatureRendererRegistrationCallback.EVENT.register((LivingEntityFeatureRendererRegistrationCallback)(entityType, livingEntityRenderer, registrationHelper, context2) -> {
          if (livingEntityRenderer instanceof AvatarRenderer playerEntityRenderer) {
             registrationHelper.register(new CosmeticFeatureRenderer(playerEntityRenderer));
@@ -48,7 +52,7 @@ public final class LoaderEntrypoint implements ClientModInitializer {
       ClientTickEvents.START_CLIENT_TICK.register((StartTick)client2 -> ZakoBridge.fe());
       ClientTickEvents.END_CLIENT_TICK.register((EndTick)client3 -> {
          while (keyBinding.consumeClick()) {
-            MvHooks.key.pressed("atelier");
+            // Daamky: the screen opens from the "MV Settings" module (Right Shift is Daamky's ClickGUI).
          }
 
          while (keyBinding2.consumeClick()) {

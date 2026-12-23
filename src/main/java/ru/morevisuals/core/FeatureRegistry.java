@@ -193,6 +193,18 @@ public final class FeatureRegistry {
       return this.a_method254(text10).a_recovered3;
    }
 
+   /** Daamky: one-time reset, only the main menu and the system helpers stay enabled. */
+   public void daamkyDefaults() {
+      for (FeatureRegistry.Entry e : this.p.values()) {
+         String id = e.a_recovered2.featureId();
+         if (!id.equals("ui.main_menu") && !id.startsWith("system.")) {
+            e.bh.a_method80(false);
+         }
+      }
+
+      this.dt();
+   }
+
    public void fr() {
       this.cd = true;
       this.dt();

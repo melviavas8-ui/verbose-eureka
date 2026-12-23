@@ -28,7 +28,8 @@ public final class GuiStyle {
     /** Darklayer = the single System GUI (default), Legacy = the old Window / DropDown / Radial GUIs. */
     public static final String DARKLAYER = "Darklayer";
     public static final String LEGACY = "Legacy";
-    public static final List<String> LAYERS = List.of(DARKLAYER, LEGACY);
+    public static final String EXILED = "Exiled";
+    public static final List<String> LAYERS = List.of(EXILED, DARKLAYER, LEGACY);
     private static String layer = loadLayer();
     private static boolean glass = loadGlass();
     // glass tuning, 0..100 each (Appearance sliders)
@@ -42,7 +43,10 @@ public final class GuiStyle {
 
     public static String layer() { return layer; }
 
-    public static boolean darklayer() { return DARKLAYER.equals(layer); }
+    /** Darklayer-family GUI: Darklayer and Exiled. */
+    public static boolean darklayer() { return !LEGACY.equals(layer); }
+
+    public static boolean exiled() { return EXILED.equals(layer); }
 
     /** Glass look (blurred glass panels) for the Darklayer ClickGUI and HUD. */
     public static boolean glass() { return glass; }
@@ -165,16 +169,17 @@ public final class GuiStyle {
             if (Files.exists(file)) {
                 try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
                     JsonObject json = GSON.fromJson(reader, JsonObject.class);
-                    if (json != null && json.has("layer")) {
-                        String l = json.get("layer").getAsString();
+                    if (json != null && json.has("layer13")) {
+                        String l = json.get("layer13").getAsString();
                         if (LEGACY.equalsIgnoreCase(l)) return LEGACY;
+                        if (DARKLAYER.equalsIgnoreCase(l)) return DARKLAYER;
                     }
                 }
             }
         } catch (Exception ignored) {
-            // Default to Darklayer.
+            // Default to Exiled.
         }
-        return DARKLAYER;
+        return EXILED;
     }
 
     private static float loadNum(String key, float def) {
@@ -213,7 +218,7 @@ public final class GuiStyle {
             Path file = ConfigManager.systemDirectory().resolve(FILE);
             JsonObject json = new JsonObject();
             json.addProperty("type", current);
-            json.addProperty("layer", layer);
+            json.addProperty("layer13", layer);
             json.addProperty("glass", glass);
             json.addProperty("glassBlur", glassBlur);
             json.addProperty("glassRefract", glassRefract);

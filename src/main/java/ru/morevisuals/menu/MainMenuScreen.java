@@ -1,5 +1,7 @@
 package ru.morevisuals.menu;
 
+import net.minecraft.client.Minecraft;
+
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.realmsclient.RealmsMainScreen;
 import java.io.InputStream;
@@ -225,6 +227,7 @@ public final class MainMenuScreen extends Screen {
 
       try {
          this.a(context, mouseX, mouseY, deltaTicks);
+         this.daamkyNick(context, mouseX, mouseY);
       } finally {
          RenderBudget.ht();
       }
@@ -1032,7 +1035,27 @@ public final class MainMenuScreen extends Screen {
    }
 
    @Override
+   private int daamkyNickX;
+   private int daamkyNickW;
+
+   /** Daamky: nick button, bottom right. */
+   private void daamkyNick(GuiGraphics context, int mouseX, int mouseY) {
+      String label = "Ник: " + Minecraft.getInstance().getUser().getName();
+      this.daamkyNickW = this.font.width(label) + 16;
+      this.daamkyNickX = this.width - this.daamkyNickW - 8;
+      int y = this.height - 40;
+      boolean over = mouseX >= this.daamkyNickX && mouseX < this.daamkyNickX + this.daamkyNickW && mouseY >= y && mouseY < y + 18;
+      context.fill(this.daamkyNickX, y, this.daamkyNickX + this.daamkyNickW, y + 18, over ? 0xB0303448 : 0x80101420);
+      context.drawString(this.font, label, this.daamkyNickX + 8, y + 5, 0xFFFFFFFF);
+   }
+
    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
+      if (click.button() == 0 && click.x() >= this.daamkyNickX && click.x() < this.daamkyNickX + this.daamkyNickW
+            && click.y() >= this.height - 40 && click.y() < this.height - 22) {
+         Minecraft.getInstance().setScreen(new daamky.mv.NickScreen(this));
+         return true;
+      }
+
       this.cd();
       if (this.hw >= 0.0F) {
          return true;

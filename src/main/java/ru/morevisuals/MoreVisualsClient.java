@@ -40,6 +40,7 @@ import ru.morevisuals.hud.editor.HudEditorScreen;
 import ru.morevisuals.text.Translations;
 import ru.morevisuals.config.ConfigFiles;
 import ru.morevisuals.config.ConfigManager;
+import ru.morevisuals.config.SettingTypes;
 import ru.morevisuals.ui.layout.ThemeColors;
 import ru.morevisuals.loader.MvHooks;
 import ru.morevisuals.events.EventBus;
@@ -88,6 +89,9 @@ public final class MoreVisualsClient {
          VanillaHudLayout.b(configManager);
          FontManager.a(WatermarkFeature.d);
          FontManager.a(FontFace.GOLOS_400, FontFace.GOLOS_700, FontFace.UNBOUNDED_800, FontFace.MONO_700);
+         SettingTypes.BooleanSetting daamkyReset = (SettingTypes.BooleanSetting)configManager.a_method105(
+            new SettingTypes.BooleanSetting("system.daamky_defaults_v1", false)
+         );
          gd = b(configFiles.c("settings.json"));
          configManager.a(configFiles.c(dv()));
          dt = configManager.d().toString();
@@ -101,6 +105,13 @@ public final class MoreVisualsClient {
             ay = true;
             t = System.currentTimeMillis();
          });
+         if (!(Boolean)daamkyReset.a()) {
+            featureRegistry.daamkyDefaults();
+            daamkyReset.a_method80(true);
+         }
+
+         daamky.mv.MvBridge.install(featureRegistry, configManager);
+
          HudManager hudManager = new HudManager(featureRegistry);
          MvHooks.hud = hudManager::d;
          MvHooks.tick = MoreVisualsClient::j;
