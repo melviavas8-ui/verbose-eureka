@@ -58,7 +58,7 @@ public final class ParticlesFeature extends Feature {
    public ParticlesFeature() {
       super(
          FeatureDescriptor.b("world.particles")
-            .a(FeatureCategory.WORLD)
+            .a(FeatureCategory.RENDER)
             .a("sparkles")
             .a(1, 1)
             .c("world particles", "ambient particles", "fireflies", "snow", "частицы", "светлячки", "снег")

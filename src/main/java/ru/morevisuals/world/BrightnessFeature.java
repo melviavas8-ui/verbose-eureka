@@ -52,7 +52,7 @@ public final class BrightnessFeature extends Feature {
    public BrightnessFeature() {
       super(
          FeatureDescriptor.b("world.brightness")
-            .a(FeatureCategory.WORLD)
+            .a(FeatureCategory.RENDER)
             .a("sun")
             .a(0, 0)
             .a(new PolicyCapability[]{PolicyCapability.BRIGHTNESS})

@@ -158,11 +158,11 @@
   "morevisuals.atelier.empty": "Здесь пока пусто: функции этой категории появятся в следующих обновлениях",
   "morevisuals.category.hud": "HUD",
   "morevisuals.category.world": "Мир",
-  "morevisuals.category.combat": "Бой",
-  "morevisuals.category.player": "Игрок",
-  "morevisuals.category.cosmetics": "Косметика",
+  "morevisuals.category.combat": "Combat",
+  "morevisuals.category.player": "Player",
+  "morevisuals.category.cosmetics": "Cosmetics",
   "morevisuals.category.interface": "Интерфейс",
-  "morevisuals.category.settings": "Настройки",
+  "morevisuals.category.settings": "Settings",
   "morevisuals.category.hud.about": "Всё, что поверх игры: остров, цель, броня, эффекты, клавиши, музыка — каждый элемент двигается мышью.",
   "morevisuals.category.world.about": "Каким видится мир вокруг: свет и туман, погода, частицы, выделение блока, время суток.",
   "morevisuals.category.combat.about": "Всё, что видно в драке: метка цели, прицел, хитмаркер, частицы и цвет удара, катсцены убийства.",
@@ -1515,5 +1515,9 @@
   "morevisuals.compat.canvas": "%s — другой движок рендера, возможны конфликты с эффектами MoreVisuals.",
   "morevisuals.compat.bundled": "%s уже встроен в «Оптимизацию» MoreVisuals — отдельная копия не нужна.",
   "morevisuals.compat.sodium": "%s — совместим, ускоряет игру (рекомендуется).",
-  "morevisuals.compat.iris": "%s — совместим; шейдерпаки Iris работают вместе с MoreVisuals."
+  "morevisuals.compat.iris": "%s — совместим; шейдерпаки Iris работают вместе с MoreVisuals.",
+  "morevisuals.category.movement": "Movement",
+  "morevisuals.category.render": "Render",
+  "morevisuals.category.misc": "Misc",
+  "morevisuals.category.hvh": "HvH"
 }

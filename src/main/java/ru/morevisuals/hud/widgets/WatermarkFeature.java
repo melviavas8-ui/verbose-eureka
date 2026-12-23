@@ -75,7 +75,7 @@ public final class WatermarkFeature extends Feature implements HudRenderer {
    }
 
    public WatermarkFeature() {
-      super(FeatureDescriptor.b("hud.watermark").a(FeatureCategory.HUD).a("window").a(0, 0).c("watermark", "вотермарк", "ватермарк", "подпись").a(true).a());
+      super(FeatureDescriptor.b("hud.watermark").a(FeatureCategory.RENDER).a("window").a(0, 0).c("watermark", "вотермарк", "ватермарк", "подпись").a(true).a());
       this.a = new ExponentialAnimation(120, 0.1F);
    }
 

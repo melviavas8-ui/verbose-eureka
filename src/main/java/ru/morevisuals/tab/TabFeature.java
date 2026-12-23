@@ -112,7 +112,7 @@ public final class TabFeature extends Feature {
    }
 
    public TabFeature() {
-      super(FeatureDescriptor.b("ui.tab").a(FeatureCategory.INTERFACE).a("grid").a(0, 0).c("tab", "tablist", "player list", "таб", "список игроков", "пинг").a(true).a());
+      super(FeatureDescriptor.b("ui.tab").a(FeatureCategory.MISC).a("grid").a(0, 0).c("tab", "tablist", "player list", "таб", "список игроков", "пинг").a(true).a());
    }
 
    @Override

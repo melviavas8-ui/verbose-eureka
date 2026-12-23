@@ -104,7 +104,7 @@ public final class InventoryFeature extends Feature implements MvHooks.Inventory
    }
 
    public InventoryFeature() {
-      super(FeatureDescriptor.b("ui.inventory").a(FeatureCategory.INTERFACE).a("grid").a(0, 1).c("inventory", "инвентарь", "сундук", "chest", "container", "blur").a(true).a());
+      super(FeatureDescriptor.b("ui.inventory").a(FeatureCategory.MISC).a("grid").a(0, 1).c("inventory", "инвентарь", "сундук", "chest", "container", "blur").a(true).a());
    }
 
    private float a(Screen screen4) {

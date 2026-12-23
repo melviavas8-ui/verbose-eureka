@@ -25,7 +25,7 @@ public final class TimeFeature extends Feature {
    }
 
    public TimeFeature() {
-      super(FeatureDescriptor.b("world.time").a(FeatureCategory.WORLD).a("sun").a(0, 0).a(new PolicyCapability[]{PolicyCapability.WORLD_CLIENT}).c("time changer", "time", "время", "день", "ночь").a());
+      super(FeatureDescriptor.b("world.time").a(FeatureCategory.RENDER).a("sun").a(0, 0).a(new PolicyCapability[]{PolicyCapability.WORLD_CLIENT}).c("time changer", "time", "время", "день", "ночь").a());
    }
 
    @Override

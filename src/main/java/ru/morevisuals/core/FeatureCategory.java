@@ -1,13 +1,14 @@
 package ru.morevisuals.core;
 
 public enum FeatureCategory {
-      HUD("HUD"),
-      WORLD("Мир"),
-      COMBAT("Бой"),
-      PLAYER("Игрок"),
-      COSMETICS("Косметика"),
-      INTERFACE("Интерфейс"),
-      SETTINGS("Настройки");
+   COMBAT("Combat"),
+   MOVEMENT("Movement"),
+   RENDER("Render"),
+   PLAYER("Player"),
+   MISC("Misc"),
+   HVH("HvH"),
+   COSMETICS("Cosmetics"),
+   SETTINGS("Settings");
 
    public final String ft;
 

@@ -165,7 +165,7 @@ public final class ArmorFeature extends Feature implements HudRenderer {
    }
 
    public ArmorFeature() {
-      super(FeatureDescriptor.b("hud.armor").a(FeatureCategory.HUD).a("shield").a(0, 0).c("armor hud", "armorhud", "броня", "прочность", "снаряжение").a(true).a());
+      super(FeatureDescriptor.b("hud.armor").a(FeatureCategory.RENDER).a("shield").a(0, 0).c("armor hud", "armorhud", "броня", "прочность", "снаряжение").a(true).a());
       this.bh = this.f_recovered1.a(0.0F, SpringPreset.SOFT);
       this.q = this.f_recovered1.a(0.0F, SpringPreset.SNAPPY);
    }

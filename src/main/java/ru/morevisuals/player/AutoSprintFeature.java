@@ -19,7 +19,7 @@ public final class AutoSprintFeature extends Feature {
    public AutoSprintFeature() {
       super(
          FeatureDescriptor.b("player.auto_sprint")
-            .a(FeatureCategory.PLAYER)
+            .a(FeatureCategory.MOVEMENT)
             .a("wave")
             .a(0, 0)
             .c("autosprint", "auto sprint", "toggle sprint", "sprint", "авто-бег", "автобег", "бег", "спринт")

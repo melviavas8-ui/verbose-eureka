@@ -110,7 +110,7 @@ public final class FogFeature extends Feature {
    public FogFeature() {
       super(
          FeatureDescriptor.b("world.fog")
-            .a(FeatureCategory.WORLD)
+            .a(FeatureCategory.RENDER)
             .a("globe")
             .a(1, 1)
             .c("fog", "volumetric fog", "3d fog", "distant fog", "туман", "объёмный туман", "3d туман", "дымка", "прогрузка чанков", "чанки")

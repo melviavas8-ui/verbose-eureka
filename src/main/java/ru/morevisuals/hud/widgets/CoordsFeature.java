@@ -148,7 +148,7 @@ public final class CoordsFeature extends Feature implements HudRenderer {
    }
 
    public CoordsFeature() {
-      super(FeatureDescriptor.b("hud.coords").a(FeatureCategory.HUD).a("grid").a(0, 0).c("coords", "coordinates", "xyz", "координаты", "корды", "направление", "биом").a());
+      super(FeatureDescriptor.b("hud.coords").a(FeatureCategory.RENDER).a("grid").a(0, 0).c("coords", "coordinates", "xyz", "координаты", "корды", "направление", "биом").a());
       this.cl = "";
       this.av = "";
       this.ci = "";

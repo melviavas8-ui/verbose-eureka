@@ -193,7 +193,7 @@ public final class NametagsFeature extends Feature implements HudRenderer {
    }
 
    public NametagsFeature() {
-      super(FeatureDescriptor.b("world.nametags").a(FeatureCategory.WORLD).a("user").a(1, 0).c("nametags", "nametag", "ники", "таблички", "ник над головой", "names").a());
+      super(FeatureDescriptor.b("world.nametags").a(FeatureCategory.RENDER).a("user").a(1, 0).c("nametags", "nametag", "ники", "таблички", "ник над головой", "names").a());
       this.a = (entity3, text3, text4, enabled) -> {
          if (entity3 instanceof Player player2 && StreamerFeature.dl()) {
             text3 = Component.literal(StreamerFeature.a(player2.getUUID(), player2.getGameProfile().name()));

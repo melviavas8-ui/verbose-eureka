@@ -49,7 +49,7 @@ public final class AmbienceFeature extends Feature {
    public AmbienceFeature() {
       super(
          FeatureDescriptor.b("world.ambience")
-            .a(FeatureCategory.WORLD)
+            .a(FeatureCategory.RENDER)
             .a("mountain")
             .a(0, 0)
             .c("ambience", "custom fog", "fog color", "sky color", "атмосфера", "туман", "цвет неба")

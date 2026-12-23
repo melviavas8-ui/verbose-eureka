@@ -12,6 +12,13 @@ import daamky.ua.api.settings.impl.ModeSetting;
 import daamky.ua.api.settings.impl.NumberSetting;
 import daamky.ua.api.settings.impl.StringSetting;
 import daamky.ua.manager.Manager;
+import daamky.ua.api.settings.impl.MultiModeSetting;
+import daamky.ua.api.settings.bind.KeyBind;
+import daamky.ua.api.settings.bind.InputType;
+import java.util.function.BooleanSupplier;
+import ru.morevisuals.core.FeatureCategory;
+import ru.morevisuals.core.FeatureDescriptor;
+import ru.morevisuals.text.Translations;
 import java.awt.Color;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -58,7 +65,7 @@ public final class MvBridge {
 
             for (Feature feature : registry.b()) {
                 String id = feature.featureId();
-                if (id.equals("ui.main_menu") || id.contains("kill")) continue;
+                if (id.equals("ui.main_menu") || id.contains("kill") || id.startsWith("daamky.")) continue;
                 try {
                     String name = text(en, "morevisuals.feature." + id, pretty(id.substring(id.indexOf('.') + 1)));
                     if (duplicate(taken, name, id)) name = name + " New";
@@ -74,6 +81,8 @@ public final class MvBridge {
                 modules.register(new MvOpener());
             }
 
+            exposeDaamky(registry, config, modules);
+
             // MoreVisuals -> Daamky: reflect changes made in the MoreVisuals screens.
             config.c(setting -> {
                 Runnable pull = PULL.get(setting.ce);
@@ -85,6 +94,122 @@ public final class MvBridge {
             Modules.bindToTarget(modules);
         } catch (Throwable t) {
             t.printStackTrace();
+        }
+    }
+
+    /** Daamky modules -> MoreVisuals features, so the exiled ClickGUI lists them too. */
+    private static void exposeDaamky(FeatureRegistry registry, ConfigManager config, ModuleManager modules) {
+        Set<String> ids = new HashSet<>();
+        for (Module module : new ArrayList<>(modules.getModules())) {
+            if (module instanceof MvModule || module instanceof MvOpener) continue;
+            try {
+                String slug = module.getName().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
+                String id = "daamky.m_" + slug;
+                while (!ids.add(id)) id = id + "_x";
+                expose(registry, config, module, id);
+            } catch (Throwable t) {
+                System.err.println("[Daamky] cannot show " + module.getName() + " in exiled GUI: " + t);
+            }
+        }
+        registry.dt();
+    }
+
+    private static FeatureCategory featureCategory(ModuleCategory c) {
+        return switch (c) {
+            case COMBAT -> FeatureCategory.COMBAT;
+            case MOVEMENT -> FeatureCategory.MOVEMENT;
+            case VISUAL, WORLD, DISPLAY -> FeatureCategory.RENDER;
+            case PLAYER -> FeatureCategory.PLAYER;
+            case AUTOBUY, HVH -> FeatureCategory.HVH;
+            default -> FeatureCategory.MISC;
+        };
+    }
+
+    private static final class DaamkyFeature extends Feature {
+        DaamkyFeature(FeatureDescriptor descriptor) {
+            super(descriptor);
+        }
+    }
+
+    private static void expose(FeatureRegistry registry, ConfigManager config, Module module, String id) {
+        Translations.DAAMKY.put("morevisuals.feature." + id, module.getName());
+        Translations.DAAMKY.put("morevisuals.feature." + id + ".desc", module.getDescription());
+        registry.a(new DaamkyFeature(FeatureDescriptor.b(id)
+                .a(featureCategory(module.getCategory()))
+                .a("dot")
+                .a(0, 0)
+                .b(false)
+                .c(module.getName().toLowerCase(Locale.ROOT))
+                .a(module.isEnabled())
+                .a()));
+        sync(() -> registry.g(id, module.isEnabled()));
+        module.addStateListener(changed -> sync(() -> registry.g(id, module.isEnabled())));
+        PULL.put(id + ".enabled", () -> module.setEnabled(registry.l(id)));
+
+        var bind = module.getBindSetting();
+        KeybindSettingHolder.link(config, module, bind, id + ".bind");
+
+        int index = 0;
+        for (var setting : module.getSettings()) {
+            String sid = id + ".s" + (index++);
+            if (setting instanceof BooleanSetting b) {
+                var mv = config.a_method105(new SettingTypes.BooleanSetting(sid, b.getValue()));
+                link(mv, setting, sid, b.getName(), () -> mv.a_method80(b.getValue()), () -> b.setValue((Boolean) mv.a()));
+                b.addListener((x, o, n) -> sync(() -> mv.a_method80(n)));
+            } else if (setting instanceof NumberSetting num) {
+                var mv = config.a_method105(new SettingTypes.FloatSetting(sid, (float) num.getMin(), (float) num.getMax(),
+                        num.getValue().floatValue(), (float) num.getStep()));
+                link(mv, setting, sid, num.getName(), () -> mv.a_method80(num.getValue().floatValue()),
+                        () -> num.setValue((double) (Float) mv.a()));
+                num.addListener((x, o, n) -> sync(() -> mv.a_method80(n.floatValue())));
+            } else if (setting instanceof ModeSetting mode) {
+                var mv = config.a_method105(new SettingTypes.ListSetting(sid, mode.getModes(), mode.getValue()));
+                link(mv, setting, sid, mode.getName(), () -> mv.a_method80(mode.getValue()), () -> mode.setValue((String) mv.a()));
+                mode.addListener((x, o, n) -> sync(() -> mv.a_method80(n)));
+            } else if (setting instanceof ColorSetting color) {
+                var mv = config.a_method105(new SettingTypes.ColorSetting(sid, color.getValue().getRGB()));
+                link(mv, setting, sid, color.getName(), () -> mv.a_method80(color.getValue().getRGB()),
+                        () -> color.setValue(new Color((Integer) mv.a(), true)));
+                color.addListener((x, o, n) -> sync(() -> mv.a_method80(n.getRGB())));
+            } else if (setting instanceof StringSetting text) {
+                var mv = config.a_method105(new SettingTypes.StringSetting(sid, text.getValue(), 256));
+                link(mv, setting, sid, text.getName(), () -> mv.a_method80(text.getValue()), () -> text.setValue((String) mv.a()));
+                text.addListener((x, o, n) -> sync(() -> mv.a_method80(n)));
+            } else if (setting instanceof MultiModeSetting multi) {
+                int option = 0;
+                for (String name : multi.getModes()) {
+                    String oid = sid + "_" + (option++);
+                    var mv = config.a_method105(new SettingTypes.BooleanSetting(oid, multi.isSelected(name)));
+                    link(mv, setting, oid, multi.getName() + ": " + name, () -> mv.a_method80(multi.isSelected(name)),
+                            () -> multi.setSelected(name, (Boolean) mv.a()));
+                    multi.addListener((x, o, n) -> sync(() -> mv.a_method80(multi.isSelected(name))));
+                }
+            }
+        }
+    }
+
+    private static void link(ru.morevisuals.config.Setting mv, daamky.ua.api.settings.Setting<?> source, String sid,
+                             String label, Runnable push, Runnable pull) {
+        Translations.DAAMKY.put("morevisuals.setting." + sid, label);
+        mv.a((BooleanSupplier) source::isVisible);
+        sync(push);
+        PULL.put(sid, pull);
+    }
+
+    private static final class KeybindSettingHolder {
+        static void link(ConfigManager config, Module module, daamky.ua.api.settings.impl.BindSetting bind, String sid) {
+            var mv = config.a_method105(new SettingTypes.KeybindSetting(sid));
+            Translations.DAAMKY.put("morevisuals.setting." + sid, "Bind");
+            Runnable push = () -> {
+                KeyBind key = module.getBind();
+                mv.a_method80(key != null && key.getType() == InputType.KEYBOARD ? key.getCode() : -1);
+            };
+            sync(push);
+            bind.addListener((x, o, n) -> sync(push));
+            PULL.put(sid, () -> {
+                int code = (Integer) mv.a();
+                module.setBind(code < 0 ? KeyBind.NONE : KeyBind.keyboard(code));
+            });
         }
     }
 

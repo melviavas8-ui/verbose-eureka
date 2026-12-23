@@ -65,7 +65,7 @@ public final class QuickPanelFeature extends Feature {
    public QuickPanelFeature() {
       super(
          FeatureDescriptor.b("hud.quick_panel")
-            .a(FeatureCategory.HUD)
+            .a(FeatureCategory.RENDER)
             .a("grid")
             .a(0, 1)
             .c("шторка", "быстрая панель", "пункт управления", "быстрые действия", "quick panel", "control center", "quick settings")

@@ -251,7 +251,7 @@ public final class KeystrokesFeature extends Feature implements HudRenderer {
    }
 
    public KeystrokesFeature() {
-      super(FeatureDescriptor.b("hud.keystrokes").a(FeatureCategory.HUD).a("grid").a(0, 0).c("keystrokes", "keys", "cps", "клавиатура", "клавиши", "кпс", "клики").a());
+      super(FeatureDescriptor.b("hud.keystrokes").a(FeatureCategory.RENDER).a("grid").a(0, 0).c("keystrokes", "keys", "cps", "клавиатура", "клавиши", "кпс", "клики").a());
       this.d_recovered1 = new boolean[8];
       this.b = new long[2][64];
       this.aw = new int[2];

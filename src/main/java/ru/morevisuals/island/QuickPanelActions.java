@@ -101,13 +101,14 @@ final class QuickPanelActions {
       }
 
       return switch (feature3.descriptor().c) {
-         case HUD -> Icon.BARS;
-         case WORLD -> Icon.GLOBE;
          case COMBAT -> Icon.SWORD;
+         case MOVEMENT -> Icon.BARS;
+         case RENDER -> Icon.GLOBE;
          case PLAYER -> Icon.USER;
+         case MISC -> Icon.WINDOW;
+         case HVH -> Icon.CROSSHAIR;
          case COSMETICS -> Icon.HAT;
-         case INTERFACE -> Icon.WINDOW;
-         default -> Icon.GEAR;
+         case SETTINGS -> Icon.GEAR;
       };
    }
 

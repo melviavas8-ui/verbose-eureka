@@ -1515,5 +1515,9 @@
   "morevisuals.compat.canvas": "%s is a different render engine; it may clash with MoreVisuals effects.",
   "morevisuals.compat.bundled": "%s is already built into MoreVisuals Optimisation — a separate copy isn't needed.",
   "morevisuals.compat.sodium": "%s — compatible, speeds up the game (recommended).",
-  "morevisuals.compat.iris": "%s — compatible; Iris shader packs work with MoreVisuals."
+  "morevisuals.compat.iris": "%s — compatible; Iris shader packs work with MoreVisuals.",
+  "morevisuals.category.movement": "Movement",
+  "morevisuals.category.render": "Render",
+  "morevisuals.category.misc": "Misc",
+  "morevisuals.category.hvh": "HvH"
 }

@@ -71,7 +71,7 @@ public final class WeatherFeature extends Feature {
    public WeatherFeature() {
       super(
          FeatureDescriptor.b("world.weather")
-            .a(FeatureCategory.WORLD)
+            .a(FeatureCategory.RENDER)
             .a("globe")
             .a(1, 1)
             .a(new PolicyCapability[]{PolicyCapability.WORLD_CLIENT})

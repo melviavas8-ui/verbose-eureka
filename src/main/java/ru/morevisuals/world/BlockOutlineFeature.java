@@ -450,7 +450,7 @@ public final class BlockOutlineFeature extends Feature {
    public BlockOutlineFeature() {
       super(
          FeatureDescriptor.b("world.block_outline")
-            .a(FeatureCategory.WORLD)
+            .a(FeatureCategory.RENDER)
             .a("cube")
             .a(0, 0)
             .c("block overlay", "block outline", "outline", "контур", "обводка блока")

@@ -35,7 +35,7 @@ public final class BindsFeature extends Feature implements HudRenderer {
    public static final String gi = "hud.binds";
    private static final float ca = 3.5F;
    private static final float nj = 10.0F;
-   private static final Set i = EnumSet.of(FeatureCategory.HUD, FeatureCategory.WORLD, FeatureCategory.COMBAT, FeatureCategory.PLAYER, FeatureCategory.COSMETICS);
+   private static final Set i = EnumSet.of(FeatureCategory.RENDER, FeatureCategory.RENDER, FeatureCategory.COMBAT, FeatureCategory.PLAYER, FeatureCategory.COSMETICS);
    private static final float ku = 5.0F;
    private static final float fh = 8.0F;
    private static final float fm = 26.0F;
@@ -225,7 +225,7 @@ public final class BindsFeature extends Feature implements HudRenderer {
    public BindsFeature() {
       super(
          FeatureDescriptor.b("hud.binds")
-            .a(FeatureCategory.HUD)
+            .a(FeatureCategory.RENDER)
             .a("keyboard")
             .a(0, 0)
             .c("keybinds", "hotkeys", "arraylist", "array list", "бинды", "клавиши", "список функций")

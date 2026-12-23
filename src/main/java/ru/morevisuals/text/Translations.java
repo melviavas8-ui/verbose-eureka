@@ -80,7 +80,15 @@ public final class Translations {
       return b(a).containsKey(text4);
    }
 
+   /** Daamky: names of modules and settings registered at runtime. */
+   public static final java.util.Map<String, String> DAAMKY = new java.util.concurrent.ConcurrentHashMap<>();
+
    public static String y(String text5) {
+      String runtime = DAAMKY.get(text5);
+      if (runtime != null) {
+         return runtime;
+      }
+
       String text6 = (String)b(a).get(text5);
       if (text6 == null) {
          text6 = (String)b(a == Translations.Mode.RU ? Translations.Mode.EN : Translations.Mode.RU).get(text5);

@@ -298,4 +298,26 @@ public final class SettingTypes {
          super(text15, value11);
       }
    }
+
+   /** Daamky: a choice between runtime strings (used for Daamky mode settings). */
+   public static final class ListSetting extends Setting<String> {
+      public final java.util.List<String> options;
+
+      public ListSetting(String id, java.util.List<String> options, String value) {
+         super(id, value);
+         this.options = java.util.List.copyOf(options);
+      }
+
+      protected String a_method81(Object value) {
+         return value instanceof String text && this.options.contains(text) ? text : (String)this.b_recovered1;
+      }
+
+      protected String a_method260(JsonElement json) {
+         return json.isJsonPrimitive() ? this.a_method81(json.getAsString()) : (String)this.b_recovered1;
+      }
+
+      protected JsonElement a_method82(String value) {
+         return new JsonPrimitive(value);
+      }
+   }
 }

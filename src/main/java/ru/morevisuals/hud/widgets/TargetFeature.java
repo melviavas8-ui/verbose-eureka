@@ -116,7 +116,7 @@ public final class TargetFeature extends Feature implements HudRenderer {
    }
 
    public TargetFeature() {
-      super(FeatureDescriptor.b("hud.target").a(FeatureCategory.HUD).a("target").a(0, 0).c("targethud", "target hud", "таргет", "таргетхуд", "карта цели").a(true).a());
+      super(FeatureDescriptor.b("hud.target").a(FeatureCategory.RENDER).a("target").a(0, 0).c("targethud", "target hud", "таргет", "таргетхуд", "карта цели").a(true).a());
       this.ak = this.b.a(0.0F, SpringPreset.SOFT);
       this.w = this.b.a(0.0F, SpringPreset.SNAPPY);
       this.k = this.b.a(0.0F, SpringPreset.SOFT);

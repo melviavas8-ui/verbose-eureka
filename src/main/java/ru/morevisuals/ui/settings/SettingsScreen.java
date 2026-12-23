@@ -96,7 +96,7 @@ public final class SettingsScreen extends UiScreen {
    private static final FontStyle dw = FontStyle.a(FontFace.GOLOS_500, 13.5F);
    private static final FontStyle bx = FontStyle.a(FontFace.GOLOS_400, 12.5F);
    private final @Nullable Screen d;
-   private FeatureCategory e = FeatureCategory.INTERFACE;
+   private FeatureCategory e = FeatureCategory.MISC;
    private int qs;
    private static final Map o = new EnumMap<>(FeatureCategory.class);
    private static final Map<FeatureCategory, Integer> an = new EnumMap<>(FeatureCategory.class);
@@ -142,7 +142,7 @@ public final class SettingsScreen extends UiScreen {
    private static final FontStyle ap = FontStyle.a(FontFace.GOLOS_400, 13.0F);
 
    public SettingsScreen(@Nullable Screen screen2) {
-      this(screen2, Minecraft.getInstance().level == null ? FeatureCategory.INTERFACE : FeatureCategory.HUD);
+      this(screen2, Minecraft.getInstance().level == null ? FeatureCategory.MISC : FeatureCategory.RENDER);
    }
 
    public SettingsScreen(@Nullable Screen screen3, FeatureCategory featureCategory) {
@@ -201,7 +201,7 @@ public final class SettingsScreen extends UiScreen {
    public static SettingsScreen a(@Nullable Screen screen4, String text4) {
       Feature feature3 = ClientRuntime.a_method249().b(text4);
       s_recovered3.remove(text4);
-      SettingsScreen settingsScreen = new SettingsScreen(screen4, feature3 == null ? FeatureCategory.HUD : feature3.descriptor().c);
+      SettingsScreen settingsScreen = new SettingsScreen(screen4, feature3 == null ? FeatureCategory.RENDER : feature3.descriptor().c);
       settingsScreen.n = text4;
       return settingsScreen;
    }
@@ -243,7 +243,7 @@ public final class SettingsScreen extends UiScreen {
       panelControl2.a(FlexLayout.b(4.0F).a(ElementStyle.Alignment.CENTER)).setPadding(6.0F, 8.0F);
       Element element6 = panelControl2.c(new Element().a(FlexLayout.b(8.0F).a(ElementStyle.Alignment.CENTER)).setPadding(0.0F, 10.0F));
       element6.c(new SettingsScreen.Entry10(18.0F));
-      element6.c(SpacerControl.a("MoreVisuals", a_recovered1, -788999));
+      element6.c(SpacerControl.a("Daamky", a_recovered1, -788999));
       panelControl2.c(new Element().setSize(1.0F, 22.0F));
       SettingsScreen.Entry entry = (SettingsScreen.Entry)panelControl2.c(new SettingsScreen.Entry());
       entry.a(FlexLayout.b(2.0F).a(ElementStyle.Alignment.CENTER));
@@ -433,7 +433,7 @@ public final class SettingsScreen extends UiScreen {
       if (i_recovered12 != null) {
          i_recovered12.cl();
          boolean enabled3 = this.minecraft != null && this.minecraft.level != null;
-         String text6 = !enabled3 ? null : (this.e == FeatureCategory.COSMETICS ? "wardrobe" : (this.e == FeatureCategory.HUD ? "hudedit" : null));
+         String text6 = !enabled3 ? null : (this.e == FeatureCategory.COSMETICS ? "wardrobe" : (this.e == FeatureCategory.RENDER ? "hudedit" : null));
          i_recovered12.a(text6 != null);
          if (text6 != null) {
             SettingsSidebar settingsSidebar2 = (SettingsSidebar)i_recovered12.c(new SettingsSidebar(SettingsSidebar.Mode.BANNER, 14.0F));
@@ -805,6 +805,29 @@ public final class SettingsScreen extends UiScreen {
          }
 
          return new ChoiceControl(supplier2, items4, value11 -> ((ColorProvider)values5[value11]).aa(), () -> ((Enum)enumSetting3.a()).ordinal(), value12 -> enumSetting3.a_method80(values5[value12]));
+      } else if (setting6 instanceof SettingTypes.ListSetting listSetting) {
+         ArrayList<java.util.function.Supplier<String>> listItems = new ArrayList<>();
+
+         for (String option : listSetting.options) {
+            listItems.add(() -> option);
+         }
+
+         if (listSetting.options.size() > 4) {
+            return new ChoiceControl(
+                  supplier2,
+                  listItems,
+                  index -> 0x7C8CFF,
+                  () -> Math.max(0, listSetting.options.indexOf(listSetting.a())),
+                  index -> listSetting.a_method80(listSetting.options.get(index))
+               )
+               .a();
+         }
+
+         SliderControl listControl = new SliderControl(
+            supplier2, listItems, () -> Math.max(0, listSetting.options.indexOf(listSetting.a())), index -> listSetting.a_method80(listSetting.options.get(index))
+         );
+         listControl.a(ElementStyle.Alignment.STRETCH);
+         return listControl;
       } else if (!(setting6 instanceof SettingTypes.EnumSetting enumSetting4)) {
          return null;
       } else {
@@ -1504,23 +1527,26 @@ public final class SettingsScreen extends UiScreen {
             icon2 = Icon.SEARCH;
          } else {
             switch (SettingsScreen.this.e) {
-               case HUD:
-                  icon2 = Icon.BARS;
-                  break;
-               case WORLD:
-                  icon2 = Icon.GLOBE;
-                  break;
                case COMBAT:
                   icon2 = Icon.SWORD;
+                  break;
+               case MOVEMENT:
+                  icon2 = Icon.BARS;
+                  break;
+               case RENDER:
+                  icon2 = Icon.GLOBE;
                   break;
                case PLAYER:
                   icon2 = Icon.USER;
                   break;
+               case MISC:
+                  icon2 = Icon.WINDOW;
+                  break;
+               case HVH:
+                  icon2 = Icon.CROSSHAIR;
+                  break;
                case COSMETICS:
                   icon2 = Icon.HAT;
-                  break;
-               case INTERFACE:
-                  icon2 = Icon.WINDOW;
                   break;
                default:
                   icon2 = Icon.GEAR;

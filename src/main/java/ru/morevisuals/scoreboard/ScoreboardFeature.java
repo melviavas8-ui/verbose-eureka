@@ -192,7 +192,7 @@ public final class ScoreboardFeature extends Feature {
    }
 
    public ScoreboardFeature() {
-      super(FeatureDescriptor.b("ui.scoreboard").a(FeatureCategory.INTERFACE).a("grid").a(0, 0).c("scoreboard", "табло", "скорборд", "сайдбар").a(true).a());
+      super(FeatureDescriptor.b("ui.scoreboard").a(FeatureCategory.MISC).a("grid").a(0, 0).c("scoreboard", "табло", "скорборд", "сайдбар").a(true).a());
    }
 
    public enum Mode {

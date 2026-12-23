@@ -33,7 +33,7 @@ public final class LoadingFeature extends Feature {
    public LoadingFeature() {
       super(
          FeatureDescriptor.b("ui.loading")
-            .a(FeatureCategory.INTERFACE)
+            .a(FeatureCategory.MISC)
             .a("drop")
             .a(0, 1)
             .b(false)

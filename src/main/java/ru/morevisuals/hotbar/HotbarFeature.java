@@ -266,7 +266,7 @@ public final class HotbarFeature extends Feature {
    }
 
    public HotbarFeature() {
-      super(FeatureDescriptor.b("ui.hotbar").a(FeatureCategory.INTERFACE).a("grid").a(0, 0).c("hotbar", "хотбар", "панель предметов").a(true).a());
+      super(FeatureDescriptor.b("ui.hotbar").a(FeatureCategory.MISC).a("grid").a(0, 0).c("hotbar", "хотбар", "панель предметов").a(true).a());
       this.bs = SpringAnimation.b(0.0F, SpringPreset.SOFT);
       this.a_recovered2 = ItemStack.EMPTY;
       this.a_recovered1 = new FontStyle[1];

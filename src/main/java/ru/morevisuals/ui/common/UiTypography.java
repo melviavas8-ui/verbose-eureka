@@ -165,12 +165,13 @@ public final class UiTypography {
 
    public static Icon a(FeatureCategory featureCategory2) {
       return switch (featureCategory2) {
-         case HUD -> Icon.BARS;
-         case WORLD -> Icon.GLOBE;
          case COMBAT -> Icon.SWORD;
+         case MOVEMENT -> Icon.BARS;
+         case RENDER -> Icon.GLOBE;
          case PLAYER -> Icon.USER;
+         case MISC -> Icon.WINDOW;
+         case HVH -> Icon.CROSSHAIR;
          case COSMETICS -> Icon.HAT;
-         case INTERFACE -> Icon.WINDOW;
          case SETTINGS -> Icon.GEAR;
       };
    }

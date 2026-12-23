@@ -123,7 +123,7 @@ public final class MainMenuFeature extends Feature {
    }
 
    public MainMenuFeature() {
-      super(FeatureDescriptor.b("ui.main_menu").a(FeatureCategory.INTERFACE).a("home").a(0, 1).b(false).c("главное меню", "title screen", "menu", "порог", "меню").a(true).a());
+      super(FeatureDescriptor.b("ui.main_menu").a(FeatureCategory.MISC).a("home").a(0, 1).b(false).c("главное меню", "title screen", "menu", "порог", "меню").a(true).a());
    }
 
    @Override

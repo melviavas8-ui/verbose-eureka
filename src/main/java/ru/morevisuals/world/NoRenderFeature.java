@@ -35,7 +35,7 @@ public final class NoRenderFeature extends Feature implements MvHooks.NoRender {
    public NoRenderFeature() {
       super(
          FeatureDescriptor.b("world.norender")
-            .a(FeatureCategory.WORLD)
+            .a(FeatureCategory.RENDER)
             .a("eye")
             .a(0, 0)
             .c(

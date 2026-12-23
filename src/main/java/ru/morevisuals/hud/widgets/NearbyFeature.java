@@ -226,7 +226,7 @@ public final class NearbyFeature extends Feature implements HudRenderer {
    public NearbyFeature() {
       super(
          FeatureDescriptor.b("hud.nearby")
-            .a(FeatureCategory.HUD)
+            .a(FeatureCategory.RENDER)
             .a("user")
             .a(0, 0)
             .a(new PolicyCapability[]{PolicyCapability.NEARBY})

@@ -183,7 +183,7 @@ public final class BossbarFeature extends Feature {
    }
 
    public BossbarFeature() {
-      super(FeatureDescriptor.b("ui.bossbar").a(FeatureCategory.INTERFACE).a("gauge").a(0, 0).c("bossbar", "боссбар", "босс", "полоса босса").a(true).a());
+      super(FeatureDescriptor.b("ui.bossbar").a(FeatureCategory.MISC).a("gauge").a(0, 0).c("bossbar", "боссбар", "босс", "полоса босса").a(true).a());
    }
 
    private static boolean a(Map<java.util.UUID, LerpingBossEvent> entries) {

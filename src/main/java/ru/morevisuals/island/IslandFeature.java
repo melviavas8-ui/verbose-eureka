@@ -160,7 +160,7 @@ public final class IslandFeature extends Feature implements HudRenderer {
    }
 
    public IslandFeature() {
-      super(FeatureDescriptor.b("hud.island").a(FeatureCategory.HUD).a("drop").a(0, 1).c("island", "остров", "ртуть", "dynamic island", "уведомления").a(true).a());
+      super(FeatureDescriptor.b("hud.island").a(FeatureCategory.RENDER).a("drop").a(0, 1).c("island", "остров", "ртуть", "dynamic island", "уведомления").a(true).a());
       this.ip = -8395777;
       this.s = new float[4];
       this.bk = new float[4];

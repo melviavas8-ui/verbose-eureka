@@ -81,7 +81,7 @@ public final class ChatFeature extends Feature implements MvHooks.Chat {
    private int ot;
 
    public ChatFeature() {
-      super(FeatureDescriptor.b("ui.chat").a(FeatureCategory.INTERFACE).a("chat").a(0, 0).c("chat", "чат", "сообщения", "упоминания").a(true).b("chatpatches").a());
+      super(FeatureDescriptor.b("ui.chat").a(FeatureCategory.MISC).a("chat").a(0, 0).c("chat", "чат", "сообщения", "упоминания").a(true).b("chatpatches").a());
       this.ac_recovered1 = new WeakHashMap();
       this.i = new WeakHashMap();
       this.dj = "";

@@ -126,7 +126,7 @@ public final class CooldownsFeature extends Feature implements HudRenderer {
    public CooldownsFeature() {
       super(
          FeatureDescriptor.b("hud.cooldowns")
-            .a(FeatureCategory.HUD)
+            .a(FeatureCategory.RENDER)
             .a("grid")
             .a(0, 0)
             .c("cooldowns", "cooldown", "перезарядка", "кулдаун", "тотемы", "жемчуг", "pearl", "totem counter")

@@ -133,7 +133,7 @@ public final class SkyFeature extends Feature {
    public SkyFeature() {
       super(
          FeatureDescriptor.b("world.sky")
-            .a(FeatureCategory.WORLD)
+            .a(FeatureCategory.RENDER)
             .a("moon")
             .a(0, 1)
             .a(new PolicyCapability[]{PolicyCapability.WORLD_CLIENT})

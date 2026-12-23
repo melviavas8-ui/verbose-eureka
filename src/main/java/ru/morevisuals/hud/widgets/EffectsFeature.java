@@ -46,7 +46,7 @@ public final class EffectsFeature extends Feature implements HudRenderer {
    private static final float rr = 12.0F;
 
    public EffectsFeature() {
-      super(FeatureDescriptor.b("hud.effects").a(FeatureCategory.HUD).a("drop").a(0, 0).c("potions", "potion hud", "effects", "эффекты", "зелья").a(true).a());
+      super(FeatureDescriptor.b("hud.effects").a(FeatureCategory.RENDER).a("drop").a(0, 0).c("potions", "potion hud", "effects", "эффекты", "зелья").a(true).a());
       this.m = new float[4];
    }
 

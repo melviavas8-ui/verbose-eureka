@@ -17,7 +17,7 @@ public final class ItemPhysicsFeature extends Feature implements MvHooks.ItemPhy
 
    public ItemPhysicsFeature() {
       super(
-         FeatureDescriptor.b("world.item_physics").a(FeatureCategory.WORLD).a("grid").a(0, 0).c("item physics", "itemphysics", "физика предметов", "предметы плашмя", "дроп").a()
+         FeatureDescriptor.b("world.item_physics").a(FeatureCategory.RENDER).a("grid").a(0, 0).c("item physics", "itemphysics", "физика предметов", "предметы плашмя", "дроп").a()
       );
    }
 

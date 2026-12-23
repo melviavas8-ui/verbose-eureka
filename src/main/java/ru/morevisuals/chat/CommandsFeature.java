@@ -129,7 +129,7 @@ public final class CommandsFeature extends Feature {
    public CommandsFeature() {
       super(
          FeatureDescriptor.b("ui.commands")
-            .a(FeatureCategory.INTERFACE)
+            .a(FeatureCategory.MISC)
             .a("grid")
             .a(0, 0)
             .b(false)
