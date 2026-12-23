@@ -1034,7 +1034,6 @@ public final class MainMenuScreen extends Screen {
       this.b_recovered5 = null;
    }
 
-   @Override
    private int daamkyNickX;
    private int daamkyNickW;
 
@@ -1049,6 +1048,7 @@ public final class MainMenuScreen extends Screen {
       context.drawString(this.font, label, this.daamkyNickX + 8, y + 5, 0xFFFFFFFF);
    }
 
+   @Override
    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
       if (click.button() == 0 && click.x() >= this.daamkyNickX && click.x() < this.daamkyNickX + this.daamkyNickW
             && click.y() >= this.height - 40 && click.y() < this.height - 22) {
