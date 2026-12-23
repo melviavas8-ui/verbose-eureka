@@ -267,7 +267,7 @@ public final class TotemFeature extends Feature implements HudRenderer {
    }
 
    public TotemFeature() {
-      super(FeatureDescriptor.b("combat.totem").a(FeatureCategory.COMBAT).a("spark").a(0, 0).c("totem", "totem pop", "тотем", "тотем бессмертия", "счётчик тотемов").a(true).a());
+      super(FeatureDescriptor.b("combat.totem").a(FeatureCategory.RENDER).a("spark").a(0, 0).c("totem", "totem pop", "тотем", "тотем бессмертия", "счётчик тотемов").a(true).a());
    }
 
    public void b_method189(Entity entity5) {

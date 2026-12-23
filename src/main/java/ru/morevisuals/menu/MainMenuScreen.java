@@ -331,7 +331,7 @@ public final class MainMenuScreen extends Screen {
       this.mx = this.mx + (amount20 - this.mx) * Math.min(1.0F, amount16 * 10.0F);
       this.su = this.su + amount16 * 9.0F * this.mx;
       float amount21 = this.bl.eg * this.width;
-      float amount22 = Math.max(-1.0F, Math.min(1.0F, (float)((this.a_recovered1.l - amount21) / (this.width * 0.35999999999999993)))) * 0.62F;
+      float amount22 = Math.max(-1.0F, Math.min(1.0F, (float)((amount21 - this.a_recovered1.l) / (this.width * 0.35999999999999993)))) * 0.62F;
       float amount23 = false ? 0.5F : -0.42000002F;
       float amount24 = this.mx > 0.3F ? (this.bl.bo < this.bl.eg ? -1.3500001F : 1.3500001F) : amount23 + (amount22 - amount23) * 0.21999998F;
       this.qt = this.qt + (amount24 - this.qt) * Math.min(1.0F, amount16 * (this.mx > 0.3F ? 9.0F : 4.0F));

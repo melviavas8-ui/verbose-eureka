@@ -69,7 +69,7 @@ public final class ArmorFeature extends Feature implements HudRenderer {
       this.f_recovered2 = VanillaHudLayout.a(
          configManager,
          this.featureId(),
-         VanillaHudLayout.Mode.Y,
+         VanillaHudLayout.Mode.FREE,
          44.0F,
          154.0F,
          (amount11, amount12, amount13) -> new float[]{this.ba.a() == ArmorFeature.Mode.LEFT ? 0.0F : amount11 - 44.0F * amount13, (amount12 - 154.0F * amount13) / 2.0F}

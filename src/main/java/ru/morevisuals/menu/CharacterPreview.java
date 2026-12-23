@@ -28,7 +28,7 @@ public final class CharacterPreview {
       float amount8 = fa == 0L ? 0.0F : Math.min(0.05F, (float)(timestamp - fa) / 1.0E9F);
       fa = timestamp;
       kp += amount8;
-      float amount9 = Math.max(-1.0F, Math.min(1.0F, (amount4 - amount) / (amount6 * 0.36000004F))) * 0.62F;
+      float amount9 = Math.max(-1.0F, Math.min(1.0F, (amount - amount4) / (amount6 * 0.36000004F))) * 0.62F;
       float amount10 = -0.29999998F;
       if (ClientSettings.bc) {
          amount9 = amount10;

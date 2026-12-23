@@ -152,7 +152,7 @@ public final class WatermarkFeature extends Feature implements HudRenderer {
    @Override
    protected void a(ConfigManager configManager) {
       this.cf = (SettingTypes.BooleanSetting)configManager.a_method105(new SettingTypes.BooleanSetting(this.featureId() + ".nick", true));
-      this.b = VanillaHudLayout.a(configManager, this.featureId(), VanillaHudLayout.Mode.X, 330.0F, 30.0F, (amount14, amount15, amount16) -> new float[]{(amount14 - 330.0F * amount16) / 2.0F, 0.0F})
+      this.b = VanillaHudLayout.a(configManager, this.featureId(), VanillaHudLayout.Mode.FREE, 330.0F, 30.0F, (amount14, amount15, amount16) -> new float[]{(amount14 - 330.0F * amount16) / 2.0F, 0.0F})
          .a(() -> !ClientRuntime.a_method249().c("hud.island") || aw());
    }
 

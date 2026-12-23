@@ -61,7 +61,7 @@ public final class KillEffectFeature extends Feature {
    public KillEffectFeature() {
       super(
          FeatureDescriptor.b("combat.kill_effect")
-            .a(FeatureCategory.COMBAT)
+            .a(FeatureCategory.RENDER)
             .a("sparkles")
             .a(1, 1)
             .c(

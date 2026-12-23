@@ -47,6 +47,34 @@ public final class MvBridge {
     private static final Map<String, Runnable> PULL = new HashMap<>();
     private static boolean syncing;
 
+    private static final Map<String, String> RUSSIAN = new HashMap<>();
+
+    static {
+        String table = "Mode=Режим|Color=Цвет|Speed=Скорость|Size=Размер|Distance=Дистанция|Targets=Цели|Strength=Сила|Range=Радиус действия|Radius=Радиус|Lifetime=Время жизни|Brightness=Яркость|Volume=Громкость|Self=На себе|Rise Speed=Скорость подъёма|Players=Игроки|Max Distance=Макс. дистанция|Glow=Свечение|Delay=Задержка|Color Mode=Режим цвета|Attack Range=Дистанция атаки|Wobble=Колебание|Triggers=Срабатывания|Through Walls=Сквозь стены|Style=Стиль|Smoothness=Плавность|Smart Crits=Умные криты|Shader Mode=Режим шейдера|Server=Сервер|Second Item=Второй предмет|Saturation=Насыщенность|Render=Отрисовка|Pulse Speed=Скорость пульсации|Priority=Приоритет|Only Items=Только предметы|Name=Имя|Length=Длина|Invisible=Невидимые|Health=Здоровье|Friends=Друзья|Friend Color=Цвет друзей|First Item=Первый предмет|Duration=Длительность|Attack Delay=Задержка атаки|Animation=Анимация|Alpha=Прозрачность|World Spread=Разброс|World Lifetime=Время жизни в мире|World Count=Количество|Wind=Ветер|Weather=Погода|Wave Color=Цвет волны|Wall Check=Проверка стен|Vertical=По вертикали|Trail Length=Длина следа|Totem Volume=Громкость тотема|Totem Sound=Звук тотема|Totem Color=Цвет тотема|Tint=Оттенок|Tint Color=Цвет оттенка|Time=Время|Theme Color=Цвет темы|Text Color=Цвет текста|Target Range=Дистанция цели|FOV=Угол обзора|Only Weapon=Только с оружием|Only Players=Только игроки|No Inventory Aim=Не целиться в инвентаре|Only Armored=Только в броне|Ignore Naked=Игнорировать без брони|Preset=Пресет|Look Range=Дистанция наведения|Keep Range=Держать дистанцию|Options=Опции|Auto Place=Автоустановка|Place Delay=Задержка установки|Return Item=Возвращать предмет|Return Slot=Возвращать слот|Smart=Умный режим|Golden Hearts=Золотые сердца|Double Crystal=Двойной кристалл|Aim Speed=Скорость наводки|Silent Aim=Скрытая наводка|Smooth Aim=Плавная наводка|Mobs=Мобы|Animals=Животные|Naked Players=Игроки без брони|Armor Stands=Стойки для брони|Crystal=Кристалл|Fall=Падение|Elytra=Элитры|Mace=Булава|Pause While Using=Пауза при использовании|Ignore Walls=Игнорировать стены|Sound Type=Тип звука|Pitch=Высота звука|Search Typing=Звук набора|Slider=Звук ползунка|Switch Category=Звук смены категории|No Settings=Звук без настроек|Button=Звук кнопки|Opening=Звук открытия|Closing=Звук закрытия|Unknown Command=Неизвестная команда|Language=Язык|Theme=Тема|Width=Ширина|Height=Высота|Count=Количество|Amount=Количество|Intensity=Интенсивность|Offset=Смещение|Scale=Масштаб|Opacity=Непрозрачность|Thickness=Толщина|Sound=Звук|Effect=Эффект|Enabled=Включено|Only Sword=Только меч|Fill=Заливка|Outline=Контур|Background=Фон|Smooth=Плавно|Glass Blur=Размытие стекла|Glass Refraction=Преломление стекла|Glass Frost=Матовость стекла|Type=Тип|Key=Клавиша";
+        for (String pair : table.split("\\|")) {
+            int eq = pair.indexOf('=');
+            RUSSIAN.put(pair.substring(0, eq), pair.substring(eq + 1));
+        }
+    }
+
+    /** Russian label for a Daamky setting; unknown names are shown as they are. */
+    private static String russian(String name) {
+        return RUSSIAN.getOrDefault(name, name);
+    }
+
+    private static String fixedName(String id) {
+        return switch (id) {
+            case "player.aura" -> "Player Glow";
+            case "player.swing" -> "Swing Animation New";
+            case "player.aspect" -> "Aspect Ratio New";
+            case "player.hand_shader" -> "Shader Hand New";
+            case "world.block_outline" -> "Block Overlay New";
+            case "world.norender" -> "No Render New";
+            case "ui.hotbar" -> "CustomHotbar New";
+            default -> null;
+        };
+    }
+
     private MvBridge() {
     }
 
@@ -68,10 +96,14 @@ public final class MvBridge {
                 if (id.equals("ui.main_menu") || id.contains("kill") || id.startsWith("daamky.")) continue;
                 try {
                     String name = text(en, "morevisuals.feature." + id, pretty(id.substring(id.indexOf('.') + 1)));
-                    if (duplicate(taken, name, id)) name = name + " New";
+                    String fixed = fixedName(id);
+                    if (fixed != null) name = fixed;
+                    else if (duplicate(taken, name, id)) name = name + " New";
                     while (modules.getByName(name).isPresent()) name = name + " New";
                     String desc = text(ru, "morevisuals.feature." + id + ".desc", text(ru, "morevisuals.feature." + id, name));
-                    modules.register(new MvModule(name, desc, category(id), registry, config, id, en, ru));
+                    String english = text(en, "morevisuals.feature." + id + ".desc", name);
+                    modules.register(new MvModule(name, english, category(id), registry, config, id, en, ru));
+                    Translations.DAAMKY.put("morevisuals.feature." + id, name);
                 } catch (Throwable t) {
                     System.err.println("[Daamky] module bridge failed for " + id + ": " + t);
                 }
@@ -81,6 +113,11 @@ public final class MvBridge {
                 modules.register(new MvOpener());
             }
 
+            // Not bridged as a module, but listed by the exiled screen: give it its own name.
+            Translations.DAAMKY.put("morevisuals.feature.combat.kill_effect", "KillEffect2");
+            if (modules.getByName("GUI Blur").isEmpty()) {
+                modules.register(new MvBlur(config));
+            }
             exposeDaamky(registry, config, modules);
 
             // MoreVisuals -> Daamky: reflect changes made in the MoreVisuals screens.
@@ -101,7 +138,7 @@ public final class MvBridge {
     private static void exposeDaamky(FeatureRegistry registry, ConfigManager config, ModuleManager modules) {
         Set<String> ids = new HashSet<>();
         for (Module module : new ArrayList<>(modules.getModules())) {
-            if (module instanceof MvModule || module instanceof MvOpener) continue;
+            if (module instanceof MvModule) continue;
             try {
                 String slug = module.getName().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_");
                 String id = "daamky.m_" + slug;
@@ -135,7 +172,7 @@ public final class MvBridge {
         Translations.DAAMKY.put("morevisuals.feature." + id, module.getName());
         Translations.DAAMKY.put("morevisuals.feature." + id + ".desc", module.getDescription());
         registry.a(new DaamkyFeature(FeatureDescriptor.b(id)
-                .a(featureCategory(module.getCategory()))
+                .a(module.getName().equals("Appearance") ? FeatureCategory.SETTINGS : featureCategory(module.getCategory()))
                 .a("dot")
                 .a(0, 0)
                 .b(false)
@@ -154,33 +191,33 @@ public final class MvBridge {
             String sid = id + ".s" + (index++);
             if (setting instanceof BooleanSetting b) {
                 var mv = config.a_method105(new SettingTypes.BooleanSetting(sid, b.getValue()));
-                link(mv, setting, sid, b.getName(), () -> mv.a_method80(b.getValue()), () -> b.setValue((Boolean) mv.a()));
+                link(mv, setting, sid, russian(b.getName()), () -> mv.a_method80(b.getValue()), () -> b.setValue((Boolean) mv.a()));
                 b.addListener((x, o, n) -> sync(() -> mv.a_method80(n)));
             } else if (setting instanceof NumberSetting num) {
                 var mv = config.a_method105(new SettingTypes.FloatSetting(sid, (float) num.getMin(), (float) num.getMax(),
                         num.getValue().floatValue(), (float) num.getStep()));
-                link(mv, setting, sid, num.getName(), () -> mv.a_method80(num.getValue().floatValue()),
+                link(mv, setting, sid, russian(num.getName()), () -> mv.a_method80(num.getValue().floatValue()),
                         () -> num.setValue((double) (Float) mv.a()));
                 num.addListener((x, o, n) -> sync(() -> mv.a_method80(n.floatValue())));
             } else if (setting instanceof ModeSetting mode) {
                 var mv = config.a_method105(new SettingTypes.ListSetting(sid, mode.getModes(), mode.getValue()));
-                link(mv, setting, sid, mode.getName(), () -> mv.a_method80(mode.getValue()), () -> mode.setValue((String) mv.a()));
+                link(mv, setting, sid, russian(mode.getName()), () -> mv.a_method80(mode.getValue()), () -> mode.setValue((String) mv.a()));
                 mode.addListener((x, o, n) -> sync(() -> mv.a_method80(n)));
             } else if (setting instanceof ColorSetting color) {
                 var mv = config.a_method105(new SettingTypes.ColorSetting(sid, color.getValue().getRGB()));
-                link(mv, setting, sid, color.getName(), () -> mv.a_method80(color.getValue().getRGB()),
+                link(mv, setting, sid, russian(color.getName()), () -> mv.a_method80(color.getValue().getRGB()),
                         () -> color.setValue(new Color((Integer) mv.a(), true)));
                 color.addListener((x, o, n) -> sync(() -> mv.a_method80(n.getRGB())));
             } else if (setting instanceof StringSetting text) {
                 var mv = config.a_method105(new SettingTypes.StringSetting(sid, text.getValue(), 256));
-                link(mv, setting, sid, text.getName(), () -> mv.a_method80(text.getValue()), () -> text.setValue((String) mv.a()));
+                link(mv, setting, sid, russian(text.getName()), () -> mv.a_method80(text.getValue()), () -> text.setValue((String) mv.a()));
                 text.addListener((x, o, n) -> sync(() -> mv.a_method80(n)));
             } else if (setting instanceof MultiModeSetting multi) {
                 int option = 0;
                 for (String name : multi.getModes()) {
                     String oid = sid + "_" + (option++);
                     var mv = config.a_method105(new SettingTypes.BooleanSetting(oid, multi.isSelected(name)));
-                    link(mv, setting, oid, multi.getName() + ": " + name, () -> mv.a_method80(multi.isSelected(name)),
+                    link(mv, setting, oid, russian(multi.getName()) + ": " + russian(name), () -> mv.a_method80(multi.isSelected(name)),
                             () -> multi.setSelected(name, (Boolean) mv.a()));
                     multi.addListener((x, o, n) -> sync(() -> mv.a_method80(multi.isSelected(name))));
                 }
@@ -199,7 +236,7 @@ public final class MvBridge {
     private static final class KeybindSettingHolder {
         static void link(ConfigManager config, Module module, daamky.ua.api.settings.impl.BindSetting bind, String sid) {
             var mv = config.a_method105(new SettingTypes.KeybindSetting(sid));
-            Translations.DAAMKY.put("morevisuals.setting." + sid, "Bind");
+            Translations.DAAMKY.put("morevisuals.setting." + sid, "Клавиша");
             Runnable push = () -> {
                 KeyBind key = module.getBind();
                 mv.a_method80(key != null && key.getType() == InputType.KEYBOARD ? key.getCode() : -1);
@@ -240,7 +277,7 @@ public final class MvBridge {
         if (id.contains("sprint")) return ModuleCategory.MOVEMENT;
         String group = id.substring(0, Math.max(0, id.indexOf('.')));
         return switch (group) {
-            case "combat" -> ModuleCategory.COMBAT;
+            case "combat" -> ModuleCategory.VISUAL;
             case "player" -> ModuleCategory.PLAYER;
             case "ui", "system" -> ModuleCategory.MISC;
             default -> ModuleCategory.VISUAL;
@@ -286,6 +323,38 @@ public final class MvBridge {
             b.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
         }
         return b.toString();
+    }
+
+    /** Blurred glass behind the MoreVisuals interface: looks nicer, costs a lot of FPS. */
+    private static final class MvBlur extends Module {
+        private final SettingTypes.BooleanSetting saved;
+
+        MvBlur(ConfigManager config) {
+            super("GUI Blur", "Blurred glass behind the interface. Costs FPS.", ModuleCategory.MISC);
+            saved = (SettingTypes.BooleanSetting) config.a_method105(new SettingTypes.BooleanSetting("system.daamky_blur", false));
+            sync(() -> setEnabled((Boolean) saved.a()));
+            ru.morevisuals.blur.BlurPyramid.daamkyBlur = (Boolean) saved.a();
+        }
+
+        @Override
+        public boolean shouldRestoreEnabledState() {
+            return false;
+        }
+
+        @Override
+        protected void onEnable() {
+            apply(true);
+        }
+
+        @Override
+        protected void onDisable() {
+            apply(false);
+        }
+
+        private void apply(boolean on) {
+            ru.morevisuals.blur.BlurPyramid.daamkyBlur = on;
+            if (saved != null) saved.a_method80(on);
+        }
     }
 
     /** Opens the MoreVisuals screen (HUD layout editor and extra options) in any GUI style. */

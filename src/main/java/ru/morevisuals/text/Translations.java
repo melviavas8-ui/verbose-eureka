@@ -89,6 +89,14 @@ public final class Translations {
          return runtime;
       }
 
+      // Daamky: module names and descriptions stay English, only settings are translated.
+      if (text5.startsWith("morevisuals.feature.")) {
+         String english = (String)b(Translations.Mode.EN).get(text5);
+         if (english != null) {
+            return english;
+         }
+      }
+
       String text6 = (String)b(a).get(text5);
       if (text6 == null) {
          text6 = (String)b(a == Translations.Mode.RU ? Translations.Mode.EN : Translations.Mode.RU).get(text5);

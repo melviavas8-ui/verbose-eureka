@@ -95,7 +95,7 @@ public final class TrajectoryFeature extends Feature implements HudRenderer {
    public TrajectoryFeature() {
       super(
          FeatureDescriptor.b("combat.trajectory")
-            .a(FeatureCategory.COMBAT)
+            .a(FeatureCategory.RENDER)
             .a("target")
             .a(0, 0)
             .a(new PolicyCapability[]{PolicyCapability.TRAJECTORY})

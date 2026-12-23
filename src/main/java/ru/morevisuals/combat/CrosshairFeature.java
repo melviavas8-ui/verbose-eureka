@@ -88,7 +88,7 @@ public final class CrosshairFeature extends Feature implements HudRenderer {
    }
 
    public CrosshairFeature() {
-      super(FeatureDescriptor.b("combat.crosshair").a(FeatureCategory.COMBAT).a("crosshair").a(0, 0).c("crosshair", "кроссхейр", "прицел", "перекрестие").a());
+      super(FeatureDescriptor.b("combat.crosshair").a(FeatureCategory.RENDER).a("crosshair").a(0, 0).c("crosshair", "кроссхейр", "прицел", "перекрестие").a());
       this.at = SpringAnimation.b(0.0F, SpringPreset.SNAPPY);
    }
 

@@ -79,7 +79,7 @@ public final class HitSoundFeature extends Feature {
    }
 
    public HitSoundFeature() {
-      super(FeatureDescriptor.b("combat.hit_sound").a(FeatureCategory.COMBAT).a("wave").a(0, 0).c("hit sound", "hitsound", "звук удара", "хитсаунд", "звуки").a());
+      super(FeatureDescriptor.b("combat.hit_sound").a(FeatureCategory.RENDER).a("wave").a(0, 0).c("hit sound", "hitsound", "звук удара", "хитсаунд", "звуки").a());
    }
 
    @Override

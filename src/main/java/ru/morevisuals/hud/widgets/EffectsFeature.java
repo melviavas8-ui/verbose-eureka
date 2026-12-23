@@ -68,7 +68,7 @@ public final class EffectsFeature extends Feature implements HudRenderer {
    @Override
    protected void a(ConfigManager configManager) {
       this.cn = (SettingTypes.BooleanSetting)configManager.a_method105(new SettingTypes.BooleanSetting(this.featureId() + ".hide_vanilla", true));
-      this.d = VanillaHudLayout.a(configManager, this.featureId(), VanillaHudLayout.Mode.Y, 150.0F, 66.0F, (amount2, amount3, amount4) -> new float[]{amount2 - 150.0F * amount4, amount3 * 0.3F});
+      this.d = VanillaHudLayout.a(configManager, this.featureId(), VanillaHudLayout.Mode.FREE, 150.0F, 66.0F, (amount2, amount3, amount4) -> new float[]{amount2 - 150.0F * amount4, amount3 * 0.3F});
    }
 
    @Override

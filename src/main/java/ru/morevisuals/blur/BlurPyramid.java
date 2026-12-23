@@ -133,8 +133,11 @@ public final class BlurPyramid {
       this.a_recovered2 = null;
    }
 
+   /** Daamky: the blurred backdrop is very expensive on phones, so it is off by default. */
+   public static volatile boolean daamkyBlur;
+
    public TextureSetup c() {
-      if (this.co) {
+      if (!daamkyBlur || this.co) {
          return null;
       }
 
@@ -160,7 +163,7 @@ public final class BlurPyramid {
    }
 
    public void ei() {
-      if (this.an && !this.co) {
+      if (daamkyBlur && this.an && !this.co) {
          RenderBudget.a(RenderBudget.np, ProfilingStage.POST_WORLD);
 
          try {

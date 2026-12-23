@@ -71,7 +71,7 @@ public final class BindsFeature extends Feature implements HudRenderer {
    @Override
    protected void a(ConfigManager configManager) {
       this.r = (SettingTypes.EnumSetting)configManager.a_method105(new SettingTypes.EnumSetting(this.featureId() + ".mode", BindsFeature.Mode.class, BindsFeature.Mode.BINDS));
-      this.k = VanillaHudLayout.a(configManager, this.featureId(), VanillaHudLayout.Mode.Y, 140.0F, 57.0F, (amount, amount2, amount3) -> new float[]{amount - 140.0F * amount3, amount2 * 0.7F - 28.5F * amount3});
+      this.k = VanillaHudLayout.a(configManager, this.featureId(), VanillaHudLayout.Mode.FREE, 140.0F, 57.0F, (amount, amount2, amount3) -> new float[]{amount - 140.0F * amount3, amount2 * 0.7F - 28.5F * amount3});
    }
 
    @Override

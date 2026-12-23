@@ -179,7 +179,7 @@ public final class HitmarkerFeature extends Feature implements HudRenderer {
    }
 
    public HitmarkerFeature() {
-      super(FeatureDescriptor.b("combat.hitmarker").a(FeatureCategory.COMBAT).a("crosshair").a(0, 0).c("hitmarker", "hit marker", "хитмаркер", "попадание", "маркер").a());
+      super(FeatureDescriptor.b("combat.hitmarker").a(FeatureCategory.RENDER).a("crosshair").a(0, 0).c("hitmarker", "hit marker", "хитмаркер", "попадание", "маркер").a());
       this.bg = new ArrayList();
    }
 

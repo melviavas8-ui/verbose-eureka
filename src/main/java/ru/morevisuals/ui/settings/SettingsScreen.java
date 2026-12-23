@@ -338,6 +338,10 @@ public final class SettingsScreen extends UiScreen {
    }
 
    private void b(FeatureCategory featureCategory5) {
+      if (this.e != featureCategory5) {
+         daamky.ua.api.module.impl.misc.ClientSounds.playSwitchCategorySound();
+      }
+
       this.e = featureCategory5;
       ScreenRouter.d(featureCategory5);
       this.qs = an.getOrDefault(featureCategory5, 0);
@@ -408,7 +412,11 @@ public final class SettingsScreen extends UiScreen {
                FeatureRegistry featureRegistry = ClientRuntime.a_method249();
                this.ae();
 
-               for (Feature feature7 : featureRegistry.b()) {
+               ArrayList<Feature> byName = new ArrayList<>(featureRegistry.b());
+               byName.sort((first, second) -> Translations.y("morevisuals.feature." + first.featureId())
+                  .compareToIgnoreCase(Translations.y("morevisuals.feature." + second.featureId())));
+
+               for (Feature feature7 : byName) {
                   if (feature7.descriptor().c == this.e) {
                      boolean enabled2 = featureRegistry.l(feature7.featureId());
                      if ((this.qs != 1 || enabled2) && (this.qs != 2 || !enabled2)) {
@@ -812,17 +820,6 @@ public final class SettingsScreen extends UiScreen {
             listItems.add(() -> option);
          }
 
-         if (listSetting.options.size() > 4) {
-            return new ChoiceControl(
-                  supplier2,
-                  listItems,
-                  index -> 0x7C8CFF,
-                  () -> Math.max(0, listSetting.options.indexOf(listSetting.a())),
-                  index -> listSetting.a_method80(listSetting.options.get(index))
-               )
-               .a();
-         }
-
          SliderControl listControl = new SliderControl(
             supplier2, listItems, () -> Math.max(0, listSetting.options.indexOf(listSetting.a())), index -> listSetting.a_method80(listSetting.options.get(index))
          );
@@ -1221,7 +1218,7 @@ public final class SettingsScreen extends UiScreen {
    private final class Entry extends Element {
       private final SpringAnimation bg;
       private boolean v;
-      private final SpringAnimation m = SpringAnimation.b(0.0F, SpringPreset.BOUNCY);
+      private final SpringAnimation m = SpringAnimation.b(0.0F, SpringPreset.SNAPPY);
 
       @Override
       protected void e(UiContext uiContext) {
@@ -1240,7 +1237,7 @@ public final class SettingsScreen extends UiScreen {
       }
 
       private Entry() {
-         this.bg = SpringAnimation.b(0.0F, SpringPreset.BOUNCY);
+         this.bg = SpringAnimation.b(0.0F, SpringPreset.SNAPPY);
       }
 
       @Override

@@ -173,7 +173,7 @@ public final class HitParticlesFeature extends Feature {
 
    public HitParticlesFeature() {
       super(
-         FeatureDescriptor.b("combat.hit_particles").a(FeatureCategory.COMBAT).a("sparkles").a(1, 1).c("hit particles", "hitparticles", "партиклы", "частицы", "искры").a(true).a()
+         FeatureDescriptor.b("combat.hit_particles").a(FeatureCategory.RENDER).a("sparkles").a(1, 1).c("hit particles", "hitparticles", "партиклы", "частицы", "искры").a(true).a()
       );
    }
 

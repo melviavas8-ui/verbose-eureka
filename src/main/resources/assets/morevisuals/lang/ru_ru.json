@@ -641,7 +641,7 @@
   "morevisuals.hudpart.game.bossbar": "Боссбар",
   "morevisuals.hudpart.game.scoreboard": "Табло",
   "morevisuals.hudpart.ui.hotbar": "Хотбар",
-  "morevisuals.hudedit.hint": "Перетаскивай элементы · Alt — без привязки · стрелки — точно · Delete — на место",
+  "morevisuals.hudedit.hint": "Перетащи элемент пальцем",
   "morevisuals.hudedit.reset": "Сбросить всё",
   "morevisuals.hudedit.done": "Готово",
   "morevisuals.hudedit.home": "на своём месте",

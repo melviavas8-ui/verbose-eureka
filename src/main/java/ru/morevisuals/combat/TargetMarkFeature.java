@@ -356,7 +356,7 @@ public final class TargetMarkFeature extends Feature {
    public TargetMarkFeature() {
       super(
          FeatureDescriptor.b("combat.target_mark")
-            .a(FeatureCategory.COMBAT)
+            .a(FeatureCategory.RENDER)
             .a("target")
             .a(0, 1)
             .c("target esp", "targetesp", "esp цели", "метка", "призраки", "кольцо цели")

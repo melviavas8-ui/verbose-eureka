@@ -58,7 +58,7 @@ public final class HitColorFeature extends Feature {
    }
 
    public HitColorFeature() {
-      super(FeatureDescriptor.b("combat.hit_color").a(FeatureCategory.COMBAT).a("drop").a(0, 0).c("hit color", "hitcolor", "damage color", "цвет урона", "цвет удара").a());
+      super(FeatureDescriptor.b("combat.hit_color").a(FeatureCategory.RENDER).a("drop").a(0, 0).c("hit color", "hitcolor", "damage color", "цвет урона", "цвет удара").a());
    }
 
    private static void h(int value) {
