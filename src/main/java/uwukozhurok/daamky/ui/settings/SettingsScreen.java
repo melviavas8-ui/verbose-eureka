@@ -75,6 +75,7 @@ import uwukozhurok.daamky.ui.layout.GridLayout;
 import uwukozhurok.daamky.ui.layout.SizeSpec;
 import uwukozhurok.daamky.ui.layout.UiScreen;
 import uwukozhurok.daamky.ui.layout.LayoutMetrics;
+import uwukozhurok.daamky.ui.layout.HitTest;
 import uwukozhurok.daamky.ui.navigation.ScreenRouter;
 import uwukozhurok.daamky.cosmetics.wardrobe.WardrobeScreen;
 import uwukozhurok.daamky.performance.BudgetFeature;
@@ -231,10 +232,11 @@ public final class SettingsScreen extends UiScreen {
       Element element = new Element().a(FlexLayout.a(16.0F)).setPadding(20.0F, 24.0F);
       Element element2 = element.c(new Element().a(FlexLayout.b(0.0F).a(ElementStyle.Alignment.CENTER).a(FlexLayout.Alignment.CENTER)));
       element2.c(this.i_method123());
-      Element element3 = element.c(new Element().a(FlexLayout.b(24.0F)).a(SizeSpec.b));
-      element3.c(this.c());
-      SettingsScreen.Entry8 entry8 = (SettingsScreen.Entry8)element3.c(new SettingsScreen.Entry8());
-      entry8.b(SizeSpec.b(0.3F)).a(SizeSpec.b);
+      Element element3 = element.c(new Element().a(SizeSpec.b).b(SizeSpec.b));
+      Element navigation = element3.c(this.categoryRail());
+      Element content = element3.c(this.c());
+      Element character = element3.c(new SettingsScreen.Entry8());
+      element3.a(new AtelierLayout(navigation, content, character));
       Element element4 = element.c(new Element().a(FlexLayout.b(0.0F).a(ElementStyle.Alignment.CENTER)));
       element4.c(new Element().b(SizeSpec.a(0.0F)).b(1.0F));
       PanelControl panelControl = (PanelControl)element4.c(PanelControl.a(GlassStyle.b, 999.0F));
@@ -253,21 +255,77 @@ public final class SettingsScreen extends UiScreen {
       element6.c(new SettingsScreen.Entry10(18.0F));
       element6.c(SpacerControl.a("Daamky", a_recovered1, -788999));
       panelControl2.c(new Element().setSize(1.0F, 22.0F));
-      SettingsScreen.Entry entry = (SettingsScreen.Entry)panelControl2.c(new SettingsScreen.Entry());
-      entry.a(FlexLayout.b(2.0F).a(ElementStyle.Alignment.CENTER));
-
-      for (FeatureCategory featureCategory3 : FeatureCategory.values()) {
-         SettingsScreen.Entry2 entry2 = (SettingsScreen.Entry2)entry.c(new SettingsScreen.Entry2(featureCategory3));
-         this.h_recovered1.add(entry2);
-      }
-
-      panelControl2.c(new Element().setSize(1.0F, 22.0F));
       SettingsScreen.Entry6 entry6 = (SettingsScreen.Entry6)panelControl2.c(new SettingsScreen.Entry6());
       entry6.a(FlexLayout.b(0.0F));
       ((TextInputControl)entry6.c(this.a_method122())).b(SizeSpec.a(250.0F));
       panelControl2.c(new Element().setSize(1.0F, 22.0F));
       panelControl2.c(this.j());
       return panelControl2;
+   }
+
+   private Element categoryRail() {
+      Element rail = new Element() {
+         @Override
+         protected void e(UiContext context) {
+            float scale = context.gr;
+            float x = this.bounds.tx * scale;
+            float y = this.bounds.nt * scale;
+            float width = this.bounds.qu * scale;
+            float height = this.bounds.mj * scale;
+            if (width <= 0.0F || height <= 0.0F) return;
+            int accent = 0xFF000000 | ThemeColors.nh & 0xFFFFFF;
+            int top = ThemeColors.a(0xE51B2330, accent, 0.09F);
+            context.a.a(x, y, width, height, 17.0F * scale, top, 0xE5101622, 0, false);
+            context.a.a(x, y, width, height, 17.0F * scale, scale, ThemeColors.w(35));
+         }
+      }.a(FlexLayout.a(0.0F)).setPadding(8.0F, 6.0F);
+
+      Element items = new Element().a(FlexLayout.a(5.0F)).setPadding(2.0F, 3.0F);
+      this.h_recovered1.clear();
+      for (FeatureCategory category : FeatureCategory.values()) {
+         if (category == FeatureCategory.SETTINGS) {
+            // In a tall window Settings is anchored below the navigation group; on short
+            // windows this spacer becomes zero and the whole list remains scrollable.
+            items.c(new Element().a(SizeSpec.b).b(1.0F));
+         }
+         SettingsScreen.Entry2 entry = (SettingsScreen.Entry2)items.c(new SettingsScreen.Entry2(category));
+         this.h_recovered1.add(entry);
+      }
+      rail.c(new ScrollContainer(items) {
+         private float previousWidth = -1.0F;
+         private float previousHeight = -1.0F;
+
+         @Override
+         protected void r_method50() {
+            super.r_method50();
+            if (previousWidth != this.bounds.qu || previousHeight != this.bounds.mj) {
+               previousWidth = this.bounds.qu;
+               previousHeight = this.bounds.mj;
+               revealCurrentCategory();
+            }
+         }
+      }).a(SizeSpec.b).b(SizeSpec.b);
+      return rail;
+   }
+
+   private void revealCurrentCategory() {
+      if (this.e.ordinal() < this.h_recovered1.size()) {
+         Entry2 entry = this.h_recovered1.get(this.e.ordinal());
+         if (entry.bounds.mj > 0.0F) entry.ex();
+      }
+   }
+
+   private static Icon categoryIcon(FeatureCategory category) {
+      return switch (category) {
+         case COMBAT -> Icon.SWORD;
+         case MOVEMENT -> Icon.BARS;
+         case RENDER -> Icon.GLOBE;
+         case PLAYER -> Icon.USER;
+         case MISC -> Icon.WINDOW;
+         case HVH -> Icon.CROSSHAIR;
+         case COSMETICS -> Icon.HAT;
+         case SETTINGS -> Icon.GEAR;
+      };
    }
 
    private TextInputControl a_method122() {
@@ -367,6 +425,7 @@ public final class SettingsScreen extends UiScreen {
       }
 
       this.e = featureCategory5;
+      this.revealCurrentCategory();
       ScreenRouter.d(featureCategory5);
       this.qs = an.getOrDefault(featureCategory5, 0);
       this.fc();
@@ -1059,7 +1118,33 @@ public final class SettingsScreen extends UiScreen {
             }
          }
 
+         this.renderCategoryTooltip(context, amount4);
          this.c(context);
+      }
+   }
+
+   private void renderCategoryTooltip(GuiGraphics context, float opacity) {
+      // Render outside the rail's clipping area. The normal expanded navigation needs no tooltip.
+      if (this.a_recovered6 != null || this.am != 0L || this.c == null || !(this.c.a() instanceof Entry2 entry)
+         || !entry.needsTooltip() || !TextMetrics.a_method38(ax)) return;
+      Canvas canvas = new Canvas(context);
+      float scale = canvas.d(1.0F);
+      float[] bounds = HitTest.a_method47(entry);
+      String label = entry.cf();
+      float width = canvas.b(ax, label) + 22.0F * scale;
+      float height = 29.0F * scale;
+      float x = Math.max(2.0F, Math.min((bounds[0] + bounds[2] + 8.0F) * scale, canvas.r() - width - 2.0F));
+      float y = Math.max(2.0F, Math.min((bounds[1] + bounds[3] * 0.5F) * scale - height * 0.5F,
+         canvas.e() - height - 2.0F));
+      context.nextStratum();
+      float previous = Canvas.sa;
+      Canvas.sa = opacity;
+      try {
+         canvas.a(x, y, width, height, 8.0F * scale, 0xF5263043, 0xF5172030, 0, false);
+         canvas.a(x, y, width, height, 8.0F * scale, scale, ThemeColors.w(85));
+         canvas.a(ax, label, x + 11.0F * scale, canvas.a(ax, y + height * 0.5F), 0xFFF3F6FB);
+      } finally {
+         Canvas.sa = previous;
       }
    }
 
@@ -1275,63 +1360,19 @@ public final class SettingsScreen extends UiScreen {
       }
    }
 
-   private final class Entry extends Element {
-      private final SpringAnimation bg;
-      private boolean v;
-      private final SpringAnimation m = SpringAnimation.b(0.0F, SpringPreset.SNAPPY);
-
-      @Override
-      protected void e(UiContext uiContext) {
-         if (this.v) {
-            float amount24 = uiContext.gr;
-            float amount25 = this.bounds.nt;
-            float amount26 = this.bounds.mj;
-            uiContext.a.a(this.m.eg * amount24, amount25 * amount24, this.bg.eg * amount24, amount26 * amount24, amount26 * 0.5F * amount24, 704643071, 268435455, 0, false);
-            float amount27 = Math.min(14.0F, Math.abs(this.m.jt) * 0.025000002F);
-            float amount28 = 18.0F + amount27;
-            float amount29 = this.m.eg + this.bg.eg * 0.5F - amount28 * 0.5F;
-            float amount30 = amount25 + amount26 - 5.0F;
-            uiContext.a.b(amount29 * amount24, amount30 * amount24, amount28 * amount24, 3.5F * amount24, 1.75F * amount24, ThemeColors.w(179), 6.0F);
-            uiContext.a.a(amount29 * amount24, amount30 * amount24, amount28 * amount24, 3.5F * amount24, 1.75F * amount24, ThemeColors.ws, ThemeColors.jh, 40, false);
-         }
-      }
-
-      private Entry() {
-         this.bg = SpringAnimation.b(0.0F, SpringPreset.SNAPPY);
-      }
-
-      @Override
-      public void p_method191(float amount31) {
-         SettingsScreen.Entry2 entry22 = null;
-
-         for (SettingsScreen.Entry2 entry23 : SettingsScreen.this.h_recovered1) {
-            if (entry23.b_recovered2 == SettingsScreen.this.e) {
-               entry22 = entry23;
-            }
-         }
-
-         if (entry22 != null) {
-            if (!this.v) {
-               this.v = true;
-               this.m.a_method1(entry22.bounds.tx);
-               this.bg.a_method1(entry22.bounds.qu);
-            }
-
-            this.m.c(entry22.bounds.tx);
-            this.bg.c(entry22.bounds.qu);
-         }
-
-         this.m.s(amount31);
-         this.bg.s(amount31);
-         super.p_method191(amount31);
-      }
-   }
-
    private final class Entry2 extends Element {
       private float hover;
       private float selected;
       private final FocusRing i = new FocusRing();
       final FeatureCategory b_recovered2;
+      private final Icon icon;
+      private final String labelKey;
+      private int lastCount = -1;
+      private String countLabel = "";
+      private String measuredLabel = "";
+      private String displayedLabel = "";
+      private float measuredWidth = -1.0F;
+      private float measuredFontSize = -1.0F;
 
       @Override
       public String ci() {
@@ -1349,67 +1390,114 @@ public final class SettingsScreen extends UiScreen {
 
       Entry2(FeatureCategory featureCategory9) {
          this.b_recovered2 = featureCategory9;
+         this.icon = categoryIcon(featureCategory9);
+         this.labelKey = "qjangle.category." + featureCategory9.name().toLowerCase(Locale.ROOT);
          this.selected = featureCategory9 == SettingsScreen.this.e ? 1.0F : 0.0F;
          this.c(true);
-         this.a(SizeSpec.a(36.0F));
+         this.a(SizeSpec.a(43.0F)).b(SizeSpec.b);
       }
 
       @Override
-      protected void e(UiContext uiContext2) {
-         Canvas canvas4 = uiContext2.a;
-         float amount33 = uiContext2.gr;
-         boolean enabled11 = this.b_recovered2 == SettingsScreen.this.e;
-         float highlight = Math.max(this.hover * 0.65F, this.selected);
-         if (highlight > 0.01F) {
-            canvas4.a(
-               this.bounds.tx * amount33,
-               this.bounds.nt * amount33,
-               this.bounds.qu * amount33,
-               this.bounds.mj * amount33,
-               this.bounds.mj * 0.5F * amount33,
-               Canvas.a(352321535, highlight),
-               Canvas.a(218103807, highlight),
-               0,
-               false
-            );
+      protected void e(UiContext context) {
+         Canvas canvas = context.a;
+         float scale = context.gr;
+         float x = this.bounds.tx;
+         float y = this.bounds.nt;
+         float width = this.bounds.qu;
+         float height = this.bounds.mj;
+         boolean compact = width < 120.0F;
+         float selected = this.selected;
+         float hover = this.hover;
+         float emphasis = Math.max(hover * 0.55F, selected);
+
+         // Only inexpensive rounded rectangles; no per-category blur or glow pass.
+         if (emphasis > 0.01F) {
+            int top = ThemeColors.a(Canvas.a(0x12FFFFFF, emphasis), ThemeColors.w(48), selected);
+            int bottom = ThemeColors.a(Canvas.a(0x09FFFFFF, emphasis), ThemeColors.w(25), selected);
+            canvas.a(x * scale, y * scale, width * scale, height * scale, 10.0F * scale, top, bottom, 0, false);
+         }
+         if (selected > 0.01F) {
+            canvas.a(x * scale, y * scale, width * scale, height * scale, 10.0F * scale,
+               scale, ThemeColors.w(Math.round(74.0F * selected)));
+            // A slim edge follows the theme rather than using a hard-coded blue.
+            canvas.a((x + 2.0F) * scale, (y + 10.0F) * scale, 3.0F * scale, (height - 20.0F) * scale,
+               1.5F * scale, ThemeColors.w(Math.round(230.0F * selected)),
+               ThemeColors.w(Math.round(145.0F * selected)), 0, false);
          }
 
-         if (TextMetrics.a_method38(SettingsScreen.ax)) {
-            int value18 = SettingsScreen.this.e_method125(this.b_recovered2);
-            int value19 = ThemeColors.a(ThemeColors.ua, -788999, Math.max(this.hover, this.selected));
-            if (value18 == 0 && !enabled11) {
-               value19 = ThemeColors.na;
-            }
+         float iconSize = compact ? 21.0F : 19.0F;
+         float iconCenter = compact ? x + width * 0.5F : x + 23.0F;
+         int iconColor = ThemeColors.a(0xFF9CACBE, ThemeColors.ws, Math.max(hover * 0.35F, selected));
+         if (!compact) {
+            canvas.a((iconCenter - 14.0F) * scale, (y + (height - 28.0F) * 0.5F) * scale,
+               28.0F * scale, 28.0F * scale, 8.0F * scale,
+               ThemeColors.a(0x0BFFFFFF, ThemeColors.w(38), selected),
+               ThemeColors.a(0x06FFFFFF, ThemeColors.w(18), selected), 0, false);
+         }
+         canvas.a(this.icon, (iconCenter - iconSize * 0.5F) * scale,
+            (y + (height - iconSize) * 0.5F) * scale, iconSize * scale, iconColor);
 
-            canvas4.a(SettingsScreen.ax, this.cf(), (this.bounds.tx + 14.0F) * amount33, canvas4.a(SettingsScreen.ax, (this.bounds.r() - 1.0F) * amount33), value19);
-            if (value18 > 0 && TextMetrics.a_method38(SettingsScreen.b_recovered1)) {
-               String text31 = Integer.toString(value18);
-               float amount34 = TextMetrics.a(SettingsScreen.b_recovered1, text31);
-               float amount35 = Math.max(18.0F, amount34 + 10.0F);
-               float amount36 = this.bounds.ba() - 10.0F - amount35;
-               if (enabled11) {
-                  canvas4.b(amount36 * amount33, (this.bounds.r() - 9.0F) * amount33, amount35 * amount33, 18.0F * amount33, 9.0F * amount33, ThemeColors.w(128), 7.0F);
-                  canvas4.a(amount36 * amount33, (this.bounds.r() - 9.0F) * amount33, amount35 * amount33, 18.0F * amount33, 9.0F * amount33, ThemeColors.ws, ThemeColors.z, 50, false);
+         if (!compact && TextMetrics.a_method38(SettingsScreen.ax)) {
+            int count = SettingsScreen.this.e_method125(this.b_recovered2);
+            if (count != this.lastCount) {
+               this.lastCount = count;
+               this.countLabel = Integer.toString(count);
+            }
+            float textX = x + 45.0F;
+            float labelEnd = x + width - 10.0F;
+            float centerY = y + height * 0.5F;
+            if (TextMetrics.a_method38(SettingsScreen.b_recovered1)) {
+               float textWidth = TextMetrics.a(SettingsScreen.b_recovered1, this.countLabel);
+               float chipWidth = Math.max(22.0F, textWidth + 10.0F);
+               float chipX = x + width - chipWidth - 8.0F;
+               labelEnd = chipX - 7.0F;
+               if (selected > 0.01F) {
+                  canvas.a(chipX * scale, (centerY - 9.0F) * scale, chipWidth * scale, 18.0F * scale,
+                     6.0F * scale, ThemeColors.w(Math.round(54.0F * selected)),
+                     ThemeColors.w(Math.round(30.0F * selected)), 0, false);
                }
-
-               canvas4.a(
-                  SettingsScreen.b_recovered1,
-                  text31,
-                  (amount36 + (amount35 - amount34) * 0.5F) * amount33,
-                  canvas4.a(SettingsScreen.b_recovered1, this.bounds.r() * amount33),
-                  enabled11 ? ThemeColors.uy : ThemeColors.na
-               );
+               canvas.a(SettingsScreen.b_recovered1, this.countLabel, (chipX + (chipWidth - textWidth) * 0.5F) * scale,
+                  canvas.a(SettingsScreen.b_recovered1, centerY * scale), ThemeColors.a(0xFF8898AF, ThemeColors.ws, selected));
             }
+            String label = this.cf();
+            float available = Math.max(0.0F, labelEnd - textX);
+            // Keep translated names clear of the counter even with increased font scaling.
+            float fontSize = SettingsScreen.ax.size();
+            if (!label.equals(this.measuredLabel) || available != this.measuredWidth || fontSize != this.measuredFontSize) {
+               this.measuredLabel = label;
+               this.measuredWidth = available;
+               this.measuredFontSize = fontSize;
+               this.displayedLabel = fitCategoryLabel(label, available);
+            }
+            canvas.a(SettingsScreen.ax, this.displayedLabel, textX * scale,
+               canvas.a(SettingsScreen.ax, centerY * scale), ThemeColors.a(0xFFACB8CA, 0xFFF3F6FB, Math.max(hover, selected)));
          }
       }
 
       private String cf() {
-         return Translations.y("qjangle.category." + this.b_recovered2.name().toLowerCase(Locale.ROOT));
+         return Translations.y(this.labelKey);
+      }
+
+      private boolean needsTooltip() {
+         return this.bounds.qu < 120.0F || !this.measuredLabel.equals(this.displayedLabel);
+      }
+
+      private static String fitCategoryLabel(String label, float width) {
+         if (TextMetrics.a(SettingsScreen.ax, label) <= width) return label;
+         String ellipsis = "…";
+         if (TextMetrics.a(SettingsScreen.ax, ellipsis) > width) return "";
+         int end = label.length();
+         while (end > 0) {
+            end = label.offsetByCodePoints(end, -1);
+            String shortened = label.substring(0, end) + ellipsis;
+            if (TextMetrics.a(SettingsScreen.ax, shortened) <= width) return shortened;
+         }
+         return ellipsis;
       }
 
       @Override
-      protected void a(UiContext uiContext3) {
-         this.i.a(uiContext3, this.bounds, this.bounds.mj * 0.5F);
+      protected void a(UiContext context) {
+         this.i.a(context, this.bounds, 10.0F);
       }
 
       @Override
@@ -1435,13 +1523,9 @@ public final class SettingsScreen extends UiScreen {
       }
 
       @Override
-      protected void a(float amount37, float amount38, float[] values8) {
-         int value22 = SettingsScreen.this.e_method125(this.b_recovered2);
-         float amount39 = value22 > 0 && TextMetrics.a_method38(SettingsScreen.b_recovered1)
-            ? 6.0F + Math.max(18.0F, TextMetrics.a(SettingsScreen.b_recovered1, Integer.toString(value22)) + 10.0F)
-            : 0.0F;
-         values8[0] = 14.0F + (TextMetrics.a_method38(SettingsScreen.ax) ? TextMetrics.a(SettingsScreen.ax, this.cf()) : 60.0F) + amount39 + 12.0F;
-         values8[1] = 36.0F;
+      protected void a(float availableWidth, float availableHeight, float[] size) {
+         size[0] = 0.0F;
+         size[1] = 43.0F;
       }
    }
 
@@ -1583,37 +1667,7 @@ public final class SettingsScreen extends UiScreen {
          float amount53 = this.bounds.tx * amount52;
          float amount54 = this.bounds.nt * amount52;
          float amount55 = this.bounds.qu * amount52;
-         Icon icon2;
-         if (SettingsScreen.this.ej()) {
-            icon2 = Icon.SEARCH;
-         } else {
-            switch (SettingsScreen.this.e) {
-               case COMBAT:
-                  icon2 = Icon.SWORD;
-                  break;
-               case MOVEMENT:
-                  icon2 = Icon.BARS;
-                  break;
-               case RENDER:
-                  icon2 = Icon.GLOBE;
-                  break;
-               case PLAYER:
-                  icon2 = Icon.USER;
-                  break;
-               case MISC:
-                  icon2 = Icon.WINDOW;
-                  break;
-               case HVH:
-                  icon2 = Icon.CROSSHAIR;
-                  break;
-               case COSMETICS:
-                  icon2 = Icon.HAT;
-                  break;
-               default:
-                  icon2 = Icon.GEAR;
-            }
-         }
-
+         Icon icon2 = SettingsScreen.this.ej() ? Icon.SEARCH : categoryIcon(SettingsScreen.this.e);
          Icon icon3 = icon2;
          uiContext7.a.b(amount53 + amount55 * 0.2F, amount54 + amount55 * 0.2F, amount55 * 0.6F, amount55 * 0.6F, amount55 * 0.3F, ThemeColors.w(64), 10.0F);
          uiContext7.a.a(icon3, amount53, amount54, amount55, ThemeColors.a(ThemeColors.nh, -1, 0.12F));
@@ -1980,3 +2034,4 @@ public final class SettingsScreen extends UiScreen {
       }
    }
 }
+
