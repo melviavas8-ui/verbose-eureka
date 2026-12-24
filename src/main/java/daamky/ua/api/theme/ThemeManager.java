@@ -51,9 +51,13 @@ public final class ThemeManager {
 
    public static void select(String name) {
       ClientTheme theme = findExact(name);
-      if (theme != null && theme != current) {
-         current = theme;
-         saveTheme();
+      if (theme != null) {
+         if (theme != current) {
+            current = theme;
+            saveTheme();
+         }
+         // Also apply the persisted color on startup, when selection may already match.
+         uwukozhurok.daamky.system.ThemeFeature.appearanceChanged();
       }
    }
 
@@ -110,3 +114,4 @@ public final class ThemeManager {
       }
    }
 }
+

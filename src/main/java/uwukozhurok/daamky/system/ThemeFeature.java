@@ -1,6 +1,7 @@
 package uwukozhurok.daamky.system;
 
 import java.util.Locale;
+import daamky.ua.api.theme.ThemeManager;
 import uwukozhurok.daamky.core.ClientRuntime;
 import uwukozhurok.daamky.core.FeatureDescriptor;
 import uwukozhurok.daamky.core.FeatureCategory;
@@ -40,7 +41,9 @@ public final class ThemeFeature extends Feature {
       this.be_recovered2 = (SettingTypes.EnumSetting)configManager.a_method105(new SettingTypes.EnumSetting(this.featureId() + ".glass", ThemeFeature.Mode.class, ThemeFeature.Mode.DARK));
       this.k = (SettingTypes.EnumSetting)configManager.a_method105(new SettingTypes.EnumSetting(this.featureId() + ".backdrop", ThemeFeature.Mode2.class, ThemeFeature.Mode2.GLOW));
       this.s = (SettingTypes.BooleanSetting)configManager.a_method105(new SettingTypes.BooleanSetting(this.featureId() + ".lit", true));
-      this.aq.a(() -> this.ac.a() == ThemeFeature.Mode3.CUSTOM);
+      // Old Exiled-only colors stay readable in profiles, but Appearance is authoritative.
+      this.ac.a(() -> false);
+      this.aq.a(() -> false);
       // Keep the old persisted keys for existing profiles, but do not expose secret controls.
       this.ax.a(() -> false);
       this.i.a(() -> false);
@@ -65,8 +68,26 @@ public final class ThemeFeature extends Feature {
       super(FeatureDescriptor.b("system.theme").a(FeatureCategory.SETTINGS).a("drop").a(0, 0).b(false).a(true).c("theme", "тема", "цвет", "акцент", "accent", "colour").a());
    }
 
+   public static boolean isHiddenSetting(String key) {
+      return key.equals("system.theme.preset") || key.equals("system.theme.hue")
+         || key.equals("system.theme.shimmer") || key.equals("system.theme.second") || key.equals("system.theme.speed");
+   }
+
+   // Existing UI/command callers use the old method name for hidden theme keys.
    public static boolean isSecretSetting(String key) {
-      return key.equals("system.theme.shimmer") || key.equals("system.theme.second") || key.equals("system.theme.speed");
+      return isHiddenSetting(key);
+   }
+
+   /** Called by the shared Appearance palette, including changes made in Legacy/Darklayer. */
+   public static void appearanceChanged() {
+      if (ClientRuntime.u()
+         && ClientRuntime.a_method249().b(co) instanceof ThemeFeature theme
+         && theme.s != null && ClientRuntime.a_method249().c(co)) {
+         // Applies tint, glow and the new base accent without changing the secret shimmer mode.
+         theme.d(false);
+      } else {
+         ThemeColors.b(ThemeManager.current().accent().getRGB(), false);
+      }
    }
 
    /** The old shimmer value is the source of truth, so old RGB profiles can be disabled. */
@@ -141,15 +162,14 @@ public final class ThemeFeature extends Feature {
 
    @Override
    protected void ah() {
-      ThemeColors.b(0x6991FF, false);
+      ThemeColors.b(this.ax(), false);
       ThemeColors.yp = 0;
       ThemeColors.mb = 1.0F;
       ThemeColors.i(-1944972003);
    }
 
    public int ax() {
-      ThemeFeature.Mode3 mode3 = (ThemeFeature.Mode3)this.ac.a();
-      return mode3 == ThemeFeature.Mode3.CUSTOM ? ThemeColors.a((Float)this.aq.a() / 360.0F, 0.5199999F, 1.0F) & 16777215 : mode3.qk;
+      return ThemeManager.current().accent().getRGB() & 16777215;
    }
 
    public enum Mode {
@@ -189,3 +209,4 @@ public final class ThemeFeature extends Feature {
       }
    }
 }
+
