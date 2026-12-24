@@ -2,6 +2,8 @@ package uwukozhurok.daamky.hud;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -124,13 +126,72 @@ public final class HudElement {
       return new float[]{VanillaHudLayout.o(values2[0] + amount7, amount5, scaledWidth), VanillaHudLayout.o(values2[1] + amount8, amount6, scaledHeight), amount5, amount6};
    }
 
+   /** Lay out only untouched, inactive placeholders around real or explicitly positioned HUDs.
+    *  No config is written until the player actually drags an element. */
+   private static Map<VanillaHudLayout.Entry, float[]> previewBounds(List<VanillaHudLayout.Entry> entries) {
+      Map<VanillaHudLayout.Entry, float[]> result = new LinkedHashMap<>();
+      List<float[]> occupied = new ArrayList<>();
+      boolean edit = VanillaHudLayout.editing();
+      for (VanillaHudLayout.Entry entry : entries) {
+         float[] box = a_method241(entry);
+         result.put(entry, box);
+         if (!edit || !a_method240(entry) || entry.dc() || entry.a_recovered1 != VanillaHudLayout.Mode.FREE) occupied.add(box);
+      }
+      if (!edit) return result;
+      Minecraft mc = Minecraft.getInstance();
+      float w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+      float gap = Math.max(3F, 5F * Canvas.j());
+      for (VanillaHudLayout.Entry entry : entries) {
+         if (!a_method240(entry) || entry.dc() || entry.a_recovered1 != VanillaHudLayout.Mode.FREE) continue;
+         float[] box = result.get(entry);
+         if (overlaps(box, occupied, gap)) {
+            float[] best = null;
+            float bestDistance = Float.MAX_VALUE;
+            // Bounded search among positions adjacent to already occupied rectangles.
+            List<Float> xs = new ArrayList<>(), ys = new ArrayList<>();
+            xs.add(box[0]); xs.add(0F); xs.add(Math.max(0F, w - box[2]));
+            ys.add(box[1]); ys.add(0F); ys.add(Math.max(0F, h - box[3]));
+            for (float[] other : occupied) {
+               xs.add(VanillaHudLayout.o(other[0] - box[2] - gap, box[2], w));
+               xs.add(VanillaHudLayout.o(other[0] + other[2] + gap, box[2], w));
+               ys.add(VanillaHudLayout.o(other[1] - box[3] - gap, box[3], h));
+               ys.add(VanillaHudLayout.o(other[1] + other[3] + gap, box[3], h));
+            }
+            float[] candidate = {0F, 0F, box[2], box[3]};
+            for (float x : xs) for (float y : ys) {
+               float dx = x - box[0], dy = y - box[1];
+               float distance = dx * dx + dy * dy;
+               if (distance >= bestDistance) continue;
+               candidate[0] = x; candidate[1] = y;
+               if (!overlaps(candidate, occupied, gap)) {
+                  best = candidate.clone();
+                  bestDistance = distance;
+               }
+            }
+            if (best != null) { box = best; result.put(entry, box); }
+         }
+         occupied.add(box);
+      }
+      return result;
+   }
+
+   private static boolean overlaps(float[] box, List<float[]> occupied, float gap) {
+      for (float[] other : occupied) {
+         if (box[0] < other[0] + other[2] + gap && box[0] + box[2] + gap > other[0]
+             && box[1] < other[1] + other[3] + gap && box[1] + box[3] + gap > other[1]) return true;
+      }
+      return false;
+   }
+
    public void a(GuiGraphics context, int value2, int value3) {
       Canvas canvas2 = new Canvas(context);
       float amount9 = canvas2.d(1.0F);
-      this.j_recovered2 = this.i != null ? this.i : a(value2, value3);
+      Map<VanillaHudLayout.Entry, float[]> preview = previewBounds(c());
+      this.j_recovered2 = this.i != null ? this.i : pick(value2, value3, preview);
 
-      for (VanillaHudLayout.Entry entry5 : c()) {
-         float[] values3 = a_method241(entry5);
+      for (Map.Entry<VanillaHudLayout.Entry, float[]> item : preview.entrySet()) {
+         VanillaHudLayout.Entry entry5 = item.getKey();
+         float[] values3 = item.getValue();
          boolean enabled2 = entry5 == this.j_recovered2;
          boolean placeholder = a_method240(entry5);
          boolean enabled3 = this.a == HudElement.Mode.EDITOR || placeholder || enabled2 || this.i != null;
@@ -182,7 +243,8 @@ public final class HudElement {
    }
 
    public boolean a(double amount16, double amount17, int value5, int value6) {
-      VanillaHudLayout.Entry entry7 = a(amount16, amount17);
+      Map<VanillaHudLayout.Entry, float[]> preview = previewBounds(c());
+      VanillaHudLayout.Entry entry7 = pick(amount16, amount17, preview);
       if (entry7 == null) {
          if (this.a == HudElement.Mode.EDITOR) {
             this.c = null;
@@ -202,12 +264,15 @@ public final class HudElement {
          }
 
          this.i = this.c = entry7;
-         this.aj = a_method241(entry7);
+         float[] natural = a_method241(entry7);
+         this.aj = preview.get(entry7);
          this.rv = (float)amount16;
          this.ro = (float)amount17;
          this.d = false;
-         this.ns = entry7.aj();
-         this.la = entry7.bl();
+         float scale = entry7.l(Canvas.j());
+         this.ns = entry7.aj() + (this.aj[0] - natural[0]) / scale;
+         this.la = (entry7.bf.equals("game.bossbar") && !entry7.dc() ? QjangleHooks.bossOffset / scale : entry7.bl())
+            + (this.aj[1] - natural[1]) / scale;
          this.cz = this.dr = false;
          UiFeedback.a(UiFeedback.State.PRESS);
          return true;
@@ -303,9 +368,10 @@ public final class HudElement {
             items4.add(new float[]{scaledHeight2 - amount39, 2.0F});
          }
 
-         for (VanillaHudLayout.Entry entry10 : c()) {
+         for (Map.Entry<VanillaHudLayout.Entry, float[]> item : previewBounds(c()).entrySet()) {
+            VanillaHudLayout.Entry entry10 = item.getKey();
             if (entry10 != entry9) {
-               float[] values9 = a_method241(entry10);
+               float[] values9 = item.getValue();
                items3.add(new float[]{values9[0], -1.0F});
                items3.add(new float[]{values9[0] + values9[2], -1.0F});
                items3.add(new float[]{values9[0] + values9[2] / 2.0F, -1.0F});
@@ -340,7 +406,7 @@ public final class HudElement {
 
       this.cz = enabled6;
       this.dr = enabled7;
-      float amount40 = entry9.bf.equals("game.bossbar") && !entry9.dc() ? QjangleHooks.bossOffset / amount33 : this.la;
+      float amount40 = this.la;
       entry9.a(this.ns + (amount36 - this.aj[0]) / amount33, amount40 + (amount37 - this.aj[1]) / amount33);
    }
 
@@ -348,16 +414,12 @@ public final class HudElement {
       return this.c;
    }
 
-   private static VanillaHudLayout.@Nullable Entry a(double amount41, double amount42) {
-      List items5 = c();
-
-      for (int index = items5.size() - 1; index >= 0; index--) {
-         if (c(a_method241((VanillaHudLayout.Entry)items5.get(index)), amount41, amount42)) {
-            return (VanillaHudLayout.Entry)items5.get(index);
-         }
+   private static VanillaHudLayout.@Nullable Entry pick(double x, double y, Map<VanillaHudLayout.Entry, float[]> preview) {
+      VanillaHudLayout.Entry found = null;
+      for (Map.Entry<VanillaHudLayout.Entry, float[]> item : preview.entrySet()) {
+         if (c(item.getValue(), x, y)) found = item.getKey();
       }
-
-      return null;
+      return found;
    }
 
    public enum Mode {

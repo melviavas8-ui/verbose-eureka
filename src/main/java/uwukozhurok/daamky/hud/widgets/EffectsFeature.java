@@ -18,8 +18,7 @@ import uwukozhurok.daamky.config.ConfigManager;
 import uwukozhurok.daamky.config.SettingTypes;
 import uwukozhurok.daamky.render.canvas.Canvas;
 import uwukozhurok.daamky.render.canvas.GlassStyle;
-import uwukozhurok.daamky.animation.SpringPreset;
-import uwukozhurok.daamky.animation.SpringAnimation;
+import uwukozhurok.daamky.core.ClientSettings;
 import uwukozhurok.daamky.ui.layout.ThemeColors;
 import uwukozhurok.daamky.loader.QjangleHooks;
 import uwukozhurok.daamky.events.Subscriptions;
@@ -80,6 +79,7 @@ public final class EffectsFeature extends Feature implements HudRenderer {
    @Override
    public void a(Canvas canvas3, DeltaTracker tickCounter) {
       float amount5 = this.e.bg();
+      float factor = VanillaHudLayout.editing() || ClientSettings.bc ? 1F : (float)(1D - Math.exp(-Math.min(0.1F, amount5) * 18D));
       QjangleHooks.hideVanillaEffects = (Boolean)this.cn.a();
       LocalPlayer player2 = Minecraft.getInstance().player;
       if (player2 != null) {
@@ -108,7 +108,7 @@ public final class EffectsFeature extends Feature implements HudRenderer {
             if (enabled) {
                entry2 = new EffectsFeature.Entry();
                this.ba.put(statusEffectInstance5.getEffect(), entry2);
-               entry2.ah.a_method1(index * 36.0F);
+               entry2.y = index * 36.0F;
             }
 
             entry2.g = true;
@@ -117,30 +117,25 @@ public final class EffectsFeature extends Feature implements HudRenderer {
                entry2.mg = statusEffectInstance5.getDuration();
             }
 
-            entry2.ap.c(1.0F);
-            entry2.ah.c(index * 36.0F);
+            entry2.targetY = index * 36.0F;
             float amount7 = a(canvas3, statusEffectInstance5, amount6);
             if (enabled) {
-               entry2.al.a_method1(amount7);
+               entry2.width = amount7;
             }
 
-            entry2.al.c(amount7);
+            entry2.targetWidth = amount7;
          }
 
          Iterator iterator2 = this.ba.values().iterator();
 
          while (iterator2.hasNext()) {
             EffectsFeature.Entry entry3 = (EffectsFeature.Entry)iterator2.next();
-            if (!entry3.g) {
-               entry3.ap.c(0.0F);
-               if (entry3.ap.eg < 0.01F && entry3.ap.bo == 0.0F) {
-                  iterator2.remove();
-                  continue;
-               }
-            }
-
-            for (SpringAnimation springAnimation : new SpringAnimation[]{entry3.ap, entry3.ah, entry3.al}) {
-               HudText.a(springAnimation, amount5);
+            entry3.alpha = HudListPanel.approach(entry3.alpha, entry3.g ? 1F : 0F, factor);
+            entry3.y = HudListPanel.approach(entry3.y, entry3.targetY, factor);
+            entry3.width = HudListPanel.approach(entry3.width, entry3.targetWidth, factor);
+            if (!entry3.g && entry3.alpha == 0F) {
+               iterator2.remove();
+               continue;
             }
 
             this.a(canvas3, entry3, amount6);
@@ -154,12 +149,13 @@ public final class EffectsFeature extends Feature implements HudRenderer {
 
    private void a(Canvas canvas4, EffectsFeature.Entry entry4, float amount8) {
       MobEffectInstance statusEffectInstance6 = entry4.a;
-      float amount9 = Math.max(0.0F, Math.min(1.0F, entry4.ap.eg));
+      float amount9 = Math.max(0.0F, Math.min(1.0F, entry4.alpha));
       if (!(amount9 < 0.01F)) {
-         float amount10 = entry4.al.eg * amount8;
+         float amount10 = Math.min(canvas4.r(), Math.max(1F, entry4.width * amount8));
          float amount11 = 30.0F * amount8;
-         float amount12 = canvas4.b(canvas4.r() - amount10 + (1.0F - amount9) * 18.0F * amount8 + this.d.aj() * amount8);
-         float amount13 = canvas4.b(canvas4.e() * 0.3F + (entry4.ah.eg + this.d.bl()) * amount8);
+         float amount12 = canvas4.b(VanillaHudLayout.o(canvas4.r() - amount10 + this.d.aj() * amount8, amount10, canvas4.r()));
+         if (!VanillaHudLayout.editing()) amount12 += (1F - amount9) * 12F * amount8;
+         float amount13 = canvas4.b(VanillaHudLayout.o(canvas4.e() * 0.3F + (entry4.y + this.d.bl()) * amount8, amount11, canvas4.e()));
          this.m[0] = Math.min(this.m[0], amount12);
          this.m[1] = Math.min(this.m[1], amount13);
          this.m[2] = Math.max(this.m[2], amount12 + amount10);
@@ -201,14 +197,8 @@ public final class EffectsFeature extends Feature implements HudRenderer {
 
    private static final class Entry {
       MobEffectInstance a;
-      final SpringAnimation ap = SpringAnimation.b(0.0F, SpringPreset.SOFT);
-      final SpringAnimation al;
-      final SpringAnimation ah = SpringAnimation.b(0.0F, SpringPreset.SNAPPY);
+      float alpha, y, targetY, width, targetWidth;
       int mg;
       boolean g;
-
-      private Entry() {
-         this.al = SpringAnimation.b(0.0F, SpringPreset.SNAPPY);
-      }
    }
 }

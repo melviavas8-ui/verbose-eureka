@@ -11,13 +11,13 @@ public final class ThemeColors {
    public static int ua = -1460406791;
    public static int na = 1811150329;
    public static final int gc = 1123284473;
-   public static final int ko = -8395777;
+   public static final int ko = 0xFF6991FF;
    public static int uy = -16379366;
-   public static int nh = -8395777;
-   public static int ws = -5837313;
-   public static int jh = -10498581;
-   public static int cf = 1937761279;
-   public static int z = -11557136;
+   public static int nh = 0xFF6991FF;
+   public static int ws = 0xFF96B2FF;
+   public static int jh = 0xFF4979EB;
+   public static int cf = 0x736991FF;
+   public static int z = 0xFF385CB8;
    public static final int rt = -3550237;
    public static int ei = -11870592;
    public static int jk = -14249;
@@ -35,8 +35,8 @@ public final class ThemeColors {
    public static final float t = 6.0F;
    public static int db = 0;
    public static final float ug = 24.0F;
-   private static int us = -8395777;
-   private static int xt = -8395777;
+   private static int us = 0xFF6991FF;
+   private static int xt = 0xFF6991FF;
    public static final float ir = 28.0F;
    public static int yh = -4944641;
    public static final float mr = 20.0F;
@@ -44,7 +44,7 @@ public final class ThemeColors {
    public static float mb = 1.0F;
    public static int ye = -1944972003;
    private static int wm = -1944972003;
-   private static int ur = -8395777;
+   private static int ur = 0xFF6991FF;
 
    public static int w(int value) {
       return value << 24 | nh & 16777215;

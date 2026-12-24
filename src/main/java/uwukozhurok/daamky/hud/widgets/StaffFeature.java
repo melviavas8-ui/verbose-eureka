@@ -22,6 +22,7 @@ public final class StaffFeature extends Feature implements HudRenderer {
       "админ", "модер", "хелпер", "куратор", "стаж", "владел", "разработ", "саппорт"};
    private VanillaHudLayout.Entry place;
    private List<HudListPanel.Row> rows = List.of();
+   private final HudListPanel panel = new HudListPanel();
    private Object lastConnection;
    private long nextRefresh;
 
@@ -69,6 +70,6 @@ public final class StaffFeature extends Feature implements HudRenderer {
          refresh(mc);
          nextRefresh = now + 250_000_000L;
       }
-      HudListPanel.draw(canvas, featureId(), "Staff", place, rows, false, false, "Nobody online");
+      panel.draw(canvas, featureId(), "Staff", place, rows, false, false, "Nobody online");
    }
 }

@@ -67,9 +67,12 @@ final class CharacterModel {
    }
 
    void a(GuiGraphics context, PlayerSkin skinTextures, float amount4, float amount5, float amount6, float amount7) {
+      a(context, skinTextures.body().texturePath(), skinTextures.model() == PlayerModelType.SLIM, amount4, amount5, amount6, amount7);
+   }
+
+   void a(GuiGraphics context, Identifier identifier3, boolean slim, float amount4, float amount5, float amount6, float amount7) {
       if (!(amount7 <= 0.01F)) {
-         PlayerModel playerEntityModel = skinTextures.model() == PlayerModelType.SLIM ? this.b : this.a_recovered2;
-         Identifier identifier3 = skinTextures.body().texturePath();
+         PlayerModel playerEntityModel = slim ? this.b : this.a_recovered2;
          float amount8 = amount6 / 2.0F;
          int value = Math.round(amount4 - amount6 * 0.55F);
          int value2 = Math.round(amount4 + amount6 * 0.55F);

@@ -27,8 +27,8 @@ public final class ThemeFeature extends Feature {
 
    @Override
    protected void a(ConfigManager configManager) {
-      this.ac = (SettingTypes.EnumSetting)configManager.a_method105(new SettingTypes.EnumSetting(this.featureId() + ".preset", ThemeFeature.Mode3.class, ThemeFeature.Mode3.MERCURY));
-      this.aq = (SettingTypes.FloatSetting)configManager.a_method105(new SettingTypes.FloatSetting(this.featureId() + ".hue", 0.0F, 359.0F, 190.0F, 1.0F).a(result -> Math.round(result) + "°"));
+      this.ac = (SettingTypes.EnumSetting)configManager.a_method105(new SettingTypes.EnumSetting(this.featureId() + ".preset", ThemeFeature.Mode3.class, ThemeFeature.Mode3.MIDNIGHT));
+      this.aq = (SettingTypes.FloatSetting)configManager.a_method105(new SettingTypes.FloatSetting(this.featureId() + ".hue", 0.0F, 359.0F, 218.0F, 1.0F).a(result -> Math.round(result) + "°"));
       this.ax = (SettingTypes.EnumSetting)configManager.a_method105(new SettingTypes.EnumSetting(this.featureId() + ".shimmer", ThemeFeature.Preset.class, ThemeFeature.Preset.NONE));
       this.i = (SettingTypes.FloatSetting)configManager.a_method105(new SettingTypes.FloatSetting(this.featureId() + ".second", 0.0F, 359.0F, 270.0F, 1.0F).a(result2 -> Math.round(result2) + "°"));
       this.ak = (SettingTypes.FloatSetting)configManager.a_method105(
@@ -116,7 +116,7 @@ public final class ThemeFeature extends Feature {
 
    @Override
    protected void ah() {
-      ThemeColors.b(-8395777, false);
+      ThemeColors.b(0x6991FF, false);
       ThemeColors.yp = 0;
       ThemeColors.mb = 1.0F;
       ThemeColors.i(-1944972003);
@@ -150,7 +150,7 @@ public final class ThemeFeature extends Feature {
    public enum Mode3 {
       MERCURY(8381439),
       DAWN(16757898),
-      MIDNIGHT(10331903),
+      MIDNIGHT(0x6991FF),
       MINT(6219444),
       ROSE(16747962),
       EMBER(16748894),

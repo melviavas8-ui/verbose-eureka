@@ -3,12 +3,10 @@ package daamky.render;
 
 public final class Theme {
     public static boolean custom;
-    private static boolean legacyPalette;
     public static float hue = 212f, sat = 0.62f, bri = 0.98f, speed = 1f;
     public static boolean blur = true, glow = true;
 
     private static final float[] DA = {0.73f, 0.86f, 1.00f}, DB = {0.28f, 0.57f, 0.98f}, DC = {0.09f, 0.25f, 0.64f};
-    private static final float[] LA = {0.88f, 0.78f, 1.00f}, LB = {0.66f, 0.47f, 0.95f}, LC = {0.46f, 0.27f, 0.84f};
 
     private Theme() {}
 
@@ -18,7 +16,6 @@ public final class Theme {
     public static void reset() { custom = false; speed = 1f; blur = true; glow = true; apply(); }
 
     public static void useLegacy(boolean legacy) {
-        legacyPalette = legacy;
         apply();
     }
 
@@ -26,12 +23,9 @@ public final class Theme {
     public static void apply() {
         float[] a = SdfRect.GA, b = SdfRect.GB, c = SdfRect.GC;
         if (!custom) {
-            float[] ca = legacyPalette ? LA : DA;
-            float[] cb = legacyPalette ? LB : DB;
-            float[] cc = legacyPalette ? LC : DC;
-            System.arraycopy(ca, 0, a, 0, 3);
-            System.arraycopy(cb, 0, b, 0, 3);
-            System.arraycopy(cc, 0, c, 0, 3);
+            System.arraycopy(DA, 0, a, 0, 3);
+            System.arraycopy(DB, 0, b, 0, 3);
+            System.arraycopy(DC, 0, c, 0, 3);
             return;
         }
         int v = hsb(hue, sat, bri);

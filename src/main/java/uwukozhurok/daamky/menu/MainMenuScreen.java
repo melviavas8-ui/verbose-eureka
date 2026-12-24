@@ -48,7 +48,7 @@ import uwukozhurok.daamky.animation.SpringPreset;
 import uwukozhurok.daamky.animation.SpringAnimation;
 import uwukozhurok.daamky.animation.ExponentialAnimation;
 import uwukozhurok.daamky.ui.layout.ThemeColors;
-import uwukozhurok.daamky.ui.navigation.ScreenRouter;
+import uwukozhurok.daamky.cosmetics.wardrobe.WardrobeScreen;
 import uwukozhurok.daamky.performance.RenderBudget;
 import uwukozhurok.daamky.performance.ProfilingStage;
 
@@ -66,7 +66,6 @@ public final class MainMenuScreen extends Screen {
    private float er;
    private float hy = -1.0F;
    private boolean gi;
-   private final String dm;
    private float ce;
    private float gv;
    private float dl;
@@ -111,7 +110,6 @@ public final class MainMenuScreen extends Screen {
    public MainMenuScreen() {
       super(Component.translatable("narrator.screen.title"));
       this.gi = cc;
-      this.dm = "qjangle.porog.slogan." + (1 + ThreadLocalRandom.current().nextInt(12));
       this.tu = 0.7799999F;
       this.tc = 0.62F;
       this.bl = SpringAnimation.b(0.7200001F, SpringPreset.SOFT);
@@ -209,7 +207,7 @@ public final class MainMenuScreen extends Screen {
       float amount8 = this.hw < 0.0F ? 0.0F : ab(this.hw / 0.25F);
       switch (MainMenuFeature.a()) {
          case SPACE:
-            SpaceBackground.a(this.minecraft, SpaceBackground.ch(), this.gv * amount7, this.dl * amount7, amount8, 1.0F, this.tu, this.tc, 0.044999998F);
+            DaamkyNightBackground.draw(context2, this.width, this.height, this.er, this.gv * amount7, this.dl * amount7);
             return;
          case LAST_FRAME:
             float amount9 = 1.0F + 0.034999996F * (float)Math.sin(this.er * 0.9F);
@@ -227,7 +225,7 @@ public final class MainMenuScreen extends Screen {
 
       try {
          this.a(context, mouseX, mouseY, deltaTicks);
-         this.daamkyNick(context, mouseX, mouseY);
+
       } finally {
          RenderBudget.ht();
       }
@@ -261,7 +259,7 @@ public final class MainMenuScreen extends Screen {
       float amount13 = this.gr && MainMenuFeature.a() == MainMenuFeature.Mode.SPACE ? 1.0F : (this.hy < 0.0F ? 0.0F : ab(this.hy / 0.4F));
       float amount14 = this.hw < 0.0F ? 1.0F : 1.0F - ab(this.hw / 0.25F);
       this.h(canvas2, width2, height2, amount13);
-      this.c(canvas2, canvas2.d(1.0F), width2, height2, amount13 * amount14);
+
       if (this.hy >= 0.0F) {
          this.i(canvas2, amount12, width2, amount14 * this.c(0));
          this.d(canvas2, amount12, amount14);
@@ -368,31 +366,6 @@ public final class MainMenuScreen extends Screen {
       canvas3.a(amount27 * 0.7200001F, 0.0F, amount27 * 0.27999997F, amount28, Canvas.a(461328, amount29), Canvas.a(1493633552, amount29 * amount30));
    }
 
-   private void c(Canvas canvas4, float amount31, float amount32, float amount33, float amount34) {
-      if (!(amount34 <= 0.01F) && MainMenuFeature.a() == MainMenuFeature.Mode.SPACE) {
-         for (int index2 = 0; index2 < 26; index2++) {
-            float amount35 = e((float)Math.sin(index2 * 12.989801F) * 43758.55F);
-            float amount36 = e((float)Math.sin(index2 * 78.232994F) * 12543.209F);
-            float amount37 = e((float)Math.sin(index2 * 39.424995F) * 24634.629F);
-            float amount38 = 0.011999999F + 0.02F * amount36;
-            float amount39 = e(amount37 + this.er * amount38);
-            float amount40 = amount32 * (0.08F + 0.9F * amount35) + (float)Math.sin(this.er * 0.4F + index2) * 6.0F * amount31 + this.gv * 10.0F * amount31;
-            float amount41 = amount33 * (1.05F - amount39 * 1.1F) + this.dl * 6.0F * amount31;
-            float amount42 = Math.min(1.0F, amount39 * 6.0F);
-            float amount43 = Math.min(1.0F, (1.0F - amount39) * 4.0F);
-            float amount44 = 0.55F + 0.45F * (float)Math.sin(this.er * (1.5F + amount36 * 2.0F) + amount35 * 6.2799997F);
-            float amount45 = amount34 * amount42 * amount43 * amount44 * (0.5F + 0.5F * amount37);
-            float amount46 = (1.2F + 1.3F * amount36) * amount31;
-            canvas4.a(amount40, amount41, amount46 * 3.2F, Canvas.a(ThemeColors.w(38), amount45), Canvas.a(ThemeColors.w(38), amount45), 0);
-            canvas4.a(amount40, amount41, amount46, Canvas.a(-421660929, amount45), Canvas.a(-421660929, amount45), 0);
-         }
-      }
-   }
-
-   private static float e(float amount47) {
-      return amount47 - (float)Math.floor(amount47);
-   }
-
    private void i(Canvas canvas5, float amount48, float amount49, float amount50) {
       if (!(amount50 <= 0.01F)) {
          float amount51 = 24.0F * amount48;
@@ -469,7 +442,7 @@ public final class MainMenuScreen extends Screen {
       a(canvas7, amount77 + 18.0F * amount73, amount78, 18.0F * amount73, amount75);
       canvas7.a(MenuTypography.bu, "Daamky", amount77 + 50.0F * amount73, canvas7.a(MenuTypography.bu, amount78), Canvas.a(-788999, amount75));
       float amount79 = amount74 * this.c(1) * this.j(0);
-      canvas7.a(MenuTypography.bw, Translations.y(this.dm), amount77 + 2.0F * amount73, canvas7.a(MenuTypography.bw, amount78 + 44.0F * amount73), Canvas.a(-790830100, amount79));
+      canvas7.a(MenuTypography.bw, Translations.cl() ? "Твой мир. Твой стиль." : "Your world. Your style.", amount77 + 2.0F * amount73, canvas7.a(MenuTypography.bw, amount78 + 44.0F * amount73), Canvas.a(-790830100, amount79));
    }
 
    private static void a(Canvas canvas8, float amount80, float amount81, float amount82, float amount83) {
@@ -594,15 +567,15 @@ public final class MainMenuScreen extends Screen {
 
    private float a(Canvas canvas10, float amount103, float amount104, float amount105) {
       boolean enabled3 = this.minecraft.allowsMultiplayer();
-      String[] values3 = new String[]{"singleplayer", "multiplayer", "qjangle"};
-      Icon[] values4 = new Icon[]{Icon.HOME, Icon.GLOBE, Icon.DROP};
+      String[] values3 = new String[]{"singleplayer", "multiplayer", "account"};
+      Icon[] values4 = new Icon[]{Icon.HOME, Icon.GLOBE, Icon.USER};
       Runnable[] values5 = new Runnable[]{() -> this.minecraft.setScreen(new SelectWorldScreen(this)), () -> {
          if (!enabled3) {
             this.a(Translations.y("qjangle.porog.multiplayer_off"), Icon.WARNING, -14249);
          } else {
             this.minecraft.setScreen(this.minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this));
          }
-      }, () -> this.minecraft.setScreen(ScreenRouter.a(this))};
+      }, () -> this.minecraft.setScreen(new daamky.qjangle.NickScreen(this))};
       float amount106 = 400.0F * amount103;
       float amount107 = 48.0F * amount103;
 
@@ -623,7 +596,7 @@ public final class MainMenuScreen extends Screen {
          canvas10.a(values4[index4], amount110 + 18.0F * amount103 + 2.0F * amount103 * amount111, amount104 + amount107 / 2.0F - 10.0F * amount103, 20.0F * amount103, Canvas.a(value7, amount109));
          canvas10.a(
             MenuTypography.ea,
-            Translations.y("qjangle.porog." + values3[index4]),
+            index4 == 2 ? (Translations.cl() ? "Аккаунт" : "Account") : Translations.y("qjangle.porog." + values3[index4]),
             amount110 + 52.0F * amount103,
             canvas10.a(MenuTypography.ea, amount104 + amount107 / 2.0F),
             Canvas.a(enabled4 ? -788999 : value7, amount109 * this.j(2 + index4))
@@ -883,8 +856,7 @@ public final class MainMenuScreen extends Screen {
             canvas16.a_method108().pose().popMatrix();
          }
 
-         PlayerSkin skinTextures = net.minecraft.client.resources.DefaultPlayerSkin.get(new java.util.UUID(0, 0));
-         if (skinTextures != null) {
+         {
             CharacterModel a_recovered32 = this.a_recovered3;
             a_recovered32.de = this.qt;
             a_recovered32.ry = this.ua;
@@ -899,12 +871,17 @@ public final class MainMenuScreen extends Screen {
                .a(
                   "character",
                   amount161 - amount160 * 0.21999998F,
-                  amount162 - amount160,
+                  amount162 - amount160 * 1.18F,
                   amount160 * 0.44000003F,
-                  amount160,
-                  () -> this.a(Translations.y("qjangle.porog.wardrobe_soon"), Icon.USER, ThemeColors.nh)
+                  amount160 * 1.20F,
+                  () -> this.minecraft.setScreen(new WardrobeScreen(this))
                );
-            a_recovered32.a(canvas16.a_method108(), skinTextures, amount161, amount162, amount160, amount159);
+            a_recovered32.a(canvas16.a_method108(), CharacterPreview.MENU_SKIN, true, amount161, amount162, amount160, amount159);
+            String wardrobe = Translations.cl() ? "Нажми для косметики" : "Click for cosmetics";
+            float labelWidth = canvas16.b(MenuTypography.m, wardrobe);
+            canvas16.a(MenuTypography.m, wardrobe, amount161 - labelWidth / 2F,
+               canvas16.a(MenuTypography.m, amount162 + 35F * amount156),
+               Canvas.a(MenuDrawing.d(0xFF9BB8DF, 0xFFE9F4FF, this.a_recovered1.a_method146("character")), amount159));
          }
       }
    }
@@ -1034,28 +1011,8 @@ public final class MainMenuScreen extends Screen {
       this.b_recovered5 = null;
    }
 
-   private int daamkyNickX;
-   private int daamkyNickW;
-
-   /** Daamky: nick button, bottom right. */
-   private void daamkyNick(GuiGraphics context, int mouseX, int mouseY) {
-      String label = "Ник: " + Minecraft.getInstance().getUser().getName();
-      this.daamkyNickW = this.font.width(label) + 16;
-      this.daamkyNickX = this.width - this.daamkyNickW - 8;
-      int y = this.height - 40;
-      boolean over = mouseX >= this.daamkyNickX && mouseX < this.daamkyNickX + this.daamkyNickW && mouseY >= y && mouseY < y + 18;
-      context.fill(this.daamkyNickX, y, this.daamkyNickX + this.daamkyNickW, y + 18, over ? 0xB0303448 : 0x80101420);
-      context.drawString(this.font, label, this.daamkyNickX + 8, y + 5, 0xFFFFFFFF);
-   }
-
    @Override
    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-      if (click.button() == 0 && click.x() >= this.daamkyNickX && click.x() < this.daamkyNickX + this.daamkyNickW
-            && click.y() >= this.height - 40 && click.y() < this.height - 22) {
-         Minecraft.getInstance().setScreen(new daamky.qjangle.NickScreen(this));
-         return true;
-      }
-
       this.cd();
       if (this.hw >= 0.0F) {
          return true;

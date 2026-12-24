@@ -59,7 +59,7 @@ import uwukozhurok.daamky.ui.navigation.ScreenRouter;
 import uwukozhurok.daamky.performance.CpuTimer;
 import uwukozhurok.daamky.performance.RenderBudget;
 import uwukozhurok.daamky.performance.ProfilingStage;
-import uwukozhurok.daamky.ui.settings.SettingsScreen;
+import uwukozhurok.daamky.menu.CharacterPreview;
 
 public final class WardrobeScreen extends Screen {
    private static final FontStyle ah = new FontStyle(FontFace.MONO_500, 11.0F, 0.18F, false);
@@ -149,6 +149,7 @@ public final class WardrobeScreen extends Screen {
    private int ul;
    private QjangleHooks.Fov a_recovered6 = QjangleHooks.NO_FOV;
    private float fz;
+   private boolean initialized;
    private float[][] g;
    private float @Nullable [] o;
 
@@ -185,16 +186,19 @@ public final class WardrobeScreen extends Screen {
 
    @Override
    protected void init() {
-      if (this.a_recovered4 == null) {
+      if (!this.initialized) {
+         this.initialized = true;
          Minecraft instance = Minecraft.getInstance();
-         this.a_recovered4 = instance.options.getCameraType();
-         this.ej = instance.options.hideGui;
-         instance.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-         instance.options.hideGui = true;
-         QjangleHooks.orbit = (amount, amount2) -> new float[]{amount + 180.0F + this.oe, this.uf};
-         this.a_recovered6 = QjangleHooks.fov;
-         QjangleHooks.Fov a_recovered62 = this.a_recovered6;
-         QjangleHooks.fov = (amount3, enabled3) -> a_recovered62.adjust(amount3, enabled3) * (enabled3 ? 0.7799999F : 1.0F);
+         if (instance.level != null && instance.player != null) {
+            this.a_recovered4 = instance.options.getCameraType();
+            this.ej = instance.options.hideGui;
+            instance.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            instance.options.hideGui = true;
+            QjangleHooks.orbit = (amount, amount2) -> new float[]{amount + 180.0F + this.oe, this.uf};
+            this.a_recovered6 = QjangleHooks.fov;
+            QjangleHooks.Fov a_recovered62 = this.a_recovered6;
+            QjangleHooks.fov = (amount3, enabled3) -> a_recovered62.adjust(amount3, enabled3) * (enabled3 ? 0.7799999F : 1.0F);
+         }
          UiFeedback.a(UiFeedback.State.OPEN);
          CosmeticRenderer.iq();
          if (this.al_recovered1 == 5) {
@@ -271,14 +275,14 @@ public final class WardrobeScreen extends Screen {
       Minecraft instance3 = Minecraft.getInstance();
       this.a_recovered5.dz();
       ClientRuntime.a_method244().fu();
-      QjangleHooks.orbit = null;
-      QjangleHooks.fov = this.a_recovered6;
       if (this.a_recovered4 != null) {
+         QjangleHooks.orbit = null;
+         QjangleHooks.fov = this.a_recovered6;
          instance3.options.setCameraType(this.a_recovered4);
+         instance3.options.hideGui = this.ej;
       }
-
-      instance3.options.hideGui = this.ej;
       this.a_recovered4 = null;
+      this.initialized = false;
       super.removed();
    }
 
@@ -301,7 +305,7 @@ public final class WardrobeScreen extends Screen {
 
    public void at() {
       UiFeedback.a(UiFeedback.State.CLOSE);
-      this.minecraft.setScreen(this.b instanceof SettingsScreen ? this.b : ScreenRouter.b(this.b));
+      this.minecraft.setScreen(this.b != null ? this.b : ScreenRouter.b(null));
    }
 
    @Override
@@ -311,6 +315,9 @@ public final class WardrobeScreen extends Screen {
 
    @Override
    public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float deltaTicks) {
+      if (this.minecraft.level == null) {
+         uwukozhurok.daamky.menu.DaamkyNightBackground.draw(context, this.width, this.height, ah(), 0, 0);
+      }
    }
 
    private static @Nullable Setting a_method157(String text3) {
@@ -513,6 +520,9 @@ public final class WardrobeScreen extends Screen {
       float amount25 = canvas2.r();
       float amount26 = canvas2.e();
       this.an();
+      if (this.minecraft.level == null) {
+         CharacterPreview.menuSkin(context, amount25 * 0.5F, amount26 * 0.76F, amount26 * 0.40F, mouseX, mouseY, ah(), this.oe);
+      }
       this.pn++;
       WardrobeScreen.Data data8 = a_recovered1[this.al_recovered1];
       Enum[] values4 = a_method159(data8);

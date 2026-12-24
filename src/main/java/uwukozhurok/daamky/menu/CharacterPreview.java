@@ -53,6 +53,23 @@ public final class CharacterPreview {
       return true;
    }
 
+   static final net.minecraft.resources.Identifier MENU_SKIN =
+      net.minecraft.resources.Identifier.fromNamespaceAndPath("daamky", "textures/gui/menu_skin.png");
+
+   /** Local menu preview, never changes the player's actual network skin. */
+   public static void menuSkin(GuiGraphics context, float x, float y, float size,
+                               float mouseX, float mouseY, float time, float rotation) {
+      if (b == null) b = new CharacterModel();
+      b.de = -0.3F + (float)Math.toRadians(rotation);
+      b.ry = Math.max(-0.45F, Math.min(0.45F, (x - mouseX) / Math.max(1F, size)));
+      b.kd = Math.max(-0.3F, Math.min(0.3F, (mouseY - y + size * 0.8F) / Math.max(1F, size)));
+      b.gt = b.md = b.ih = 0F;
+      b.a_recovered1 = -1F;
+      b.dk = time;
+      b.jx = 0;
+      b.a(context, MENU_SKIN, true, x, y, size, 1F);
+   }
+
    private CharacterPreview() {
    }
 }

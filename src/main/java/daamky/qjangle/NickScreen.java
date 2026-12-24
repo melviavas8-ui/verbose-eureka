@@ -15,18 +15,19 @@ public final class NickScreen extends Screen {
     private String status = "";
 
     public NickScreen(Screen parent) {
-        super(Component.literal("Ник"));
+        super(Component.literal("Аккаунт"));
         this.parent = parent;
     }
 
     @Override
     protected void init() {
         int cx = this.width / 2;
-        int y = this.height / 2 - 60;
+        int y = Math.max(56, this.height / 2 - 60);
         box = new EditBox(this.font, cx - 100, y, 200, 20, Component.literal("Ник"));
         box.setMaxLength(16);
+        box.setValue(this.minecraft.getUser().getName());
         this.addRenderableWidget(box);
-        this.addRenderableWidget(Button.builder(Component.literal("Войти"), b -> use(box.getValue().trim()))
+        this.addRenderableWidget(Button.builder(Component.literal("Сменить ник"), b -> use(box.getValue().trim()))
                 .bounds(cx - 100, y + 26, 98, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Случайный"),
                         b -> box.setValue(AccountManager.getInstance().generateRandomNickname()))
@@ -50,14 +51,24 @@ public final class NickScreen extends Screen {
         }
         AccountManager am = AccountManager.getInstance();
         am.addAccount(nick);
-        status = am.switchAccount(nick) ? "Сейчас: " + nick : "Не удалось войти";
+        status = am.switchAccount(nick) ? "Текущий ник: " + nick : "Не удалось сменить ник";
         this.rebuildWidgets();
     }
 
     @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        uwukozhurok.daamky.menu.DaamkyNightBackground.draw(g, this.width, this.height,
+            (float)(System.nanoTime() % 600_000_000_000L / 1E9), 0F, 0F);
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        int cx = this.width / 2;
+        int y = Math.max(56, this.height / 2 - 60);
         super.render(g, mouseX, mouseY, delta);
-        g.drawCenteredString(this.font, status.isEmpty() ? "Смена ника" : status, this.width / 2, this.height / 2 - 78, 0xFFFFFFFF);
+        g.drawCenteredString(this.font, "Аккаунт", cx, y - 42, 0xFFB7D0FF);
+        g.drawCenteredString(this.font, "Локальный профиль · offline", cx, y - 29, 0xFF8DA8CD);
+        g.drawCenteredString(this.font, status.isEmpty() ? "Ник: " + this.minecraft.getUser().getName() : status, cx, y - 15, 0xFFFFFFFF);
     }
 
     @Override

@@ -5,8 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import uwukozhurok.daamky.animation.SpringPreset;
-import uwukozhurok.daamky.animation.SpringAnimation;
+import uwukozhurok.daamky.core.ClientSettings;
 
 final class ServerListModel {
    double l;
@@ -14,10 +13,10 @@ final class ServerListModel {
    private List v;
    double c;
    private List ah;
-   private final Map<String, SpringAnimation> bb;
+   private final Map<String, Transition> bb;
    private String bu;
    private int ay;
-   private final Map<String, SpringAnimation> af = new HashMap();
+   private final Map<String, Transition> af = new HashMap();
    private String as;
 
    String c() {
@@ -42,14 +41,22 @@ final class ServerListModel {
    }
 
    void j(float amount3) {
-      for (Entry entry : this.af.entrySet()) {
-         ((SpringAnimation)entry.getValue()).c(((String)entry.getKey()).equals(this.bu) ? 1.0F : 0.0F);
-         ((SpringAnimation)entry.getValue()).s(amount3);
+      float hover = ClientSettings.bc ? 1F : (float)(1D - Math.exp(-Math.min(0.1F, amount3) * 15D));
+      float press = ClientSettings.bc ? 1F : (float)(1D - Math.exp(-Math.min(0.1F, amount3) * 26D));
+      for (Entry<String, Transition> entry : this.af.entrySet()) {
+         entry.getValue().step(entry.getKey().equals(this.bu), hover);
       }
+      for (Entry<String, Transition> entry : this.bb.entrySet()) {
+         entry.getValue().step(entry.getKey().equals(this.as) && entry.getKey().equals(this.bu), press);
+      }
+   }
 
-      for (Entry entry2 : this.bb.entrySet()) {
-         ((SpringAnimation)entry2.getValue()).c(((String)entry2.getKey()).equals(this.as) && ((String)entry2.getKey()).equals(this.bu) ? 1.0F : 0.0F);
-         ((SpringAnimation)entry2.getValue()).s(amount3);
+   private static final class Transition {
+      float value;
+      void step(boolean selected, float factor) {
+         float target = selected ? 1F : 0F;
+         value += (target - value) * factor;
+         if (Math.abs(value - target) < 0.001F) value = target;
       }
    }
 
@@ -70,7 +77,7 @@ final class ServerListModel {
    }
 
    float a_method146(String text3) {
-      return this.af.computeIfAbsent(text3, text4 -> SpringAnimation.b(0.0F, SpringPreset.SNAPPY)).eg;
+      return this.af.computeIfAbsent(text3, text4 -> new Transition()).value;
    }
 
    void ia() {
@@ -110,7 +117,7 @@ final class ServerListModel {
    }
 
    float b_method147(String text6) {
-      return this.bb.computeIfAbsent(text6, text7 -> SpringAnimation.b(0.0F, SpringPreset.STIFF)).eg;
+      return this.bb.computeIfAbsent(text6, text7 -> new Transition()).value;
    }
 
    boolean d(double amount16, double amount17) {

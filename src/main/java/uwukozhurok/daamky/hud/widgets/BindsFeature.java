@@ -26,6 +26,7 @@ public final class BindsFeature extends Feature implements HudRenderer {
    public static final String gi = "hud.binds";
    private VanillaHudLayout.Entry k;
    private List<HudListPanel.Row> rows = List.of();
+   private final HudListPanel panel = new HudListPanel();
    private long nextRefresh;
 
    public BindsFeature() {
@@ -72,7 +73,7 @@ public final class BindsFeature extends Feature implements HudRenderer {
          refresh();
          nextRefresh = now + 100_000_000L;
       }
-      HudListPanel.draw(canvas, gi, "Keybinds", k, rows, true, true, "No bound modules");
+      panel.draw(canvas, gi, "Keybinds", k, rows, true, true, "No bound modules");
    }
 
    // Kept for compatibility with older configurations/source references.

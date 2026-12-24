@@ -15,8 +15,8 @@ public final class ThemeManager {
    private static final Gson GSON = new Gson();
    private static final String CONFIG_FILE = "theme.daamky";
    private static final List<ClientTheme> THEMES = List.of(
-      theme("Purple", 247, 133, 255, 48, 35, 62),
       theme("Midnight", 105, 145, 255, 21, 27, 43),
+      theme("Purple", 247, 133, 255, 48, 35, 62),
       theme("Ocean", 52, 201, 255, 19, 43, 61),
       theme("Aurora", 78, 230, 169, 24, 48, 46),
       theme("Rose", 255, 100, 170, 58, 31, 49),
