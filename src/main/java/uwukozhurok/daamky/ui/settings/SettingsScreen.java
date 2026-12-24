@@ -267,28 +267,10 @@ public final class SettingsScreen extends UiScreen {
    }
 
    private Element categoryRail() {
-      Element rail = new Element() {
-         @Override
-         protected void e(UiContext context) {
-            float scale = context.gr;
-            float x = this.bounds.tx * scale;
-            float y = this.bounds.nt * scale;
-            float width = this.bounds.qu * scale;
-            float height = this.bounds.mj * scale;
-            if (width <= 0.0F || height <= 0.0F) return;
-            int accent = 0xFF000000 | ThemeColors.nh & 0xFFFFFF;
-            int top = ThemeColors.a(0xF02E3E53, accent, 0.17F);
-            int bottom = ThemeColors.a(0xF0182435, accent, 0.10F);
-            context.a.a(x, y, width, height, 17.0F * scale, top, bottom, 0, false);
-            context.a.a(x, y, width, height, 17.0F * scale, scale, ThemeColors.w(90));
-            // A narrow light-catching lip gives the rail depth using one small primitive.
-            float inset = Math.min(15.0F * scale, width * 0.25F);
-            if (height > 18.0F * scale) {
-               context.a.a(x + inset, y + 1.0F * scale, width - inset * 2.0F, 1.5F * scale,
-                  0.75F * scale, ThemeColors.j(170), ThemeColors.w(66), 0, false);
-            }
-         }
-      }.a(FlexLayout.a(0.0F)).setPadding(10.0F, 6.0F);
+      // Share the main sheet's actual material and corner radius, including the
+      // user's theme and glass preferences. Only the moving selection carries color.
+      Element rail = new SettingsSidebar(SettingsSidebar.Mode.SHEET, 20.0F)
+         .a(FlexLayout.a(0.0F)).setPadding(10.0F, 6.0F);
 
       Element items = new CategoryTrack().a(FlexLayout.a(7.0F)).setPadding(2.0F, 3.0F);
       this.h_recovered1.clear();
@@ -2158,5 +2140,6 @@ public final class SettingsScreen extends UiScreen {
       }
    }
 }
+
 
 
