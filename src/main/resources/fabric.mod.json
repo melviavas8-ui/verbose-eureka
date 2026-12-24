@@ -20,13 +20,13 @@
     ],
     "client": [
       "daamky.ua.Engine",
-      "ru.morevisuals.loader.LoaderEntrypoint"
+      "uwukozhurok.daamky.loader.LoaderEntrypoint"
     ]
   },
   "accessWidener": "daamky-tech.accesswidener",
   "mixins": [
     "mixins.json",
-    "morevisuals.core.mixins.json"
+    "qjangle.core.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.19.2",

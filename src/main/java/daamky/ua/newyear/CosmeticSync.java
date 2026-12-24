@@ -75,6 +75,7 @@ public final class CosmeticSync {
 
     /** Called every client tick from the main thread. */
     public static void tick() {
+        uwukozhurok.daamky.cosmetics.DaamkyWardrobe.mirror();
         try {
             INSTANCE.doTick();
         } catch (Throwable ignored) {
@@ -220,6 +221,7 @@ public final class CosmeticSync {
                 eq.add(id);
             }
         }
+        uwukozhurok.daamky.cosmetics.CosmeticShare.append(eq);
         body.add("equipped", eq);
         boolean hello = this.session == null;
         if (!hello) {

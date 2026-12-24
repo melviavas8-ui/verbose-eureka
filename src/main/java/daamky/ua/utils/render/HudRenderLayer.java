@@ -56,7 +56,7 @@ public final class HudRenderLayer {
       if (shouldRender(client)) {
          Hud hud = Hud.getInstance();
          if (hud != null && hud.isEnabled()) {
-            // HUD by style: legacy = DaamkyHud, darklayer = SysHud, exiled = MoreVisuals HUD.
+            // HUD by style: legacy = DaamkyHud, darklayer = SysHud, exiled = Daamky HUD.
             if (!daamky.gui.GuiStyle.darklayer()) {
                daamky.hud.DaamkyHud.render(graphics);
                graphics.nextStratum();

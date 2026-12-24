@@ -17,7 +17,6 @@
 package daamky.gui;
 
 import daamky.gui.Modules.Bool;
-import daamky.ua.newyear.ui.CosmeticsScreen;
 import daamky.gui.Modules.Button;
 import daamky.gui.Modules.Group;
 import daamky.gui.Modules.Mod;
@@ -280,7 +279,7 @@ public class DaamkyClickGui extends Screen {
 
     private void selectCat(int target) {
         if (target == 8) {
-            if (this.minecraft != null) this.minecraft.setScreen(new CosmeticsScreen(this));
+            if (this.minecraft != null) uwukozhurok.daamky.cosmetics.DaamkyWardrobe.open(this);
             return;
         }
         if (cat == target && query.isEmpty()) return;

@@ -127,12 +127,12 @@ public final class GuiStyle {
 
     /** True for any of the client's own ClickGUI screens, whatever style is selected. */
     public static boolean isClientGui(Screen screen) {
-        return screen instanceof ru.morevisuals.ui.settings.SettingsScreen || screen instanceof SystemGuiScreen || screen instanceof DaamkyClickGui || screen instanceof DaamkyDropDownGui || screen instanceof DaamkyRadialGui;
+        return screen instanceof uwukozhurok.daamky.ui.settings.SettingsScreen || screen instanceof SystemGuiScreen || screen instanceof DaamkyClickGui || screen instanceof DaamkyDropDownGui || screen instanceof DaamkyRadialGui;
     }
 
     /** Creates the ClickGUI screen for the selected style. */
     public static Screen create() {
-        if (exiled()) return ru.morevisuals.ui.navigation.ScreenRouter.a((Screen) null);
+        if (exiled()) return uwukozhurok.daamky.ui.navigation.ScreenRouter.a((Screen) null);
         if (darklayer()) return new SystemGuiScreen();
         if (isRadial()) return new DaamkyRadialGui();
         return isDropDown() ? new DaamkyDropDownGui() : new DaamkyClickGui();

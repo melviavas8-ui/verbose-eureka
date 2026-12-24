@@ -2,7 +2,6 @@ package daamky.gui;
 
 import daamky.gui.Modules.BindValue;
 import daamky.gui.Modules.Bool;
-import daamky.ua.newyear.ui.CosmeticsScreen;
 import daamky.gui.Modules.Button;
 import daamky.gui.Modules.ColorValue;
 import daamky.gui.Modules.Group;
@@ -622,7 +621,7 @@ public class SystemGuiScreen extends Screen {
    private void openCosmetics() {
       this.sfx(10);
       if (this.minecraft != null) {
-         this.minecraft.setScreen(new CosmeticsScreen(this));
+         uwukozhurok.daamky.cosmetics.DaamkyWardrobe.open(this);
       }
    }
 

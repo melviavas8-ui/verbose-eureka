@@ -1,0 +1,6 @@
+-proc:none
+-d
+/tmp/cz
+-Xmaxerrs
+200000
+@/tmp/all.txt

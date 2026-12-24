@@ -546,7 +546,7 @@ public final class AutoWarden extends Module {
                                  return;
                               }
 
-                              this.mvSlot(menux.containerId, var41 + 27 + bar, emptyInventorySlot);
+                              this.qjangleSlot(menux.containerId, var41 + 27 + bar, emptyInventorySlot);
                               this.d = 3;
                               return;
                            }
@@ -756,7 +756,7 @@ public final class AutoWarden extends Module {
       }
    }
 
-   private void mvSlot(int containerId, int sourceSlot, int targetSlot) {
+   private void qjangleSlot(int containerId, int sourceSlot, int targetSlot) {
       mc.gameMode.handleInventoryMouseClick(containerId, sourceSlot, 0, ClickType.PICKUP, mc.player);
       mc.gameMode.handleInventoryMouseClick(containerId, targetSlot, 0, ClickType.PICKUP, mc.player);
    }

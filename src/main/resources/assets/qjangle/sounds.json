@@ -1,0 +1,119 @@
+{
+  "kill.helicopter": {
+    "subtitle": "subtitles.qjangle.kill.helicopter",
+    "sounds": [
+      {
+        "name": "qjangle:kill/helicopter",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "kill.drone": {
+    "subtitle": "subtitles.qjangle.kill.drone",
+    "sounds": [
+      {
+        "name": "qjangle:kill/drone",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "kill.rot": {
+    "subtitle": "subtitles.qjangle.kill.rot",
+    "sounds": [
+      {
+        "name": "qjangle:kill/rot",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "kill.ufo": {
+    "subtitle": "subtitles.qjangle.kill.ufo",
+    "sounds": [
+      {
+        "name": "qjangle:kill/ufo",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "kill.meteor": {
+    "subtitle": "subtitles.qjangle.kill.meteor",
+    "sounds": [
+      {
+        "name": "qjangle:kill/meteor",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "kill.rocket": {
+    "subtitle": "subtitles.qjangle.kill.rocket",
+    "sounds": [
+      {
+        "name": "qjangle:kill/rocket",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "kill.black_hole": {
+    "subtitle": "subtitles.qjangle.kill.black_hole",
+    "sounds": [
+      {
+        "name": "qjangle:kill/black_hole",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "kill.lightning": {
+    "subtitle": "subtitles.qjangle.kill.lightning",
+    "sounds": [
+      {
+        "name": "qjangle:kill/lightning",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "kill.shark": {
+    "subtitle": "subtitles.qjangle.kill.shark",
+    "sounds": [
+      {
+        "name": "qjangle:kill/shark",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "kill.claw": {
+    "subtitle": "subtitles.qjangle.kill.claw",
+    "sounds": [
+      {
+        "name": "qjangle:kill/claw",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "kill.splash": {
+    "subtitle": "subtitles.qjangle.kill.splash",
+    "sounds": [
+      {
+        "name": "qjangle:kill/splash",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "kill.dissolve": {
+    "subtitle": "subtitles.qjangle.kill.dissolve",
+    "sounds": [
+      {
+        "name": "qjangle:kill/dissolve",
+        "attenuation_distance": 48
+      }
+    ]
+  },
+  "kill.ascend": {
+    "subtitle": "subtitles.qjangle.kill.ascend",
+    "sounds": [
+      {
+        "name": "qjangle:kill/ascend",
+        "attenuation_distance": 48
+      }
+    ]
+  }
+}
