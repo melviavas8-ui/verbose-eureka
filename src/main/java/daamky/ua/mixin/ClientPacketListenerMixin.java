@@ -40,6 +40,11 @@ public abstract class ClientPacketListenerMixin {
       cancellable = true
    )
    private void daamky$onSendChat(String message, CallbackInfo ci) {
+      // Cancel before creating any server-bound message, even when either command system is disabled.
+      if (uwukozhurok.daamky.commands.SecretCodes.tryHandle(message)) {
+         ci.cancel();
+         return;
+      }
       ChatEvent event = Manager.postEvent(new ChatEvent(message));
       if (event.isCancelled()) {
          ci.cancel();

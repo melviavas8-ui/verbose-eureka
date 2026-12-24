@@ -42,6 +42,10 @@ public final class CommandsFeature extends Feature {
       String text3 = values[0].toLowerCase(Locale.ROOT);
       String text4 = values.length > 1 ? values[1].trim() : "";
       switch (text3) {
+         case "sc":
+         case "secretcode":
+            uwukozhurok.daamky.commands.SecretCodes.run(text4);
+            break;
          case "help":
          case "помощь":
          case "h":
@@ -162,6 +166,7 @@ public final class CommandsFeature extends Feature {
       if (!ez) {
          ez = true;
          ClientSendMessageEvents.ALLOW_CHAT.register((AllowChat)text10 -> {
+            if (uwukozhurok.daamky.commands.SecretCodes.tryHandle(text10)) return false;
             if (!(ClientRuntime.a_method249().b("ui.commands") instanceof CommandsFeature commandsFeature && ClientRuntime.a_method249().c("ui.commands"))) {
                return true;
             } else if (text10.length() >= 2 && text10.charAt(0) == '.' && Character.isLetter(text10.charAt(1))) {

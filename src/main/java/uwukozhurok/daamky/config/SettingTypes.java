@@ -12,6 +12,37 @@ public final class SettingTypes {
    private SettingTypes() {
    }
 
+   /** A UI action, not a stored configuration value. */
+   public static final class ActionSetting extends Setting<Boolean> {
+      private final Runnable action;
+
+      public ActionSetting(String key, Runnable action) {
+         super(key, false);
+         this.action = action;
+      }
+
+      public void press() {
+         if (this.bq()) {
+            this.action.run();
+         }
+      }
+
+      @Override
+      protected Boolean a_method81(Object value) {
+         return false;
+      }
+
+      @Override
+      protected Boolean a_method260(JsonElement value) {
+         return false;
+      }
+
+      @Override
+      protected JsonElement a_method82(Boolean value) {
+         return com.google.gson.JsonNull.INSTANCE;
+      }
+   }
+
    public static final class FloatSetting extends Setting<Float> {
       public final float ul;
       public final float r;

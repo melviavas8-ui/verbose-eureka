@@ -56,6 +56,7 @@ public final class CommandManager {
          this.registerCommand(new WayCommand());
          this.registerCommand(new StaffCommand());
          this.registerCommand(new VClipCommand());
+         this.registerCommand(new daamky.ua.api.command.impl.SecretCodeCommand());
       }
    }
 

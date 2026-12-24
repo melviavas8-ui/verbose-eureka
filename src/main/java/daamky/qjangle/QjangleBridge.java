@@ -7,6 +7,7 @@ import daamky.ua.api.module.Module;
 import daamky.ua.api.module.ModuleCategory;
 import daamky.ua.api.module.ModuleManager;
 import daamky.ua.api.settings.impl.BooleanSetting;
+import daamky.ua.api.settings.impl.ButtonSetting;
 import daamky.ua.api.settings.impl.ColorSetting;
 import daamky.ua.api.settings.impl.ModeSetting;
 import daamky.ua.api.settings.impl.NumberSetting;
@@ -226,6 +227,10 @@ public final class QjangleBridge {
                 var qjangle = config.a_method105(new SettingTypes.StringSetting(sid, text.getValue(), 256));
                 link(qjangle, setting, sid, russian(text.getName()), () -> qjangle.a_method80(text.getValue()), () -> text.setValue((String) qjangle.a()));
                 text.addListener((x, o, n) -> sync(() -> qjangle.a_method80(n)));
+            } else if (setting instanceof ButtonSetting button) {
+                var qjangle = config.a_method105(new SettingTypes.ActionSetting(sid, button::press));
+                Translations.DAAMKY.put("qjangle.setting." + sid, button.getName());
+                qjangle.a((BooleanSupplier) button::isVisible);
             } else if (setting instanceof MultiModeSetting multi) {
                 int option = 0;
                 for (String name : multi.getModes()) {
@@ -437,7 +442,8 @@ public final class QjangleBridge {
 
             List<uwukozhurok.daamky.config.Setting> own = new ArrayList<>();
             for (uwukozhurok.daamky.config.Setting s : config.a()) {
-                if (s.ce.startsWith(id + ".") && !s.ce.equals(id + ".enabled") && !s.ce.equals(id + ".key")) own.add(s);
+                if (s.ce.startsWith(id + ".") && !s.ce.equals(id + ".enabled") && !s.ce.equals(id + ".key")
+                        && !uwukozhurok.daamky.system.ThemeFeature.isSecretSetting(s.ce)) own.add(s);
             }
             Map<String, Integer> names = new LinkedHashMap<>();
             for (uwukozhurok.daamky.config.Setting s : own) {

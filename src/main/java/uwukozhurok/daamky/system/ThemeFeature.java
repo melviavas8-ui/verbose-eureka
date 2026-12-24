@@ -41,8 +41,10 @@ public final class ThemeFeature extends Feature {
       this.k = (SettingTypes.EnumSetting)configManager.a_method105(new SettingTypes.EnumSetting(this.featureId() + ".backdrop", ThemeFeature.Mode2.class, ThemeFeature.Mode2.GLOW));
       this.s = (SettingTypes.BooleanSetting)configManager.a_method105(new SettingTypes.BooleanSetting(this.featureId() + ".lit", true));
       this.aq.a(() -> this.ac.a() == ThemeFeature.Mode3.CUSTOM);
-      this.i.a(() -> this.ax.a() == ThemeFeature.Preset.DUO);
-      this.ak.a(() -> this.ax.a() != ThemeFeature.Preset.NONE);
+      // Keep the old persisted keys for existing profiles, but do not expose secret controls.
+      this.ax.a(() -> false);
+      this.i.a(() -> false);
+      this.ak.a(() -> false);
    }
 
    private void d(boolean enabled) {
@@ -61,6 +63,29 @@ public final class ThemeFeature extends Feature {
 
    public ThemeFeature() {
       super(FeatureDescriptor.b("system.theme").a(FeatureCategory.SETTINGS).a("drop").a(0, 0).b(false).a(true).c("theme", "тема", "цвет", "акцент", "accent", "colour").a());
+   }
+
+   public static boolean isSecretSetting(String key) {
+      return key.equals("system.theme.shimmer") || key.equals("system.theme.second") || key.equals("system.theme.speed");
+   }
+
+   /** The old shimmer value is the source of truth, so old RGB profiles can be disabled. */
+   public static boolean toggleRainbow() {
+      if (!(ClientRuntime.a_method249().b(co) instanceof ThemeFeature theme) || theme.ax == null) {
+         throw new IllegalStateException("Theme is not ready");
+      }
+      boolean enable = theme.ax.a() == Preset.NONE;
+      theme.ax.a_method80(enable ? Preset.RAINBOW : Preset.NONE);
+      if (enable && !ClientRuntime.a_method249().c(co)) {
+         ClientRuntime.a_method249().g(co, true);
+      }
+      if (ClientRuntime.a_method249().c(co)) {
+         theme.d(true);
+         ThemeColors.z();
+      } else {
+         ThemeColors.yp = 0;
+      }
+      return enable;
    }
 
    public static void ev() {

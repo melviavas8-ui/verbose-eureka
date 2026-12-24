@@ -108,7 +108,7 @@ public final class CommandParser {
       ArrayList items5 = new ArrayList();
 
       for (Setting setting2 : ClientRuntime.a_method244().a()) {
-         if (!setting2.ce.endsWith(".enabled") && !(setting2 instanceof SettingTypes.KeybindSetting) && !(setting2 instanceof SettingTypes.StringSetting)) {
+         if (!ThemeFeature.isSecretSetting(setting2.ce) && !setting2.ce.endsWith(".enabled") && !(setting2 instanceof SettingTypes.KeybindSetting) && !(setting2 instanceof SettingTypes.StringSetting)) {
             Feature feature3 = a(setting2);
             if (feature3 != null) {
                String text14 = b(setting2);

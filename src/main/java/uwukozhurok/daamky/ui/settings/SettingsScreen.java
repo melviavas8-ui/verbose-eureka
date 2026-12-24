@@ -388,7 +388,7 @@ public final class SettingsScreen extends UiScreen {
       for (Setting setting : ClientRuntime.a_method244().a()) {
          int first = setting.ce.indexOf('.');
          int end = first < 0 ? -1 : setting.ce.indexOf('.', first + 1);
-         if (end > 0 && !setting.ce.endsWith(".enabled")) {
+         if (end > 0 && !setting.ce.endsWith(".enabled") && !ThemeFeature.isSecretSetting(setting.ce)) {
             settingsByFeature.computeIfAbsent(setting.ce.substring(0, end), id -> new ArrayList<>()).add(setting);
          }
       }
@@ -557,6 +557,13 @@ public final class SettingsScreen extends UiScreen {
             Element control = setting == previewSetting && setting instanceof SettingTypes.EnumSetting enumSetting
                ? new SelectionControl(enumSetting, 92.0F, 8.0F) : a(setting);
             if (control == null) continue;
+            if (setting instanceof SettingTypes.ActionSetting) {
+               control.a(ElementStyle.Alignment.STRETCH);
+               controls.c(control);
+               control.a(setting.bq());
+               visibility.add(new Object[]{control, setting});
+               continue;
+            }
             Element row = controls.c(new Element().a(new SplitLayout(12.0F, 8.0F)));
             row.c(new SpacerControl(() -> Translations.y(e(setting)), dw, -554437127));
             row.c(control);
@@ -799,14 +806,19 @@ public final class SettingsScreen extends UiScreen {
    }
 
    public static boolean supportsSetting(Setting setting) {
+      if (ThemeFeature.isSecretSetting(setting.ce)) return false;
       return setting instanceof SettingTypes.KeybindSetting || setting instanceof SettingTypes.BooleanSetting
          || setting instanceof SettingTypes.FloatSetting || setting instanceof SettingTypes.ColorChoiceSetting
-         || setting instanceof SettingTypes.ListSetting || setting instanceof SettingTypes.EnumSetting;
+         || setting instanceof SettingTypes.ListSetting || setting instanceof SettingTypes.EnumSetting
+         || setting instanceof SettingTypes.ActionSetting;
    }
 
    public static @Nullable Element a(Setting setting6) {
+      if (ThemeFeature.isSecretSetting(setting6.ce)) return null;
       Supplier supplier2 = () -> Translations.y(e(setting6));
-      if (setting6 instanceof SettingTypes.KeybindSetting keybindSetting) {
+      if (setting6 instanceof SettingTypes.ActionSetting actionSetting) {
+         return new ButtonControl(supplier2, ButtonControl.Mode.PRIMARY, actionSetting::press).a(32.0F);
+      } else if (setting6 instanceof SettingTypes.KeybindSetting keybindSetting) {
          return new KeybindControl(supplier2, keybindSetting::a, keybindSetting::a_method80, KeyNames::f, -1);
       } else if (setting6 instanceof SettingTypes.BooleanSetting booleanSetting) {
          return new ToggleControl(supplier2, booleanSetting::a, booleanSetting::a_method80);

@@ -359,7 +359,8 @@ public final class MainMenuScreen extends Screen {
    }
 
    private void h(Canvas canvas3, float amount27, float amount28, float amount29) {
-      float amount30 = MainMenuFeature.a() == MainMenuFeature.Mode.SPACE ? 0.55F : 1.0F;
+      // The forest is already dark: keep the original image visible behind the controls.
+      float amount30 = MainMenuFeature.a() == MainMenuFeature.Mode.SPACE ? 0.24F : 1.0F;
       canvas3.a(0.0F, 0.0F, amount27 * 0.5F, amount28, Canvas.a(-1509488112, amount29 * amount30), Canvas.a(461328, amount29));
       canvas3.a(0.0F, amount28 * 0.62F, amount27, amount28 * 0.38000003F, 0.0F, Canvas.a(461328, amount29), Canvas.a(-1727591920, amount29 * amount30), 0, false);
       canvas3.a(0.0F, 0.0F, amount27, amount28 * 0.15999998F, 0.0F, Canvas.a(1711737360, amount29 * amount30), Canvas.a(461328, amount29), 0, false);
