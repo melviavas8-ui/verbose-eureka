@@ -89,6 +89,9 @@ import uwukozhurok.daamky.commands.CommandParser;
 public final class SettingsScreen extends UiScreen {
    private static final FontStyle a_recovered1 = new FontStyle(FontFace.UNBOUNDED_800, 16.0F, -0.010000001F, false);
    private static final FontStyle ax = FontStyle.a(FontFace.GOLOS_500, 14.0F);
+   private static final FontStyle RAIL_LABEL = FontStyle.a(FontFace.GOLOS_500, 15.5F);
+   private static final FontStyle RAIL_COUNT = FontStyle.a(FontFace.GOLOS_700, 12.0F);
+   private static final float RAIL_ROW_HEIGHT = 53.0F;
    private static final FontStyle b_recovered1 = FontStyle.a(FontFace.GOLOS_700, 11.0F);
    private static final FontStyle el = new FontStyle(FontFace.UNBOUNDED_800, 22.0F, -0.010000001F, false);
    private static final FontStyle by = FontStyle.a(FontFace.GOLOS_400, 13.0F);
@@ -274,19 +277,36 @@ public final class SettingsScreen extends UiScreen {
             float height = this.bounds.mj * scale;
             if (width <= 0.0F || height <= 0.0F) return;
             int accent = 0xFF000000 | ThemeColors.nh & 0xFFFFFF;
-            int top = ThemeColors.a(0xE51B2330, accent, 0.09F);
-            context.a.a(x, y, width, height, 17.0F * scale, top, 0xE5101622, 0, false);
-            context.a.a(x, y, width, height, 17.0F * scale, scale, ThemeColors.w(35));
+            int top = ThemeColors.a(0xF02E3E53, accent, 0.17F);
+            int bottom = ThemeColors.a(0xF0182435, accent, 0.10F);
+            context.a.a(x, y, width, height, 17.0F * scale, top, bottom, 0, false);
+            context.a.a(x, y, width, height, 17.0F * scale, scale, ThemeColors.w(90));
+            // A narrow light-catching lip gives the rail depth using one small primitive.
+            float inset = Math.min(15.0F * scale, width * 0.25F);
+            if (height > 18.0F * scale) {
+               context.a.a(x + inset, y + 1.0F * scale, width - inset * 2.0F, 1.5F * scale,
+                  0.75F * scale, ThemeColors.j(170), ThemeColors.w(66), 0, false);
+            }
          }
-      }.a(FlexLayout.a(0.0F)).setPadding(8.0F, 6.0F);
+      }.a(FlexLayout.a(0.0F)).setPadding(10.0F, 6.0F);
 
-      Element items = new Element().a(FlexLayout.a(5.0F)).setPadding(2.0F, 3.0F);
+      Element items = new CategoryTrack().a(FlexLayout.a(7.0F)).setPadding(2.0F, 3.0F);
       this.h_recovered1.clear();
       for (FeatureCategory category : FeatureCategory.values()) {
          if (category == FeatureCategory.SETTINGS) {
             // In a tall window Settings is anchored below the navigation group; on short
             // windows this spacer becomes zero and the whole list remains scrollable.
             items.c(new Element().a(SizeSpec.b).b(1.0F));
+            items.c(new Element() {
+               @Override
+               protected void e(UiContext context) {
+                  float scale = context.gr;
+                  float inset = Math.min(9.0F, this.bounds.qu * 0.20F);
+                  context.a.a((this.bounds.tx + inset) * scale, this.bounds.nt * scale,
+                     (this.bounds.qu - inset * 2.0F) * scale, scale, 0.5F * scale,
+                     ThemeColors.w(68), ThemeColors.w(32), 0, false);
+               }
+            }.a(SizeSpec.a(1.0F)).b(SizeSpec.b));
          }
          SettingsScreen.Entry2 entry = (SettingsScreen.Entry2)items.c(new SettingsScreen.Entry2(category));
          this.h_recovered1.add(entry);
@@ -1360,6 +1380,108 @@ public final class SettingsScreen extends UiScreen {
       }
    }
 
+   /** One shared selection tile, painted behind the rows in the scroll container. */
+   private final class CategoryTrack extends Element {
+      private final RailMotion motion = new RailMotion();
+      private float lastX = Float.NaN;
+      private float lastY = Float.NaN;
+      private float lastWidth = Float.NaN;
+      private float lastHeight = Float.NaN;
+
+      private @Nullable Entry2 activeEntry() {
+         int index = SettingsScreen.this.e.ordinal();
+         if (index >= SettingsScreen.this.h_recovered1.size()) return null;
+         Entry2 entry = SettingsScreen.this.h_recovered1.get(index);
+         return entry.bounds.mj > 0.0F && entry.bounds.qu > 0.0F ? entry : null;
+      }
+
+      @Override
+      protected void r_method50() {
+         super.r_method50();
+         boolean resized = lastX != this.bounds.tx || lastY != this.bounds.nt
+            || lastWidth != this.bounds.qu || lastHeight != this.bounds.mj;
+         lastX = this.bounds.tx;
+         lastY = this.bounds.nt;
+         lastWidth = this.bounds.qu;
+         lastHeight = this.bounds.mj;
+         Entry2 entry = activeEntry();
+         if (entry != null) {
+            // A live resize must not leave the highlight sliding toward stale geometry.
+            motion.moveTo(entry.bounds.nt, resized || ClientSettings.bc);
+         }
+      }
+
+      @Override
+      public void p_method191(float delta) {
+         Entry2 entry = activeEntry();
+         if (entry != null) {
+            motion.moveTo(entry.bounds.nt, ClientSettings.bc);
+            motion.step(delta);
+         }
+         super.p_method191(delta);
+      }
+
+      @Override
+      protected void e(UiContext context) {
+         Entry2 entry = activeEntry();
+         if (entry == null || !motion.ready) return;
+         Canvas canvas = context.a;
+         float scale = context.gr;
+         float x = entry.bounds.tx;
+         float y = motion.position;
+         float width = entry.bounds.qu;
+         float height = entry.bounds.mj;
+         int accent = 0xFF000000 | ThemeColors.nh & 0xFFFFFF;
+
+         // Draw the complete selection as a single moving shape. The inherited scroll
+         // clipping and translation apply to this tile and the row contents together.
+         canvas.a(x * scale, y * scale, width * scale, height * scale, 12.0F * scale,
+            ThemeColors.a(0xF82C3B50, accent, 0.34F),
+            ThemeColors.a(0xF8212E44, accent, 0.20F), 0, false);
+         canvas.a(x * scale, y * scale, width * scale, height * scale, 12.0F * scale,
+            scale, ThemeColors.j(148));
+         canvas.a((x + 2.0F) * scale, (y + 10.0F) * scale, 3.0F * scale, (height - 20.0F) * scale,
+            1.5F * scale, ThemeColors.j(255), ThemeColors.w(177), 0, false);
+      }
+   }
+
+   /** Time-based, monotonic easing with retargeting from the current visible position. */
+   private static final class RailMotion {
+      private boolean ready;
+      private float position;
+      private float start;
+      private float target;
+      private float elapsed;
+      private float duration;
+
+      void moveTo(float next, boolean snap) {
+         if (!ready || snap) {
+            ready = true;
+            position = start = target = next;
+            elapsed = duration = 0.0F;
+         } else if (target != next) {
+            start = position;
+            target = next;
+            elapsed = 0.0F;
+            float distance = Math.abs(target - start);
+            duration = Math.min(0.34F, 0.18F + distance * 0.00023F);
+         }
+      }
+
+      void step(float delta) {
+         if (!ready || duration <= 0.0F) return;
+         elapsed = Math.min(duration, elapsed + Math.max(0.0F, delta));
+         float t = elapsed / duration;
+         // Cubic ease-out: rapid response, a gentle stop and no overshoot.
+         float eased = 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t);
+         position = start + (target - start) * eased;
+         if (elapsed >= duration) {
+            position = target;
+            duration = 0.0F;
+         }
+      }
+   }
+
    private final class Entry2 extends Element {
       private float hover;
       private float selected;
@@ -1394,7 +1516,7 @@ public final class SettingsScreen extends UiScreen {
          this.labelKey = "qjangle.category." + featureCategory9.name().toLowerCase(Locale.ROOT);
          this.selected = featureCategory9 == SettingsScreen.this.e ? 1.0F : 0.0F;
          this.c(true);
-         this.a(SizeSpec.a(43.0F)).b(SizeSpec.b);
+         this.a(SizeSpec.a(RAIL_ROW_HEIGHT)).b(SizeSpec.b);
       }
 
       @Override
@@ -1408,69 +1530,71 @@ public final class SettingsScreen extends UiScreen {
          boolean compact = width < 120.0F;
          float selected = this.selected;
          float hover = this.hover;
-         float emphasis = Math.max(hover * 0.55F, selected);
+         float emphasis = Math.max(hover, selected);
+         int accent = 0xFF000000 | ThemeColors.nh & 0xFFFFFF;
+         float radius = 12.0F * scale;
 
-         // Only inexpensive rounded rectangles; no per-category blur or glow pass.
-         if (emphasis > 0.01F) {
-            int top = ThemeColors.a(Canvas.a(0x12FFFFFF, emphasis), ThemeColors.w(48), selected);
-            int bottom = ThemeColors.a(Canvas.a(0x09FFFFFF, emphasis), ThemeColors.w(25), selected);
-            canvas.a(x * scale, y * scale, width * scale, height * scale, 10.0F * scale, top, bottom, 0, false);
-         }
-         if (selected > 0.01F) {
-            canvas.a(x * scale, y * scale, width * scale, height * scale, 10.0F * scale,
-               scale, ThemeColors.w(Math.round(74.0F * selected)));
-            // A slim edge follows the theme rather than using a hard-coded blue.
-            canvas.a((x + 2.0F) * scale, (y + 10.0F) * scale, 3.0F * scale, (height - 20.0F) * scale,
-               1.5F * scale, ThemeColors.w(Math.round(230.0F * selected)),
-               ThemeColors.w(Math.round(145.0F * selected)), 0, false);
+         // Hover is independent of the shared sliding selection, so old rows never
+         // retain a second selected background while the highlight travels.
+         float hoverOnly = hover * (1.0F - selected);
+         if (hoverOnly > 0.01F) {
+            canvas.a(x * scale, y * scale, width * scale, height * scale, radius,
+               Canvas.a(0x2CFFFFFF, hoverOnly), Canvas.a(0x13FFFFFF, hoverOnly), 0, false);
          }
 
-         float iconSize = compact ? 21.0F : 19.0F;
-         float iconCenter = compact ? x + width * 0.5F : x + 23.0F;
-         int iconColor = ThemeColors.a(0xFF9CACBE, ThemeColors.ws, Math.max(hover * 0.35F, selected));
-         if (!compact) {
-            canvas.a((iconCenter - 14.0F) * scale, (y + (height - 28.0F) * 0.5F) * scale,
-               28.0F * scale, 28.0F * scale, 8.0F * scale,
-               ThemeColors.a(0x0BFFFFFF, ThemeColors.w(38), selected),
-               ThemeColors.a(0x06FFFFFF, ThemeColors.w(18), selected), 0, false);
+         float tile = Math.max(0.0F, Math.min(34.0F, width - 8.0F));
+         float iconSize = Math.min(23.0F, Math.max(0.0F, tile - 8.0F));
+         float iconCenter = compact ? x + width * 0.5F : x + 24.0F;
+         float tileX = (iconCenter - tile * 0.5F) * scale;
+         float tileY = (y + (height - tile) * 0.5F) * scale;
+         if (tile > 0.0F) {
+            int tileTop = ThemeColors.a(0xAD35475F, ThemeColors.a(0xFF25354B, accent, 0.48F), selected);
+            int tileBottom = ThemeColors.a(0xA6233247, ThemeColors.a(0xFF1F2D40, accent, 0.31F), selected);
+            canvas.a(tileX, tileY, tile * scale, tile * scale, 9.0F * scale, tileTop, tileBottom, 0, false);
+            if (selected > 0.01F) {
+               canvas.a(tileX, tileY, tile * scale, tile * scale, 9.0F * scale,
+                  scale, ThemeColors.j(Math.round(116.0F * selected)));
+            }
          }
-         canvas.a(this.icon, (iconCenter - iconSize * 0.5F) * scale,
-            (y + (height - iconSize) * 0.5F) * scale, iconSize * scale, iconColor);
+         if (iconSize > 0.0F) {
+            int restingIcon = ThemeColors.a(0xFFD3DFEE, ThemeColors.ws, 0.30F);
+            int iconColor = ThemeColors.a(restingIcon, 0xFFFFFFFF, emphasis);
+            canvas.a(this.icon, (iconCenter - iconSize * 0.5F) * scale,
+               (y + (height - iconSize) * 0.5F) * scale, iconSize * scale, iconColor);
+         }
 
-         if (!compact && TextMetrics.a_method38(SettingsScreen.ax)) {
+         if (!compact && TextMetrics.a_method38(RAIL_LABEL)) {
             int count = SettingsScreen.this.e_method125(this.b_recovered2);
             if (count != this.lastCount) {
                this.lastCount = count;
                this.countLabel = Integer.toString(count);
             }
-            float textX = x + 45.0F;
+            float textX = x + 48.0F;
             float labelEnd = x + width - 10.0F;
             float centerY = y + height * 0.5F;
-            if (TextMetrics.a_method38(SettingsScreen.b_recovered1)) {
-               float textWidth = TextMetrics.a(SettingsScreen.b_recovered1, this.countLabel);
-               float chipWidth = Math.max(22.0F, textWidth + 10.0F);
+            if (TextMetrics.a_method38(RAIL_COUNT)) {
+               float textWidth = TextMetrics.a(RAIL_COUNT, this.countLabel);
+               float chipWidth = Math.max(24.0F, textWidth + 10.0F);
                float chipX = x + width - chipWidth - 8.0F;
-               labelEnd = chipX - 7.0F;
-               if (selected > 0.01F) {
-                  canvas.a(chipX * scale, (centerY - 9.0F) * scale, chipWidth * scale, 18.0F * scale,
-                     6.0F * scale, ThemeColors.w(Math.round(54.0F * selected)),
-                     ThemeColors.w(Math.round(30.0F * selected)), 0, false);
-               }
-               canvas.a(SettingsScreen.b_recovered1, this.countLabel, (chipX + (chipWidth - textWidth) * 0.5F) * scale,
-                  canvas.a(SettingsScreen.b_recovered1, centerY * scale), ThemeColors.a(0xFF8898AF, ThemeColors.ws, selected));
+               labelEnd = chipX - 6.0F;
+               canvas.a(chipX * scale, (centerY - 10.0F) * scale, chipWidth * scale, 20.0F * scale,
+                  7.0F * scale, ThemeColors.a(0x88213345, ThemeColors.a(0xE5222D3C, accent, 0.18F), selected),
+                  ThemeColors.a(0x88212D3D, ThemeColors.a(0xE51B2534, accent, 0.12F), selected), 0, false);
+               canvas.a(RAIL_COUNT, this.countLabel, (chipX + (chipWidth - textWidth) * 0.5F) * scale,
+                  canvas.a(RAIL_COUNT, centerY * scale), ThemeColors.a(0xFFD4E0EF, 0xFFF7FAFF, selected));
             }
             String label = this.cf();
             float available = Math.max(0.0F, labelEnd - textX);
             // Keep translated names clear of the counter even with increased font scaling.
-            float fontSize = SettingsScreen.ax.size();
+            float fontSize = RAIL_LABEL.size();
             if (!label.equals(this.measuredLabel) || available != this.measuredWidth || fontSize != this.measuredFontSize) {
                this.measuredLabel = label;
                this.measuredWidth = available;
                this.measuredFontSize = fontSize;
                this.displayedLabel = fitCategoryLabel(label, available);
             }
-            canvas.a(SettingsScreen.ax, this.displayedLabel, textX * scale,
-               canvas.a(SettingsScreen.ax, centerY * scale), ThemeColors.a(0xFFACB8CA, 0xFFF3F6FB, Math.max(hover, selected)));
+            canvas.a(RAIL_LABEL, this.displayedLabel, textX * scale,
+               canvas.a(RAIL_LABEL, centerY * scale), ThemeColors.a(0xFFD5E0F0, 0xFFFFFFFF, emphasis));
          }
       }
 
@@ -1483,14 +1607,14 @@ public final class SettingsScreen extends UiScreen {
       }
 
       private static String fitCategoryLabel(String label, float width) {
-         if (TextMetrics.a(SettingsScreen.ax, label) <= width) return label;
+         if (TextMetrics.a(RAIL_LABEL, label) <= width) return label;
          String ellipsis = "…";
-         if (TextMetrics.a(SettingsScreen.ax, ellipsis) > width) return "";
+         if (TextMetrics.a(RAIL_LABEL, ellipsis) > width) return "";
          int end = label.length();
          while (end > 0) {
             end = label.offsetByCodePoints(end, -1);
             String shortened = label.substring(0, end) + ellipsis;
-            if (TextMetrics.a(SettingsScreen.ax, shortened) <= width) return shortened;
+            if (TextMetrics.a(RAIL_LABEL, shortened) <= width) return shortened;
          }
          return ellipsis;
       }
@@ -1525,7 +1649,7 @@ public final class SettingsScreen extends UiScreen {
       @Override
       protected void a(float availableWidth, float availableHeight, float[] size) {
          size[0] = 0.0F;
-         size[1] = 43.0F;
+         size[1] = RAIL_ROW_HEIGHT;
       }
    }
 
@@ -2034,4 +2158,5 @@ public final class SettingsScreen extends UiScreen {
       }
    }
 }
+
 
