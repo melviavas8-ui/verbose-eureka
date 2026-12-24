@@ -265,7 +265,8 @@ public class Element {
       int value = 0;
 
       for (int index5 = this.a_recovered1.size(); value < index5; value++) {
-         ((Element)this.a_recovered1.get(value)).p_method191(amount12);
+         Element child = this.a_recovered1.get(value);
+         if (child.ge) child.p_method191(amount12);
       }
    }
 

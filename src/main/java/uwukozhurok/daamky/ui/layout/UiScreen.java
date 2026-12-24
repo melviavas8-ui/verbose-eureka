@@ -78,6 +78,7 @@ public abstract class UiScreen extends Screen {
 
    @Override
    protected void init() {
+      this.df = 0L;
       if (this.c == null) {
          this.c = new UiInput(this.g());
          this.c.b(text2 -> {

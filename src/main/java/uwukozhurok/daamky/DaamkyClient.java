@@ -136,16 +136,22 @@ public final class DaamkyClient {
          QjangleHooks.chatMouse = new QjangleHooks.ChatMouse() {
             @Override
             public void render(GuiGraphics context, int value, int value2) {
-               hudElement.a(context, value, value2);
+               if (daamky.gui.GuiStyle.exiled()) hudElement.a(context, value, value2);
             }
 
             @Override
             public boolean mouse(int value3, double amount, double amount2, int value4, int value5) {
+               if (!daamky.gui.GuiStyle.exiled()) return false;
                return switch (value3) {
-                  case 0 -> value4 == 0 && IslandFeature.h(amount, amount2) || hudElement.a(amount, amount2, value4, value5);
+                  case 0 -> hudElement.a(amount, amount2, value4, value5) || value4 == 0 && IslandFeature.h(amount, amount2);
                   case 1 -> hudElement.a(amount, amount2, value5);
                   default -> hudElement.da();
                };
+            }
+
+            @Override
+            public void cancel() {
+               hudElement.cancelDrag();
             }
          };
          QjangleHooks.stop = DaamkyClient::dd;

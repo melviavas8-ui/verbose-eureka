@@ -269,7 +269,7 @@ public final class UiActions {
       int value3 = 0;
 
       for (Setting setting5 : a_method277(feature9)) {
-         if (SettingsScreen.a(setting5) != null) {
+         if (SettingsScreen.supportsSetting(setting5)) {
             value3++;
          }
       }

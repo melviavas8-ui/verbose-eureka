@@ -23,8 +23,8 @@ public final class InventoryFeature extends Feature implements HudRenderer {
 
    @Override
    protected void a(ConfigManager configManager) {
-      this.place = VanillaHudLayout.a(configManager, this.featureId(), VanillaHudLayout.Mode.FREE, 200F, 72F,
-         (screenW, screenH, scale) -> new float[]{screenW * 0.72F, screenH * 0.74F});
+      this.place = VanillaHudLayout.a(configManager, this.featureId(), VanillaHudLayout.Mode.FREE, 206F, 74F,
+         (screenW, screenH, scale) -> new float[]{screenW - 214F * scale, screenH * 0.7F});
    }
 
    @Override

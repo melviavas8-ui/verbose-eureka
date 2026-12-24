@@ -225,6 +225,8 @@ public final class QjangleHooks {
       boolean mouse(int value27, double amount12, double amount13, int value28, int value29);
 
       void render(GuiGraphics context12, int value30, int value31);
+
+      default void cancel() {}
    }
 
    public interface Cosmetics {

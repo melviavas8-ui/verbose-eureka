@@ -59,6 +59,11 @@ public abstract class ChatScreenMixin extends Screen {
       }
    }
 
+   @Inject(method = "removed", at = @At("HEAD"), require = 0)
+   private void qjangle$cancelHudDrag(CallbackInfo ci) {
+      if (QjangleHooks.chatMouse != null) QjangleHooks.chatMouse.cancel();
+   }
+
    @Override
    public boolean mouseDragged(MouseButtonEvent click, double offsetX, double offsetY) {
       QjangleHooks.ChatMouse m = QjangleHooks.chatMouse;

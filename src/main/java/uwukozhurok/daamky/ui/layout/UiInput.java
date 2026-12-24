@@ -44,13 +44,23 @@ public final class UiInput {
          this.a(this.da, this.ex);
       }
 
-      if (this.f_recovered2 != null && !this.b.d_method52(this.f_recovered2)) {
-         this.f_recovered2 = null;
+      if (this.f_recovered2 != null && (!this.b.d_method52(this.f_recovered2) || !this.f_recovered2.isFocusable())) {
+         this.a(null, false);
       }
 
       if (this.l != null && !this.b.d_method52(this.l)) {
          this.l = null;
       }
+   }
+
+   /** Release the old screen's mouse capture before returning from another screen. */
+   public void resetInteraction() {
+      Element captured = this.l;
+      this.l = null;
+      if (captured != null) captured.a(this.a_method63(captured, this.bt, this.it), false);
+      this.a(null, false);
+      this.e = null;
+      this.bt = this.it = -1000000.0F;
    }
 
    public @Nullable Element d() {

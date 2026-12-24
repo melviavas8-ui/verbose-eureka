@@ -268,11 +268,21 @@ public final class QjangleBridge {
     private static void firstHudSetup(FeatureRegistry registry, ConfigManager config) {
         SettingTypes.BooleanSetting done = (SettingTypes.BooleanSetting) config.a_method105(
                 new SettingTypes.BooleanSetting("system.daamky_hud_v1", false));
-        if ((Boolean) done.a()) return;
-        for (String id : new String[]{"hud.watermark", "hud.armor", "hud.effects", "hud.target"}) {
-            if (registry.b(id) != null) registry.g(id, true);
+        if (!(Boolean) done.a()) {
+            for (String id : new String[]{"hud.watermark", "hud.armor", "hud.effects", "hud.target"}) {
+                if (registry.b(id) != null) registry.g(id, true);
+            }
+            done.a_method80(true);
         }
-        done.a_method80(true);
+        // Existing installs also get the two repaired conditional widgets once.
+        SettingTypes.BooleanSetting lists = (SettingTypes.BooleanSetting) config.a_method105(
+                new SettingTypes.BooleanSetting("system.daamky_hud_lists_v2", false));
+        if (!(Boolean) lists.a()) {
+            for (String id : new String[]{"hud.binds", "hud.staff"}) {
+                if (registry.b(id) != null) registry.g(id, true);
+            }
+            lists.a_method80(true);
+        }
     }
 
     static void sync(Runnable r) {

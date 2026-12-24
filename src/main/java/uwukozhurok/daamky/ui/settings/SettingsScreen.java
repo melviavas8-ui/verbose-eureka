@@ -60,6 +60,7 @@ import uwukozhurok.daamky.render.geometry.ColorProvider;
 import uwukozhurok.daamky.animation.SpringPreset;
 import uwukozhurok.daamky.animation.SpringAnimation;
 import uwukozhurok.daamky.ui.layout.Element;
+import uwukozhurok.daamky.ui.layout.AnimatedSection;
 import uwukozhurok.daamky.ui.layout.FlexLayout;
 import uwukozhurok.daamky.ui.layout.UiInput;
 import uwukozhurok.daamky.ui.layout.ScrollContainer;
@@ -74,7 +75,6 @@ import uwukozhurok.daamky.ui.layout.GridLayout;
 import uwukozhurok.daamky.ui.layout.SizeSpec;
 import uwukozhurok.daamky.ui.layout.UiScreen;
 import uwukozhurok.daamky.ui.layout.LayoutMetrics;
-import uwukozhurok.daamky.hud.HudManager;
 import uwukozhurok.daamky.ui.navigation.ScreenRouter;
 import uwukozhurok.daamky.cosmetics.wardrobe.WardrobeScreen;
 import uwukozhurok.daamky.performance.BudgetFeature;
@@ -114,7 +114,6 @@ public final class SettingsScreen extends UiScreen {
    private final List u = new ArrayList();
    private CommandActions.@Nullable Region a_recovered5;
    private @Nullable Element i_recovered1;
-   private final List<Object[]> s_recovered2 = new ArrayList();
    private @Nullable String n;
    private @Nullable String dg;
    private boolean df;
@@ -122,7 +121,16 @@ public final class SettingsScreen extends UiScreen {
    private @Nullable String a_recovered6;
    private boolean gh;
    private boolean bw;
-   private static final Set s_recovered3 = new HashSet();
+   // Only explicitly expanded cards mount their settings controls.
+   private static final Set<String> s_recovered3 = new HashSet<>();
+   private final Map<String, List<Setting>> settingsByFeature = new HashMap<>();
+   private final Map<String, Element> cardCache = new HashMap<>();
+   private final Map<String, AnimatedSection> cachedSections = new HashMap<>();
+   private final Map<FeatureCategory, Integer> totalByCategory = new EnumMap<>(FeatureCategory.class);
+   private final Map<FeatureCategory, Integer> enabledByCategory = new EnumMap<>(FeatureCategory.class);
+   private List<Feature> snapshot = List.of();
+   private long nextCounts;
+   private long categoryChangedAt;
    private final UiActions.Handler a_recovered7;
    private @Nullable String fg;
    private static final FontStyle af = FontStyle.a(FontFace.GOLOS_400, 14.0F);
@@ -200,7 +208,7 @@ public final class SettingsScreen extends UiScreen {
 
    public static SettingsScreen a(@Nullable Screen screen4, String text4) {
       Feature feature3 = ClientRuntime.a_method249().b(text4);
-      s_recovered3.remove(text4);
+      s_recovered3.add(text4);
       SettingsScreen settingsScreen = new SettingsScreen(screen4, feature3 == null ? FeatureCategory.RENDER : feature3.descriptor().c);
       settingsScreen.n = text4;
       return settingsScreen;
@@ -318,7 +326,20 @@ public final class SettingsScreen extends UiScreen {
       }).a());
       this.i_recovered1 = settingsSidebar.c(new Element().a(FlexLayout.b(0.0F)));
       this.i_recovered1.setPadding(0.0F, 16.0F);
-      this.g = new Element().a(GridLayout.b(340.0F, 12.0F));
+      this.g = new Element() {
+         @Override
+         public void c(UiContext context) {
+            float previous = Canvas.sa;
+            float t = ClientSettings.bc || categoryChangedAt == 0L ? 1.0F : Math.max(0.0F, Math.min(1.0F, (System.nanoTime() - categoryChangedAt) / 170_000_000.0F));
+            float eased = t * t * (3.0F - 2.0F * t);
+            Canvas.sa = previous * (0.50F + 0.50F * eased);
+            try {
+               super.c(context);
+            } finally {
+               Canvas.sa = previous;
+            }
+         }
+      }.a(GridLayout.b(340.0F, 12.0F).stableColumns());
       this.g.setPadding(14.0F, 16.0F);
       this.b_recovered2 = (ScrollContainer)settingsSidebar.c(new ScrollContainer(this.g));
       this.b_recovered2.a(SizeSpec.b).b(SizeSpec.b);
@@ -329,6 +350,8 @@ public final class SettingsScreen extends UiScreen {
       if (featureCategory4 == FeatureCategory.COSMETICS && this.minecraft != null && this.minecraft.level != null) {
          this.ee();
       } else {
+         if (this.e == featureCategory4 && !this.ej()) return;
+         if (this.ej()) this.cy();
          this.b(featureCategory4);
       }
    }
@@ -340,6 +363,7 @@ public final class SettingsScreen extends UiScreen {
    private void b(FeatureCategory featureCategory5) {
       if (this.e != featureCategory5) {
          daamky.ua.api.module.impl.misc.ClientSounds.playSwitchCategorySound();
+         this.categoryChangedAt = System.nanoTime();
       }
 
       this.e = featureCategory5;
@@ -354,35 +378,45 @@ public final class SettingsScreen extends UiScreen {
       this.a_recovered2 = result2 != null && result2 > 0.0F && this.n == null ? result2 : null;
    }
 
-   private static int e_method125(FeatureCategory featureCategory6) {
-      int value3 = 0;
-
-      for (Feature feature4 : ClientRuntime.a_method249().b()) {
-         if (feature4.descriptor().c == featureCategory6) {
-            value3++;
+   private void rebuildIndex() {
+      snapshot = new ArrayList<>(ClientRuntime.a_method249().b());
+      settingsByFeature.clear();
+      totalByCategory.clear();
+      for (Feature feature : snapshot) {
+         totalByCategory.merge(feature.descriptor().c, 1, Integer::sum);
+      }
+      for (Setting setting : ClientRuntime.a_method244().a()) {
+         int first = setting.ce.indexOf('.');
+         int end = first < 0 ? -1 : setting.ce.indexOf('.', first + 1);
+         if (end > 0 && !setting.ce.endsWith(".enabled")) {
+            settingsByFeature.computeIfAbsent(setting.ce.substring(0, end), id -> new ArrayList<>()).add(setting);
          }
       }
-
-      return value3;
+      refreshEnabledCounts();
    }
 
-   private static int a(FeatureCategory featureCategory7) {
-      int value4 = 0;
-
-      for (Feature feature5 : ClientRuntime.a_method249().b()) {
-         if (feature5.descriptor().c == featureCategory7 && ClientRuntime.a_method249().l(feature5.featureId())) {
-            value4++;
-         }
+   private void refreshEnabledCounts() {
+      enabledByCategory.clear();
+      FeatureRegistry registry = ClientRuntime.a_method249();
+      for (Feature feature : snapshot) {
+         if (registry.l(feature.featureId())) enabledByCategory.merge(feature.descriptor().c, 1, Integer::sum);
       }
+      nextCounts = System.nanoTime() + 200_000_000L;
+   }
 
-      return value4;
+   private int e_method125(FeatureCategory category) {
+      return totalByCategory.getOrDefault(category, 0);
+   }
+
+   private int a(FeatureCategory category) {
+      return enabledByCategory.getOrDefault(category, 0);
    }
 
    private void fc() {
       if (this.g != null) {
+         this.rebuildIndex();
          this.g.cl();
          this.ag.clear();
-         this.s_recovered2.clear();
          this.u.clear();
          if (this.ej()) {
             if (this.a_recovered5 != null) {
@@ -395,11 +429,11 @@ public final class SettingsScreen extends UiScreen {
                this.h_recovered2.a(this.e != FeatureCategory.SETTINGS);
             }
 
-            this.g.a(this.e == FeatureCategory.SETTINGS ? FlexLayout.a(10.0F) : GridLayout.b(340.0F, 12.0F));
+            this.g.a(this.e == FeatureCategory.SETTINGS ? FlexLayout.a(10.0F) : GridLayout.b(340.0F, 12.0F).stableColumns());
             if (this.e == FeatureCategory.SETTINGS) {
                this.ae();
 
-               for (Feature feature6 : ClientRuntime.a_method249().b()) {
+               for (Feature feature6 : snapshot) {
                   if (feature6.descriptor().c == FeatureCategory.SETTINGS && !feature6.featureId().equals("system.budget") && !feature6.featureId().equals("system.theme")) {
                      Element element9 = this.a_method127(feature6);
                      this.ag.put(feature6.featureId(), element9);
@@ -420,7 +454,8 @@ public final class SettingsScreen extends UiScreen {
                FeatureRegistry featureRegistry = ClientRuntime.a_method249();
                this.ae();
 
-               ArrayList<Feature> byName = new ArrayList<>(featureRegistry.b());
+                ArrayList<Feature> byName = new ArrayList<>();
+               for (Feature feature : snapshot) if (feature.descriptor().c == this.e) byName.add(feature);
                byName.sort((first, second) -> Translations.y("qjangle.feature." + first.featureId())
                   .compareToIgnoreCase(Translations.y("qjangle.feature." + second.featureId())));
 
@@ -474,6 +509,12 @@ public final class SettingsScreen extends UiScreen {
 
    private Element a_method127(Feature feature8) {
       String text7 = feature8.featureId();
+      Element cached = cardCache.get(text7);
+      if (cached != null) {
+         AnimatedSection section = cachedSections.get(text7);
+         if (section != null && section.isOpen() != s_recovered3.contains(text7)) section.setOpen(s_recovered3.contains(text7));
+         return cached;
+      }
       SettingsSidebar settingsSidebar3 = new SettingsSidebar(SettingsSidebar.Mode.CARD, 14.0F);
       settingsSidebar3.a(FlexLayout.a(12.0F)).setPadding(15.0F, 17.0F);
       settingsSidebar3.j = () -> this.s(text7);
@@ -500,38 +541,40 @@ public final class SettingsScreen extends UiScreen {
          return settingsSidebar3;
       }
 
-      int value5 = UiActions.a_method279(feature8);
+      List<Setting> ownSettings = settingsByFeature.getOrDefault(text7, List.of());
+      int value5 = 0;
+      for (Setting setting : ownSettings) if (supportsSetting(setting)) value5++;
       if (value5 == 0) {
+         cardCache.put(text7, settingsSidebar3);
          return settingsSidebar3;
       }
 
-      Element element14 = new Element().a(FlexLayout.a(12.0F));
-      SettingsScreen.Entry11 entry11 = (SettingsScreen.Entry11)settingsSidebar3.c(new SettingsScreen.Entry11(text7, value5, element14));
-      settingsSidebar3.c(element14);
-      boolean enabled4 = s_recovered3.contains(text7);
-      element14.a(!enabled4);
-      entry11.a(enabled4);
-      settingsSidebar3.l = entry11::gr;
-      Setting setting2 = TextureCache.a_method237(feature8);
-
-      for (Setting setting3 : ClientRuntime.a_method244().a()) {
-         if (setting3.ce.startsWith(text7 + ".") && !setting3.ce.endsWith(".enabled")) {
-            Element element15 = setting3 == setting2 && setting3 instanceof SettingTypes.EnumSetting enumSetting ? new SelectionControl(enumSetting, 92.0F, 8.0F) : a(setting3);
-            if (element15 != null) {
-               Element element16 = element14.c(new Element().a(new SplitLayout(12.0F, 8.0F)));
-               element16.c(new SpacerControl(() -> Translations.y(e(setting3)), dw, -554437127));
-               element16.c(element15);
-               element16.a(setting3.bq());
-               this.s_recovered2.add(new Object[]{element16, setting3});
-               if (setting3 instanceof SettingTypes.ColorChoiceSetting colorChoiceSetting) {
-                  Element element17 = element14.c(new ValueControl(colorChoiceSetting::f, colorChoiceSetting::d));
-                  BooleanSupplier booleanSupplier = () -> setting3.bq() && colorChoiceSetting.dn();
-                  element17.a(booleanSupplier.getAsBoolean());
-                  this.s_recovered2.add(new Object[]{element17, booleanSupplier});
-               }
+      Element controls = new Element().a(FlexLayout.a(12.0F));
+      List<Object[]> visibility = new ArrayList<>();
+      AnimatedSection section = new AnimatedSection(controls, () -> {
+         Setting previewSetting = TextureCache.a_method237(feature8);
+         for (Setting setting : ownSettings) {
+            Element control = setting == previewSetting && setting instanceof SettingTypes.EnumSetting enumSetting
+               ? new SelectionControl(enumSetting, 92.0F, 8.0F) : a(setting);
+            if (control == null) continue;
+            Element row = controls.c(new Element().a(new SplitLayout(12.0F, 8.0F)));
+            row.c(new SpacerControl(() -> Translations.y(e(setting)), dw, -554437127));
+            row.c(control);
+            row.a(setting.bq());
+            visibility.add(new Object[]{row, setting});
+            if (setting instanceof SettingTypes.ColorChoiceSetting colorChoice) {
+               Element custom = controls.c(new ValueControl(colorChoice::f, colorChoice::d));
+               BooleanSupplier visible = () -> setting.bq() && colorChoice.dn();
+               custom.a(visible.getAsBoolean());
+               visibility.add(new Object[]{custom, visible});
             }
          }
-      }
+      }, () -> UiActions.b(visibility), s_recovered3.contains(text7));
+      SettingsScreen.Entry11 header = (SettingsScreen.Entry11)settingsSidebar3.c(new SettingsScreen.Entry11(text7, value5, section));
+      settingsSidebar3.c(section);
+      settingsSidebar3.l = header::gr;
+      cardCache.put(text7, settingsSidebar3);
+      cachedSections.put(text7, section);
 
       return settingsSidebar3;
    }
@@ -736,7 +779,7 @@ public final class SettingsScreen extends UiScreen {
       if (feature10.descriptor().c == FeatureCategory.COSMETICS && this.minecraft != null && this.minecraft.level != null) {
          this.ee();
       } else {
-         s_recovered3.remove(feature10.featureId());
+         s_recovered3.add(feature10.featureId());
          this.b(feature10.descriptor().c);
          this.n = feature10.featureId();
       }
@@ -753,6 +796,12 @@ public final class SettingsScreen extends UiScreen {
 
    public static String e(Setting setting5) {
       return setting5 instanceof SettingTypes.KeybindSetting && setting5.ce.endsWith(".key") ? "qjangle.setting.key" : "qjangle.setting." + setting5.ce;
+   }
+
+   public static boolean supportsSetting(Setting setting) {
+      return setting instanceof SettingTypes.KeybindSetting || setting instanceof SettingTypes.BooleanSetting
+         || setting instanceof SettingTypes.FloatSetting || setting instanceof SettingTypes.ColorChoiceSetting
+         || setting instanceof SettingTypes.ListSetting || setting instanceof SettingTypes.EnumSetting;
    }
 
    public static @Nullable Element a(Setting setting6) {
@@ -913,12 +962,9 @@ public final class SettingsScreen extends UiScreen {
                new Canvas(context).d(this.o(), mode22 == ThemeFeature.Mode2.GLOW);
             }
 
-            HudManager hudManager = HudManager.a();
-            if (hudManager != null) {
-               hudManager.a(context, this.minecraft.getDeltaTracker(), true);
-               context.nextStratum();
-            }
-
+            // The menu owns the surface. Avoid redrawing the entire HUD behind its cards.
+            // Keep the background and interactive layer in distinct render strata.
+            context.nextStratum();
             return;
          }
 
@@ -963,14 +1009,11 @@ public final class SettingsScreen extends UiScreen {
 
    @Override
    public void render(GuiGraphics context, int mouseX, int mouseY, float deltaTicks) {
+      if (System.nanoTime() >= this.nextCounts) this.refreshEnabledCounts();
       UiInput uiInput5 = this.c;
       if (this.bw && (uiInput5 == null || uiInput5.e() == null)) {
          this.bw = false;
          this.fc();
-      }
-
-      for (Object[] values7 : this.s_recovered2) {
-         ((Element)values7[0]).a(values7[1] instanceof Setting setting8 ? setting8.bq() : ((BooleanSupplier)values7[1]).getAsBoolean());
       }
 
       float amount4 = this.o();
@@ -978,19 +1021,10 @@ public final class SettingsScreen extends UiScreen {
          this.minecraft.setScreen(this.d);
       } else {
          Canvas.sa = amount4;
-         Matrix3x2fStack matrices = context.pose();
-         matrices.pushMatrix();
-
+         // Animate opacity only: geometry, scissor bounds and pointer coordinates stay aligned.
          try {
-            float amount5 = this.width / 2.0F;
-            float amount6 = this.height / 2.0F;
-            float amount7 = 0.9649999F + 0.034999996F * amount4;
-            matrices.translate(amount5, amount6 + (1.0F - amount4) * 12.0F);
-            matrices.scale(amount7, amount7);
-            matrices.translate(-amount5, -amount6);
             super.render(context, mouseX, mouseY, deltaTicks);
          } finally {
-            matrices.popMatrix();
             Canvas.sa = 1.0F;
          }
 
@@ -1020,6 +1054,8 @@ public final class SettingsScreen extends UiScreen {
    @Override
    protected void init() {
       super.init();
+      this.am = 0L;
+      this.ex = System.nanoTime();
       if (!this.gh) {
          this.gh = true;
          this.ex = System.nanoTime();
@@ -1051,6 +1087,9 @@ public final class SettingsScreen extends UiScreen {
 
    @Override
    public void removed() {
+      if (this.c != null) this.c.resetInteraction();
+      this.a_recovered6 = null;
+      Canvas.sa = 1.0F;
       if (this.i_recovered3) {
          this.minecraft.options.hideGui = this.df;
          this.i_recovered3 = false;
@@ -1060,6 +1099,7 @@ public final class SettingsScreen extends UiScreen {
    }
 
    private float o() {
+      if (ClientSettings.bc) return this.am == 0L ? 1.0F : 0.0F;
       long timestamp = System.nanoTime();
       if (this.am != 0L) {
          float amount8 = Math.min(1.0F, (float)(timestamp - this.am) / 1.0E9F / 0.15999998F);
@@ -1168,7 +1208,7 @@ public final class SettingsScreen extends UiScreen {
    }
 
    public static boolean u_method133(String text25) {
-      return !s_recovered3.contains(text25);
+      return s_recovered3.contains(text25);
    }
 
    public @Nullable String ax() {
@@ -1276,7 +1316,8 @@ public final class SettingsScreen extends UiScreen {
    }
 
    private final class Entry2 extends Element {
-      private final SpringAnimation br = SpringAnimation.b(0.0F, SpringPreset.SNAPPY);
+      private float hover;
+      private float selected;
       private final FocusRing i = new FocusRing();
       final FeatureCategory b_recovered2;
 
@@ -1287,14 +1328,16 @@ public final class SettingsScreen extends UiScreen {
 
       @Override
       public void p_method191(float amount32) {
-         this.br.c(this.bc_method55() ? 1.0F : 0.0F);
-         this.br.s(amount32);
+         float speed = ClientSettings.bc ? 1.0F : 1.0F - (float)Math.exp(-amount32 * 18.0F);
+         this.hover += ((this.bc_method55() ? 1.0F : 0.0F) - this.hover) * speed;
+         this.selected += ((this.b_recovered2 == SettingsScreen.this.e ? 1.0F : 0.0F) - this.selected) * speed;
          this.i.b(amount32, this.ei());
          super.p_method191(amount32);
       }
 
       Entry2(FeatureCategory featureCategory9) {
          this.b_recovered2 = featureCategory9;
+         this.selected = featureCategory9 == SettingsScreen.this.e ? 1.0F : 0.0F;
          this.c(true);
          this.a(SizeSpec.a(36.0F));
       }
@@ -1304,23 +1347,24 @@ public final class SettingsScreen extends UiScreen {
          Canvas canvas4 = uiContext2.a;
          float amount33 = uiContext2.gr;
          boolean enabled11 = this.b_recovered2 == SettingsScreen.this.e;
-         if (this.br.eg > 0.01F && !enabled11) {
+         float highlight = Math.max(this.hover * 0.65F, this.selected);
+         if (highlight > 0.01F) {
             canvas4.a(
                this.bounds.tx * amount33,
                this.bounds.nt * amount33,
                this.bounds.qu * amount33,
                this.bounds.mj * amount33,
                this.bounds.mj * 0.5F * amount33,
-               Canvas.a(352321535, this.br.eg),
-               Canvas.a(218103807, this.br.eg),
+               Canvas.a(352321535, highlight),
+               Canvas.a(218103807, highlight),
                0,
                false
             );
          }
 
          if (TextMetrics.a_method38(SettingsScreen.ax)) {
-            int value18 = SettingsScreen.e_method125(this.b_recovered2);
-            int value19 = enabled11 ? -788999 : ThemeColors.a(ThemeColors.ua, -788999, this.br.eg);
+            int value18 = SettingsScreen.this.e_method125(this.b_recovered2);
+            int value19 = ThemeColors.a(ThemeColors.ua, -788999, Math.max(this.hover, this.selected));
             if (value18 == 0 && !enabled11) {
                value19 = ThemeColors.na;
             }
@@ -1380,7 +1424,7 @@ public final class SettingsScreen extends UiScreen {
 
       @Override
       protected void a(float amount37, float amount38, float[] values8) {
-         int value22 = SettingsScreen.e_method125(this.b_recovered2);
+         int value22 = SettingsScreen.this.e_method125(this.b_recovered2);
          float amount39 = value22 > 0 && TextMetrics.a_method38(SettingsScreen.b_recovered1)
             ? 6.0F + Math.max(18.0F, TextMetrics.a(SettingsScreen.b_recovered1, Integer.toString(value22)) + 10.0F)
             : 0.0F;
@@ -1821,20 +1865,18 @@ public final class SettingsScreen extends UiScreen {
    private final class Entry11 extends Element {
       private final SpringAnimation ay = SpringAnimation.b(0.0F, SpringPreset.SNAPPY);
       private final int dk;
-      private final SpringAnimation bm;
-      private final Element n;
+
+      private final AnimatedSection n;
       private final String x;
 
       private boolean cm() {
-         return !SettingsScreen.s_recovered3.contains(this.x);
+         return this.n.isOpen();
       }
 
       @Override
       public void p_method191(float amount101) {
          this.ay.c(!this.bc_method55() && !this.ei() ? 0.0F : 1.0F);
          this.ay.s(amount101);
-         this.bm.c(this.cm() ? 1.0F : 0.0F);
-         this.bm.s(amount101);
          super.p_method191(amount101);
       }
 
@@ -1873,7 +1915,7 @@ public final class SettingsScreen extends UiScreen {
          }
 
          if (TextMetrics.a_method38(SettingsScreen.dw)) {
-            int value34 = ThemeColors.a(ThemeColors.ua, -788999, Math.max(amount107, this.bm.eg * 0.6F));
+            int value34 = ThemeColors.a(ThemeColors.ua, -788999, Math.max(amount107, this.n.fraction() * 0.6F));
             String text36 = Translations.y("qjangle.atelier.settings") + "  ·  " + this.dk;
             canvas11.a(SettingsScreen.dw, text36, amount103, canvas11.a(SettingsScreen.dw, amount104 + 2.0F * amount102 + (amount106 - 2.0F * amount102) * 0.5F), value34);
             float amount108 = 14.0F * amount102;
@@ -1882,7 +1924,7 @@ public final class SettingsScreen extends UiScreen {
             Matrix3x2fStack matrices3 = canvas11.a_method108().pose();
             matrices3.pushMatrix();
             matrices3.translate(amount109 + amount108 * 0.5F, amount110 + amount108 * 0.5F);
-            matrices3.rotate((float)(this.bm.eg * 3.1415926535897936 / 2.0));
+            matrices3.rotate((float)(this.n.fraction() * 3.1415926535897936 / 2.0));
             canvas11.a(Icon.CHEVRON_RIGHT, -amount108 * 0.5F, -amount108 * 0.5F, amount108, value34);
             matrices3.popMatrix();
          }
@@ -1908,21 +1950,19 @@ public final class SettingsScreen extends UiScreen {
       private void gr() {
          boolean enabled20 = !this.cm();
          if (enabled20) {
-            SettingsScreen.s_recovered3.remove(this.x);
-         } else {
             SettingsScreen.s_recovered3.add(this.x);
+         } else {
+            SettingsScreen.s_recovered3.remove(this.x);
          }
 
-         this.n.a(enabled20);
-         this.a(!enabled20);
+         this.n.setOpen(enabled20);
          UiFeedback.a(enabled20 ? UiFeedback.State.EXPAND : UiFeedback.State.COLLAPSE);
       }
 
-      Entry11(String text37, int value35, Element element25) {
+      Entry11(String text37, int value35, AnimatedSection element25) {
          this.x = text37;
          this.dk = value35;
          this.n = element25;
-         this.bm = SpringAnimation.b(SettingsScreen.s_recovered3.contains(text37) ? 0.0F : 1.0F, SpringPreset.SNAPPY);
          this.c(true);
          this.a(SizeSpec.a(26.0F));
       }

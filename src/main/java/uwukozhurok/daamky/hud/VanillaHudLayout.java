@@ -32,6 +32,15 @@ public final class VanillaHudLayout {
       return entry != null && entry.dc() ? new float[]{entry.aj(), entry.bl()} : null;
    }
 
+   /** True only while the player is positioning HUD elements. */
+   public static boolean editing() {
+      return au || net.minecraft.client.Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.ChatScreen;
+   }
+
+   public static void clearBounds(String id) {
+      ah.remove(id);
+   }
+
    private VanillaHudLayout() {
    }
 
@@ -44,7 +53,11 @@ public final class VanillaHudLayout {
    }
 
    public static void a(String text3, float amount18, float amount19, float amount20, float amount21) {
-      ae.put(text3, new float[]{amount18, amount19, amount20, amount21});
+      float[] bounds = (float[])ae.computeIfAbsent(text3, id -> new float[4]);
+      bounds[0] = amount18;
+      bounds[1] = amount19;
+      bounds[2] = amount20;
+      bounds[3] = amount21;
       ah.put(text3, System.nanoTime());
    }
 

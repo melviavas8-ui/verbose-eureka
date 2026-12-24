@@ -132,7 +132,8 @@ public final class ArmorFeature extends Feature implements HudRenderer {
             float amount26 = 44.0F * amount25;
             float amount27 = this.q.eg * amount25;
             boolean enabled4 = this.ba.a() == ArmorFeature.Mode.LEFT;
-            float amount28 = canvas4.b(enabled4 ? -(1.0F - amount23) * 14.0F * amount25 : canvas4.r() - amount26 + (1.0F - amount23) * 14.0F * amount25 + this.f_recovered2.aj() * amount25);
+            float baseX = enabled4 ? 0.0F : canvas4.r() - amount26;
+            float amount28 = canvas4.b(VanillaHudLayout.o(baseX + this.f_recovered2.aj() * amount25, amount26, canvas4.r()));
             float amount29 = canvas4.b(VanillaHudLayout.o((canvas4.e() - amount27) / 2.0F + this.f_recovered2.bl() * amount25, amount27, canvas4.e()));
             VanillaHudLayout.a(this.featureId(), amount28, amount29, amount26, amount27);
             canvas4.b(amount28, amount29, amount26, amount27, amount26 / 2.0F, GlassStyle.b, amount23, enabled4 ? 144 : 96);

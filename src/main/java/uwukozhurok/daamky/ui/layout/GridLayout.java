@@ -5,6 +5,13 @@ public final class GridLayout implements Layout {
    public float si;
    public int tr;
    public boolean ea;
+   private boolean stableColumns;
+
+   /** Keep a card in its column throughout a height animation. */
+   public GridLayout stableColumns() {
+      this.stableColumns = true;
+      return this;
+   }
    public float v;
 
    public static GridLayout b(float amount, float amount2) {
@@ -25,16 +32,16 @@ public final class GridLayout implements Layout {
       float[] values = new float[value];
       boolean[] values2 = new boolean[value];
       int value2 = 0;
+      int visibleIndex = 0;
 
       for (int index = element.a_recovered1.size(); value2 < index; value2++) {
          Element element2 = (Element)element.a_recovered1.get(value2);
          if (element2.ge) {
             element2.e(amount6, Float.POSITIVE_INFINITY);
-            int value3 = 0;
-
-            for (int index2 = 1; index2 < value; index2++) {
-               if (values[index2] < values[value3] - 0.5F) {
-                  value3 = index2;
+            int value3 = stableColumns ? visibleIndex++ % value : 0;
+            if (!stableColumns) {
+               for (int index2 = 1; index2 < value; index2++) {
+                  if (values[index2] < values[value3] - 0.5F) value3 = index2;
                }
             }
 

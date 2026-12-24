@@ -51,10 +51,13 @@ public final class HudManager {
          }
 
          Canvas canvas2 = null;
+         boolean editing = VanillaHudLayout.editing();
 
          for (int index2 = 0; index2 < this.e.size(); index2++) {
             Feature feature2 = (Feature)this.e.get(index2);
-            if (this.b.c(feature2.featureId())) {
+            boolean active = this.b.c(feature2.featureId());
+            if (editing || !active) VanillaHudLayout.clearBounds(feature2.featureId());
+            if (active) {
                if (canvas2 == null) {
                   canvas2 = new Canvas(context);
                }

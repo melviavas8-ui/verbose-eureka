@@ -3,8 +3,6 @@ package uwukozhurok.daamky.ui.settings;
 import org.jspecify.annotations.Nullable;
 import uwukozhurok.daamky.render.canvas.Canvas;
 import uwukozhurok.daamky.render.canvas.GlassStyle;
-import uwukozhurok.daamky.animation.SpringPreset;
-import uwukozhurok.daamky.animation.SpringAnimation;
 import uwukozhurok.daamky.ui.layout.Element;
 import uwukozhurok.daamky.ui.layout.UiContext;
 import uwukozhurok.daamky.ui.layout.UiFeedback;
@@ -13,7 +11,7 @@ import uwukozhurok.daamky.system.ThemeFeature;
 
 public final class SettingsSidebar extends Element {
    private final float mc;
-   private final SpringAnimation bk = SpringAnimation.b(0.0F, SpringPreset.SNAPPY);
+   private float hover;
    private final SettingsSidebar.Mode a;
    @Nullable Runnable l;
    @Nullable Runnable j;
@@ -34,8 +32,8 @@ public final class SettingsSidebar extends Element {
 
    @Override
    public void p_method191(float amount7) {
-      this.bk.c(this.a != SettingsSidebar.Mode.CARD || !this.bc_method55() && !this.cm ? 0.0F : 1.0F);
-      this.bk.s(amount7);
+      float target = this.a == SettingsSidebar.Mode.CARD && (this.bc_method55() || this.cm) ? 1.0F : 0.0F;
+      this.hover += (target - this.hover) * (uwukozhurok.daamky.core.ClientSettings.bc ? 1.0F : 1.0F - (float)Math.exp(-amount7 * 18.0F));
       super.p_method191(amount7);
    }
 
@@ -70,7 +68,7 @@ public final class SettingsSidebar extends Element {
             this.bounds.mj * amount9,
             this.mc * amount9,
             this.a == SettingsSidebar.Mode.SHEET,
-            Math.max(0.0F, this.bk.eg)
+            Math.max(0.0F, this.hover)
          );
       } else {
          byte value = switch (this.a) {
@@ -86,7 +84,7 @@ public final class SettingsSidebar extends Element {
                this.bounds.mj * amount9,
                this.mc * amount9,
                value,
-               Math.max(0.0F, this.bk.eg)
+               Math.max(0.0F, this.hover)
             );
       }
    }

@@ -16,6 +16,9 @@ public class TextControl extends Element {
    private final int eu;
    private final float km;
    private final float bv;
+   private String cachedText;
+   private int cachedLimit;
+   private final java.util.LinkedHashMap<Float, List<String>> wrapped = new java.util.LinkedHashMap<>();
 
    private List a(List<String> items, float amount) {
       int value = 0;
@@ -67,8 +70,16 @@ public class TextControl extends Element {
    }
 
    private List<String> a(float amount2) {
-      ArrayList items3 = new ArrayList();
-      String[] values = ((String)this.l.get()).split("\n");
+      String text = this.l.get();
+      if (!java.util.Objects.equals(cachedText, text) || cachedLimit != this.xe) {
+         cachedText = text;
+         cachedLimit = this.xe;
+         wrapped.clear();
+      }
+      List<String> cached = wrapped.get(amount2);
+      if (cached != null) return cached;
+      ArrayList<String> items3 = new ArrayList<>();
+      String[] values = text.split("\n");
 
       for (int index = 0; index < values.length; index++) {
          if (index > 0) {
@@ -94,7 +105,10 @@ public class TextControl extends Element {
          }
       }
 
-      return this.xe > 0 ? this.a(items3, amount2) : items3;
+      List<String> result = this.xe > 0 ? this.a(items3, amount2) : items3;
+      if (wrapped.size() >= 3) wrapped.remove(wrapped.keySet().iterator().next());
+      wrapped.put(amount2, result);
+      return result;
    }
 
    @Override

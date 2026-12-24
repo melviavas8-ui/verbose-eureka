@@ -27,6 +27,8 @@ import uwukozhurok.daamky.render.geometry.ColorProvider;
 
 public final class TextureCache {
    private static final Map f = new HashMap();
+   private static final Map<String, Optional<Setting>> previewSettings = new HashMap<>();
+   private static long lastUpload;
 
    private static NativeImage a(byte[] values) {
       ByteBuffer byteBuffer = MemoryUtil.memAlloc(values.length);
@@ -48,11 +50,17 @@ public final class TextureCache {
             try {
                int value = intBuffer.get(0);
                int value2 = intBuffer2.get(0);
-               NativeImage nativeImage2 = new NativeImage(value, value2, false);
+               // The card is small; avoid retaining/uploading full-resolution screenshots.
+               float scale = Math.min(1.0F, 640.0F / Math.max(value, value2));
+               int width = Math.max(1, Math.round(value * scale));
+               int height = Math.max(1, Math.round(value2 * scale));
+               NativeImage nativeImage2 = new NativeImage(width, height, false);
 
-               for (int index = 0; index < value2; index++) {
-                  for (int index2 = 0; index2 < value; index2++) {
-                     int value3 = (index * value + index2) * 4;
+               for (int index = 0; index < height; index++) {
+                  for (int index2 = 0; index2 < width; index2++) {
+                     int sourceY = (int)((long)index * value2 / height);
+                     int sourceX = (int)((long)index2 * value / width);
+                     int value3 = (sourceY * value + sourceX) * 4;
                      int value4 = byteBuffer2.get(value3) & 255;
                      int value5 = byteBuffer2.get(value3 + 1) & 255;
                      int value6 = byteBuffer2.get(value3 + 2) & 255;
@@ -106,6 +114,10 @@ public final class TextureCache {
    }
 
    public static @Nullable Setting a_method237(Feature feature2) {
+      return previewSettings.computeIfAbsent(feature2.featureId(), id -> Optional.ofNullable(findPreviewSetting(feature2))).orElse(null);
+   }
+
+   private static @Nullable Setting findPreviewSetting(Feature feature2) {
       for (Setting setting4 : UiActions.a_method277(feature2)) {
          if (setting4 instanceof SettingTypes.EnumSetting enumSetting2 && enumSetting2.options().length >= 2 && !(enumSetting2.options()[0] instanceof ColorProvider) && a(setting4) * 2 >= enumSetting2.options().length) {
             return setting4;
@@ -121,6 +133,8 @@ public final class TextureCache {
 
    public static void gw() {
       f.clear();
+      previewSettings.clear();
+      lastUpload = 0L;
    }
 
    private static TextureCache.Entry a(String text) {
@@ -163,6 +177,9 @@ public final class TextureCache {
 
       NativeImage nativeImage3 = entry2.a;
       if (nativeImage3 != null) {
+         long now = System.nanoTime();
+         if (now - lastUpload < 16_000_000L) return null;
+         lastUpload = now;
          entry2.a = null;
          DynamicTexture nativeImageBackedTexture = new DynamicTexture(() -> "Daamky preview " + text2, nativeImage3);
          Minecraft.getInstance().getTextureManager().register(entry2.f, nativeImageBackedTexture);

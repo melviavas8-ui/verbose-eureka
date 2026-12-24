@@ -129,6 +129,7 @@ public final class HudEditorScreen extends Screen {
    @Override
    public void removed() {
       VanillaHudLayout.au = false;
+      this.a.cancelDrag();
       super.removed();
    }
 

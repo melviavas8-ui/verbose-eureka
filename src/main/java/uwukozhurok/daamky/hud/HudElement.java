@@ -52,11 +52,11 @@ public final class HudElement {
       ArrayList items = new ArrayList();
 
       for (VanillaHudLayout.Entry entry2 : VanillaHudLayout.a()) {
-         if (entry2.b()) {
-            boolean enabled = ClientRuntime.a_method249().b(entry2.bf) != null;
-            if ((!enabled || ClientRuntime.a_method249().c(entry2.bf)) && (!entry2.dn || h(entry2.bf))) {
-               items.add(entry2);
-            }
+         // Editing must never enable a gameplay feature just to make its position editable.
+         if (VanillaHudLayout.editing() || entry2.b() &&
+             (ClientRuntime.a_method249().b(entry2.bf) == null || ClientRuntime.a_method249().c(entry2.bf)) &&
+             (!entry2.dn || h(entry2.bf))) {
+            items.add(entry2);
          }
       }
 
@@ -73,7 +73,7 @@ public final class HudElement {
 
       return switch (text2) {
          case "game.scoreboard" -> instance.level != null && instance.level.getScoreboard().getDisplayObjective(DisplaySlot.SIDEBAR) != null;
-         case "game.bossbar" -> aj() > 0 || VanillaHudLayout.au;
+         case "game.bossbar" -> aj() > 0;
          default -> instance.player != null;
       };
    }
@@ -93,7 +93,8 @@ public final class HudElement {
    }
 
    private static boolean a_method240(VanillaHudLayout.Entry entry3) {
-      return !entry3.dn && VanillaHudLayout.a(entry3.bf, 400000000L) == null;
+      return entry3.dn ? !h(entry3.bf) : !entry3.b() ||
+         !ClientRuntime.a_method249().c(entry3.bf) || VanillaHudLayout.a(entry3.bf, 400000000L) == null;
    }
 
    public static float[] a_method241(VanillaHudLayout.Entry entry4) {
@@ -103,7 +104,7 @@ public final class HudElement {
       float amount3 = Canvas.j();
       float amount4 = entry4.l(amount3);
       float[] values = VanillaHudLayout.a(entry4.bf, 400000000L);
-      if (values != null) {
+      if (values != null && !a_method240(entry4)) {
          return new float[]{values[0], values[1], values[2], values[3]};
       }
 
@@ -131,9 +132,10 @@ public final class HudElement {
       for (VanillaHudLayout.Entry entry5 : c()) {
          float[] values3 = a_method241(entry5);
          boolean enabled2 = entry5 == this.j_recovered2;
-         boolean enabled3 = this.a == HudElement.Mode.EDITOR || enabled2 || this.i != null;
+         boolean placeholder = a_method240(entry5);
+         boolean enabled3 = this.a == HudElement.Mode.EDITOR || placeholder || enabled2 || this.i != null;
          if (enabled3) {
-            if (this.a == HudElement.Mode.EDITOR && a_method240(entry5)) {
+            if (placeholder) {
                canvas2.a(values3[0], values3[1], values3[2], values3[3], Math.min(values3[3] / 2.0F, 10.0F * amount9), GlassStyle.b, 0.55F);
                String text3 = a_method239(entry5);
                canvas2.a(bo, text3, values3[0] + (values3[2] - canvas2.b(bo, text3)) / 2.0F, canvas2.a(bo, values3[1] + values3[3] / 2.0F), -1275857415);
@@ -230,6 +232,14 @@ public final class HudElement {
 
       this.bb.clear();
       return true;
+   }
+
+   public void cancelDrag() {
+      this.i = null;
+      this.c = null;
+      this.j_recovered2 = null;
+      this.bb.clear();
+      this.d = false;
    }
 
    private static float @Nullable [] a(float amount21, float amount22, List<float[]> items2, float amount23) {
