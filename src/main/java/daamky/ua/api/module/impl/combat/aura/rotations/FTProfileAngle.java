@@ -19,7 +19,7 @@ public final class FTProfileAngle extends RotateConstructor {
    private static int angleCounter;
 
    public FTProfileAngle() {
-      super("FunTime New");
+      super("FunTime Profile");
    }
 
    @Override

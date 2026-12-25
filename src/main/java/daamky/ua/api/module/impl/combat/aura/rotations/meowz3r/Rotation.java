@@ -1,4 +1,4 @@
-package daamky.ua.api.module.impl.combat.aura.rotations.zenith;
+package daamky.ua.api.module.impl.combat.aura.rotations.meowz3r;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;

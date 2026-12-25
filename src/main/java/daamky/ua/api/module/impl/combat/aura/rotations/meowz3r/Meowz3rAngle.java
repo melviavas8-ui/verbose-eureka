@@ -1,4 +1,4 @@
-package daamky.ua.api.module.impl.combat.aura.rotations.zenith;
+package daamky.ua.api.module.impl.combat.aura.rotations.meowz3r;
 
 import daamky.ua.api.module.impl.combat.aura.Angle;
 import daamky.ua.api.module.impl.combat.aura.impl.RotateConstructor;
@@ -7,13 +7,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 
-public final class ZenithAngle extends RotateConstructor {
+public final class Meowz3rAngle extends RotateConstructor {
     private final BcCamera camera;
     private final Motor motor;
     private Object player;
 
-    public ZenithAngle(boolean funTime) {
-        super(funTime ? "FunTime Zenith" : "HolyWorld Zenith");
+    public Meowz3rAngle(boolean funTime) {
+        super(funTime ? "FunTime New" : "HolyWorld New");
         camera = funTime ? new BcCamera("bc_camera_testnerv.json", 4, 1.0) : null;
         motor = funTime ? null : new Motor();
     }

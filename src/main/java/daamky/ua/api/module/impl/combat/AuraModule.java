@@ -2,7 +2,7 @@ package daamky.ua.api.module.impl.combat;
 
 import daamky.gui.GuiStyle;
 import java.util.HashMap;
-import daamky.ua.api.module.impl.combat.aura.rotations.zenith.ZenithAngle;
+import daamky.ua.api.module.impl.combat.aura.rotations.meowz3r.Meowz3rAngle;
 import daamky.ua.api.module.impl.combat.aura.rotations.FunTime2Angle;
 import daamky.ua.api.module.impl.combat.aura.rotations.SpookyTime3Angle;
 import daamky.ua.api.module.impl.combat.aura.rotations.MatrixFastAngle;
@@ -125,15 +125,15 @@ public class AuraModule extends Module {
         new ModeSetting(
             "Mode",  "Aura rotation mode.",  "MatrixNew",  
             "MatrixNew", "Snap", "Legit", "Legit Snap", "FunTime", "FunTime2", "SpookyTime", "SpookyTime2", "SpookyTime3",  
-            "ReallyWorld",  "Byram",  "HolyWorld", "HvH", "Neuro", "Matrix/Fast 2", "WhiteRise", "NoRotate", "FunTime Zenith", "HolyWorld Zenith"
+            "ReallyWorld",  "Byram",  "HolyWorld", "HvH", "Neuro", "Matrix/Fast 2", "WhiteRise", "NoRotate", "FunTime New", "HolyWorld New"
         )
     );
 
-    private final ZenithAngle zenithFun = new ZenithAngle(true);
-    private final ZenithAngle zenithHoly = new ZenithAngle(false);
-    private ZenithAngle activeZenith;
-    public final NumberSetting zenithHold = this.register(
-        new NumberSetting("TestNerv Hold", "FunTime Zenith target hold (%)", 50.0, 0.0, 100.0, 5.0));
+    private final Meowz3rAngle meowz3rFun = new Meowz3rAngle(true);
+    private final Meowz3rAngle meowz3rHoly = new Meowz3rAngle(false);
+    private Meowz3rAngle activeMeowz3r;
+    public final NumberSetting meowz3rHold = this.register(
+        new NumberSetting("TestNerv Hold", "FunTime New target hold (%)", 50.0, 0.0, 100.0, 5.0));
 
     public final NumberSetting timeOnTick = this.register(new NumberSetting( "Snap Hold",  "", 50.0, 1.0, 300.0, 1.0));
     public final NumberSetting speedValue = this.register(new NumberSetting( "Snap Speed",  "", 50.0, 15.0, 180.0, 1.0));
@@ -220,7 +220,7 @@ public class AuraModule extends Module {
     public AuraModule() {
         super( "Aura",  "Automatically attacks nearby targets.", ModuleCategory.COMBAT);
         
-        this.zenithHold.visibleWhen(() -> this.mode.is("FunTime Zenith"));
+        this.meowz3rHold.visibleWhen(() -> this.mode.is("FunTime New"));
         this.timeOnTick.visibleWhen(() -> this.mode.is( "Snap"));
         this.speedValue.visibleWhen(() -> this.mode.is( "Snap"));
         this.legitSpeed.visibleWhen(() -> this.mode.is( "Legit"));
@@ -323,8 +323,8 @@ public class AuraModule extends Module {
 
     @Override
     protected void onDisable() {
-        if (activeZenith != null) activeZenith.reset();
-        activeZenith = null;
+        if (activeMeowz3r != null) activeMeowz3r.reset();
+        activeMeowz3r = null;
         WhiteRiseAngle.reset();
         if (RotationController.isRotating()) {
             RotationController.hardReset();
@@ -573,18 +573,18 @@ public class AuraModule extends Module {
                 RotationController.hardReset();
             } else if (event.getPhase() == EventPhase.PRE) {
                 target = this.updateTarget();
-                ZenithAngle selected = switch (this.mode.getValue()) {
-                    case "FunTime Zenith" -> zenithFun;
-                    case "HolyWorld Zenith" -> zenithHoly;
+                Meowz3rAngle selected = switch (this.mode.getValue()) {
+                    case "FunTime New" -> meowz3rFun;
+                    case "HolyWorld New" -> meowz3rHoly;
                     default -> null;
                 };
-                if (activeZenith != selected) {
-                    if (activeZenith != null) activeZenith.reset();
-                    activeZenith = selected;
+                if (activeMeowz3r != selected) {
+                    if (activeMeowz3r != null) activeMeowz3r.reset();
+                    activeMeowz3r = selected;
                 }
                 if (selected != null) {
                     selected.tick(AngleConnection.INSTANCE.getRotation(), target,
-                        zenithHold.getValue() / 100.0, this.attackPerpetrator.getAttackHandler().getCount());
+                        meowz3rHold.getValue() / 100.0, this.attackPerpetrator.getAttackHandler().getCount());
                 }
                 if (this.isHumanDatasetMode()) {
                     this.captureHumanRotationSample(client, target);
@@ -894,14 +894,14 @@ public class AuraModule extends Module {
                 case "MatrixNew" -> new Matrix();
                 case "Snap" -> new SnapAngle();
                 case "FunTime" -> new FunTimeSnapAngle();
-                case "FunTime New" -> new FTProfileAngle();
+                case "FunTime Profile" -> new FTProfileAngle();
                 case "FT","FTAngle" -> new FTAngle();
                 case "SpookyTime"  -> new SpookyTimeAngle();
                 case "SpookyTime2" -> new SpookyTime2Angle();
                 case "SpookyTime3" -> new SpookyTime3Angle();
                 case "Legit" -> this.legitAngle;
-                case "FunTime Zenith" -> zenithFun;
-                case "HolyWorld Zenith" -> zenithHoly;
+                case "FunTime New" -> meowz3rFun;
+                case "HolyWorld New" -> meowz3rHoly;
                 case "HolyWorld" -> HWangle.INSTANCE;
                 case "Legit Snap" -> new LegitSnap();
                 case "HvH" -> new HvHAngle();

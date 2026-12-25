@@ -1,4 +1,4 @@
-package daamky.ua.api.module.impl.combat.aura.rotations.zenith;
+package daamky.ua.api.module.impl.combat.aura.rotations.meowz3r;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;

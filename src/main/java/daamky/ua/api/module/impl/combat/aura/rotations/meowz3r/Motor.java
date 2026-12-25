@@ -1,4 +1,4 @@
-package daamky.ua.api.module.impl.combat.aura.rotations.zenith;
+package daamky.ua.api.module.impl.combat.aura.rotations.meowz3r;
 
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
@@ -456,7 +456,7 @@ public final class Motor {
    }
 
    private static Motor.Entry4 method3674() throws IOException {
-      InputStream var6 = Motor.class.getClassLoader().getResourceAsStream("models/zenith/motor.json");
+      InputStream var6 = Motor.class.getClassLoader().getResourceAsStream("models/meowz3r/motor.json");
       if (var6 == null) {
          throw new IOException("motor.json не найден ни рядом с клиентом, ни в jar");
       } else {

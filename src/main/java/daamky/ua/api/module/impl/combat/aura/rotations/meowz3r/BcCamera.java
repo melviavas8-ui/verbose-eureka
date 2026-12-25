@@ -1,4 +1,4 @@
-package daamky.ua.api.module.impl.combat.aura.rotations.zenith;
+package daamky.ua.api.module.impl.combat.aura.rotations.meowz3r;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.LivingEntity;
@@ -65,7 +65,7 @@ public class BcCamera {
    }
 
    private InputStream method3549() throws IOException {
-      InputStream stream = BcCamera.class.getResourceAsStream("/models/zenith/" + text);
+      InputStream stream = BcCamera.class.getResourceAsStream("/models/meowz3r/" + text);
       if (stream == null) throw new FileNotFoundException(text);
       return stream;
    }
