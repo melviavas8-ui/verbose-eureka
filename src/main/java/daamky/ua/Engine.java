@@ -36,6 +36,7 @@ public class Engine implements ModInitializer, ClientModInitializer {
     private void init() {
         if (initialized) return;
         initialized = true;
+        daamky.training.Training.register();
 
         FabricLoader.getInstance().getModContainer(MOD_ID).ifPresent(container ->
                 ResourceManagerHelper.registerBuiltinResourcePack(

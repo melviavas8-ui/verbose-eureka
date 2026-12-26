@@ -108,6 +108,7 @@ public class TargetFinder implements IMinecraft {
          } else if (this.isInvalidHealth(entity)) {
             return false;
          } else {
+            if (daamky.training.Training.isOpponent(entity)) return true;
             return this.isBotPlayer(entity) ? false : this.isValidEntityType(entity);
          }
       }

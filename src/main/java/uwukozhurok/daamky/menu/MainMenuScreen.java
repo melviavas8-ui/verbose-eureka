@@ -568,26 +568,27 @@ public final class MainMenuScreen extends Screen {
 
    private float a(Canvas canvas10, float amount103, float amount104, float amount105) {
       boolean enabled3 = this.minecraft.allowsMultiplayer();
-      String[] values3 = new String[]{"singleplayer", "multiplayer", "account"};
-      Icon[] values4 = new Icon[]{Icon.HOME, Icon.GLOBE, Icon.USER};
+      String[] values3 = new String[]{"singleplayer", "multiplayer", "account", "training"};
+      Icon[] values4 = new Icon[]{Icon.HOME, Icon.GLOBE, Icon.USER, Icon.SWORD};
       Runnable[] values5 = new Runnable[]{() -> this.minecraft.setScreen(new SelectWorldScreen(this)), () -> {
          if (!enabled3) {
             this.a(Translations.y("qjangle.porog.multiplayer_off"), Icon.WARNING, -14249);
          } else {
             this.minecraft.setScreen(this.minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this));
          }
-      }, () -> this.minecraft.setScreen(new daamky.qjangle.NickScreen(this))};
+      }, () -> this.minecraft.setScreen(new daamky.qjangle.NickScreen(this)),
+         () -> this.minecraft.setScreen(new daamky.training.TrainingScreen(this))};
       float amount106 = 400.0F * amount103;
       float amount107 = 48.0F * amount103;
 
-      for (int index4 = 0; index4 < 3; index4++) {
+      for (int index4 = 0; index4 < values3.length; index4++) {
          float amount108 = this.c(3 + index4);
          float amount109 = amount105 * amount108;
          float amount110 = 64.0F * amount103 + (1.0F - amount108) * -24.0F * amount103;
          String text8 = "btn." + values3[index4];
          MenuDrawing.a(canvas10, this.a_recovered1, text8, amount110, amount104, amount106, amount107, 16.0F * amount103, amount109, values5[index4]);
          float amount111 = this.a_recovered1.a_method146(text8);
-         boolean enabled4 = index4 == 2;
+         boolean enabled4 = index4 == 3;
          if (enabled4) {
             canvas10.a(amount110, amount104, amount106, amount107, 16.0F * amount103, 1.4F * amount103, Canvas.a(MenuDrawing.f(ThemeColors.nh, 140 + Math.round(64.0F * amount111)), amount109));
          }
@@ -597,7 +598,7 @@ public final class MainMenuScreen extends Screen {
          canvas10.a(values4[index4], amount110 + 18.0F * amount103 + 2.0F * amount103 * amount111, amount104 + amount107 / 2.0F - 10.0F * amount103, 20.0F * amount103, Canvas.a(value7, amount109));
          canvas10.a(
             MenuTypography.ea,
-            index4 == 2 ? (Translations.cl() ? "Аккаунт" : "Account") : Translations.y("qjangle.porog." + values3[index4]),
+            index4 == 3 ? "Тренировка" : index4 == 2 ? (Translations.cl() ? "Аккаунт" : "Account") : Translations.y("qjangle.porog." + values3[index4]),
             amount110 + 52.0F * amount103,
             canvas10.a(MenuTypography.ea, amount104 + amount107 / 2.0F),
             Canvas.a(enabled4 ? -788999 : value7, amount109 * this.j(2 + index4))
