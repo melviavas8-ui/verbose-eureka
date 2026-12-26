@@ -25,6 +25,7 @@
   },
   "accessWidener": "daamky-tech.accesswidener",
   "mixins": [
+    "daamky-training.mixins.json",
     "mixins.json",
     "qjangle.core.mixins.json"
   ],
@@ -35,6 +36,7 @@
     "fabric-api": "*"
   },
   "jars": [
+    { "file": "META-INF/jars/training/carpet-pvp-1.21.11-19.jar" },
     {
       "file": "META-INF/jars/jna-5.14.0.jar"
     },

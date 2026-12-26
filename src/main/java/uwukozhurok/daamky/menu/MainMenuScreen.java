@@ -296,6 +296,10 @@ public final class MainMenuScreen extends Screen {
          canvas2.a(0.0F, 0.0F, width2, height2, 0.0F, Canvas.a(-16447733, 1.0F - amount13), Canvas.a(-16447733, 1.0F - amount13), 0, false);
       }
 
+      if (training != null) {
+         context3.nextStratum();
+         drawTraining(canvas2, amount11);
+      }
       this.a_recovered1.ds();
       this.a_recovered1.j(amount11);
       if (this.hw >= 0.0F) {
@@ -577,7 +581,7 @@ public final class MainMenuScreen extends Screen {
             this.minecraft.setScreen(this.minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this));
          }
       }, () -> this.minecraft.setScreen(new daamky.qjangle.NickScreen(this)),
-         () -> this.minecraft.setScreen(new daamky.training.TrainingScreen(this))};
+         () -> { this.ex = false; trainingTime = 0; training = new daamky.training.TrainingScreen(); }};
       float amount106 = 400.0F * amount103;
       float amount107 = 48.0F * amount103;
 
@@ -1060,6 +1064,17 @@ public final class MainMenuScreen extends Screen {
 
    @Override
    public boolean keyPressed(KeyEvent input) {
+      if (training != null) {
+         if (!training.loading) {
+            switch (input.key()) {
+               case 256 -> training = null;
+               case 257, 335 -> training.start(this);
+               case 263 -> training.select((training.selected()+2)%3);
+               case 262 -> training.select((training.selected()+1)%3);
+            }
+         }
+         return true;
+      }
       if (this.hy >= 0.0F && this.hy < 1.2F) {
          this.cd();
          return true;
@@ -1144,4 +1159,49 @@ public final class MainMenuScreen extends Screen {
    public boolean cu() {
       return false;
    }
+   private daamky.training.TrainingScreen training;
+   private float trainingTime;
+
+   private void drawTraining(Canvas c, float dt) {
+      var t = training;
+      var hit = this.a_recovered1;
+      hit.ia();
+      trainingTime = Math.min(1, trainingTime + dt * 5);
+      float fade = ab(trainingTime);
+      float s = c.d(1);
+      float x = width / 2f - 215*s, y = height / 2f - 166*s + (1-fade)*14*s;
+      int accent = ThemeColors.nh;
+      c.a(0, 0, width, height, 0, Canvas.a(0xB0080C18, fade), Canvas.a(0xD0070B15, fade), 0, false);
+      c.a(x,y,430*s,332*s,24*s,Canvas.a(0xFA192338,fade),Canvas.a(0xFD0D1321,fade),30,false);
+      c.a(x,y,430*s,332*s,24*s,s,Canvas.a(0x42B2CFFF,fade));
+      c.a(Icon.SWORD,x+24*s,y+22*s,23*s,Canvas.a(accent,fade));
+      c.a(MenuTypography.bn,"Тренировка",x+58*s,c.a(MenuTypography.bn,y+33*s),Canvas.a(-788999,fade));
+      String tag = "DAAMKY  /  1V1";
+      c.a(MenuTypography.ek,tag,x+406*s-c.b(MenuTypography.ek,tag),c.a(MenuTypography.ek,y+33*s),Canvas.a(ThemeColors.ws,fade));
+      c.a(MenuTypography.eb,"Сложность соперника",x+24*s,c.a(MenuTypography.eb,y+70*s),Canvas.a(0xFFADBBD3,fade));
+      for (int i=0;i<3;i++) {
+         int n=i;
+         trainingButton(c,"tier"+i,t.label(i),x+(24+130*i)*s,y+86*s,122*s,40*s,fade,t.selected()==i,()->t.select(n));
+      }
+      MenuDrawing.a(c,hit,"regen",x+25*s,y+141*s,s,t.regeneration,"Регенерация II",180*s,fade,()->t.regeneration=!t.regeneration);
+      MenuDrawing.a(c,hit,"power",x+221*s,y+141*s,s,t.strength,"Сила II",170*s,fade,()->t.strength=!t.strength);
+      c.a(MenuTypography.eb,"Усиления бота действуют и после тотема",x+25*s,c.a(MenuTypography.eb,y+188*s),Canvas.a(0xFF96A8C4,fade));
+      c.a(x+24*s,y+210*s,382*s,s,0,Canvas.a(0x26FFFFFF,fade),Canvas.a(0x26FFFFFF,fade),0,false);
+      String info=t.status.isEmpty() ? "Незерит IV   /   Острота V   /   33 тотема" : t.status;
+      c.a(MenuTypography.z,info,x+25*s,c.a(MenuTypography.z,y+235*s),Canvas.a(t.status.isEmpty()||t.loading ? 0xFFD9E5FA : 0xFFFF9999,fade));
+      trainingButton(c,"back","Назад",x+24*s,y+264*s,122*s,44*s,fade,false,()->training=null);
+      trainingButton(c,"confirm","Подтвердить",x+154*s,y+264*s,252*s,44*s,fade,t.available(),()->t.start(this));
+      if (t.loading) hit.ia();
+   }
+
+   private void trainingButton(Canvas c,String id,String text,float x,float y,float w,float h,float alpha,boolean selected,Runnable action) {
+      float s=c.d(1);
+      MenuDrawing.a(c,a_recovered1,"training."+id,x,y,w,h,13*s,alpha,action);
+      if (selected) {
+         c.a(x,y,w,h,13*s,Canvas.a(MenuDrawing.f(ThemeColors.nh,108),alpha),Canvas.a(MenuDrawing.f(ThemeColors.nh,52),alpha),0,false);
+         c.a(x,y,w,h,13*s,s,Canvas.a(ThemeColors.nh,alpha));
+      }
+      c.a(MenuTypography.ea,text,x+(w-c.b(MenuTypography.ea,text))/2,c.a(MenuTypography.ea,y+h/2),Canvas.a(-788999,alpha));
+   }
+
 }

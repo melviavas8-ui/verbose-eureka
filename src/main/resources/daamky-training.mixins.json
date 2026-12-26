@@ -1,0 +1,6 @@
+{
+  "required": true,
+  "package": "daamky.ua.mixin.training",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["TrainingRespawnMixin"]
+}

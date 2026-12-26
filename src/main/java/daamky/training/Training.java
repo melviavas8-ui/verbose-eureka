@@ -18,6 +18,10 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.LevelResource;
 
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.effect.MobEffectInstance;
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.Comparator;
@@ -36,6 +40,9 @@ public final class Training {
     private static volatile Training active;
     private final Path folder;
     private final Tier tier;
+    private final boolean regeneration, strength;
+    private ServerPlayer fighter;
+    private int eatingTicks, nextApple;
     private volatile MinecraftServer server;
     private volatile UUID opponent;
     private String name;
@@ -43,9 +50,11 @@ public final class Training {
     private java.lang.reflect.Method diedTick;
     private boolean finished;
 
-    private Training(Path folder, Tier tier) {
+    private Training(Path folder, Tier tier, boolean regeneration, boolean strength) {
         this.folder = folder;
         this.tier = tier;
+        this.regeneration = regeneration;
+        this.strength = strength;
     }
 
     public static boolean isOpponent(LivingEntity entity) {
@@ -84,9 +93,9 @@ public final class Training {
         });
     }
 
-    static void open(Minecraft mc, TrainingScreen screen, Tier tier) {
+    static void open(Minecraft mc, Screen screen, Tier tier, boolean regen, boolean strength, Runnable failed) {
         String id = "Daamky-Training-" + UUID.randomUUID();
-        Training t = new Training(mc.getLevelSource().getLevelPath(id).toAbsolutePath().normalize(), tier);
+        Training t = new Training(mc.getLevelSource().getLevelPath(id).toAbsolutePath().normalize(), tier, regen, strength);
         CompletableFuture.runAsync(() -> {
             try {
                 Files.createDirectory(t.folder);
@@ -96,14 +105,14 @@ public final class Training {
         }).whenCompleteAsync((unused, failure) -> {
             if (failure != null) {
                 LogUtils.getLogger().error("Arena extraction failed", failure);
-                screen.failed();
+                failed.run();
                 return;
             }
             if (mc.screen != screen) { t.cleanup(); return; }
             active = t;
             mc.createWorldOpenFlows().openWorld(id, () -> {
                 if (active == t && t.server == null) { active = null; t.cleanup(); }
-                screen.failed();
+                failed.run();
             });
         }, mc);
     }
@@ -162,7 +171,9 @@ public final class Training {
             } catch (NoSuchMethodException e) {
                 throw new IllegalStateException("Expected Carpet PvP 19 fake player", e);
             }
+            fighter = bot;
             equip(bot);
+            command("bot option " + name + " autofood false");
             command("bot option " + name + " autototem true");
             command("bot option " + name + " targetplayers true");
             opponent = bot.getUUID();
@@ -171,10 +182,15 @@ public final class Training {
         if (!owner.isAlive() || bot == null || !bot.isAlive() || died(bot)) {
             finished = true;
             opponent = null;
-            if (bot != null && bot.isAlive()) command("bot stop " + name);
+            if (bot == fighter && bot != null) removeFighter();
             owner.sendSystemMessage(Component.literal(owner.isAlive() ? "Победа!" : "Поражение"));
             return;
         }
+        if (bot != fighter) return;
+        // A totem clears both effects. Leave stronger temporary effects intact.
+        if (strength) maintain(bot, MobEffects.STRENGTH);
+        if (regeneration) maintain(bot, MobEffects.REGENERATION);
+        eatIfNeeded(bot);
         if (bot.getOffhandItem().isEmpty()) {
             var inv = bot.getInventory();
             for (int i = 35; i >= 0; --i) {
@@ -184,6 +200,59 @@ public final class Training {
                 }
             }
         }
+    }
+
+    // Carpet schedules a teleport and health reset even when a disconnect is pending.
+    public static boolean preventRespawn(Object player) {
+        Training t = active;
+        if (t == null || t.fighter != player) return false;
+        if (!t.finished) {
+            t.finished = true;
+            t.opponent = null;
+            t.removeFighter();
+            t.server.getPlayerList().broadcastSystemMessage(Component.literal("Победа!"), false);
+        }
+        return true;
+    }
+
+    private void removeFighter() {
+        command("bot stop " + name);
+        fighter.stopUsingItem();
+        // Carpet overrides kill(ServerLevel) to disconnect the fake player.
+        fighter.kill(fighter.level());
+    }
+
+    private static void maintain(ServerPlayer bot, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
+        var current = bot.getEffect(effect);
+        if (current == null || current.getAmplifier() < 1 ||
+                (current.getAmplifier() == 1 && !current.isInfiniteDuration())) {
+            bot.addEffect(new MobEffectInstance(effect, -1, 1, false, false));
+        }
+    }
+
+    private void eatIfNeeded(ServerPlayer bot) {
+        var inv = bot.getInventory();
+        if (eatingTicks > 0) {
+            if (--eatingTicks > 0 && bot.isUsingItem()) return;
+            bot.stopUsingItem();
+            inv.setSelectedSlot(2);
+            command("bot option " + name + " combat true");
+            nextApple = server.getTickCount() + 80;
+            return;
+        }
+        if (server.getTickCount() < nextApple || bot.isUsingItem() || bot.getHealth() > 15) return;
+        boolean urgent = bot.getHealth() <= 9 && bot.getAbsorptionAmount() < 4;
+        if (!urgent && bot.getAbsorptionAmount() >= 2) return;
+        int slot = urgent && inv.getItem(1).is(Items.ENCHANTED_GOLDEN_APPLE) ? 1 : 0;
+        if (slot == 0 && !inv.getItem(0).is(Items.GOLDEN_APPLE)) {
+            if (!inv.getItem(1).is(Items.ENCHANTED_GOLDEN_APPLE)) return;
+            slot = 1;
+        }
+        // Suspend the sword planner while vanilla consumes one real item.
+        command("bot stop " + name);
+        inv.setSelectedSlot(slot);
+        bot.startUsingItem(InteractionHand.MAIN_HAND);
+        eatingTicks = bot.getMainHandItem().getUseDuration(bot) + 4;
     }
 
     private boolean died(ServerPlayer bot) {
