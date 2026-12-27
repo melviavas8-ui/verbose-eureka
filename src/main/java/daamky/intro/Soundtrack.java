@@ -8,19 +8,22 @@ import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import javax.sound.sampled.*;
+import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.SoundEngine;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 import java.util.*;
 
 public final class Soundtrack {
     private static final int SILENT=-1, INTRO=0, MENU=1, JOIN=2, FIGHT=3;
     private static final String[] FILES={"loading","mainmenu","server","cycle"};
     private static volatile int mode=SILENT;
-    private static volatile float volume;
-    private static volatile long pop;
+    private static long pop;
     private static Player target;
-    private static boolean started;
-    private static volatile boolean audioReady;
-    private static volatile long completed;
+    private static final Track[] tracks = new Track[FILES.length];
+    private static final long[] retryAt = new long[FILES.length];
+    private static final long CYCLE_NS = 17_328_141_000L;
     private static final Map<UUID,Long> attacks=new HashMap<>();
 
     public static void register() {
@@ -64,17 +67,9 @@ public final class Soundtrack {
     }
 
     private static void tick(Minecraft mc) {
-        if(!started) {
-            started=true;
-            Thread mixer=new Thread(Soundtrack::play,"Daamky music");
-            mixer.setDaemon(true);
-            mixer.start();
-        }
-        volume=mc.options.getSoundSourceVolume(SoundSource.MASTER)*mc.options.getSoundSourceVolume(SoundSource.MUSIC)*0.55f;
         long now=System.nanoTime();
         if(!attacks.isEmpty()) attacks.values().removeIf(t->now-t>2_000_000_000L);
         if(target!=null && (target.isRemoved() || !target.isAlive() || target.level()!=mc.level || mc.player==null || !mc.player.isAlive())) clearCombat();
-        if (target!=null && completed==pop) clearCombat();
         if(mc.screen instanceof ConnectScreen || mc.screen instanceof LevelLoadingScreen ||
             (mc.level==null && (mc.screen instanceof ProgressScreen || mc.screen instanceof GenericMessageScreen))) {
             mode=JOIN;
@@ -83,81 +78,70 @@ public final class Soundtrack {
             clearCombat();
             mode=uwukozhurok.daamky.menu.Welcome.active()?INTRO:MENU;
         } else if(mode!=FIGHT) mode=SILENT;
-        if(audioReady && mode!=SILENT) mc.getMusicManager().stopPlaying();
+        updateMusic(mc, now);
     }
 
-    // One PCM stream keeps playing while the render thread is busy opening a world.
-    private static void play() {
-        AudioFormat fmt=new AudioFormat(44100,16,2,true,false);
-        try(SourceDataLine line=AudioSystem.getSourceDataLine(fmt)) {
-            line.open(fmt, 16384);
-            line.start();
-            byte[][] data=new byte[4][];
-            for(int i=0;i<FILES.length;i++) {
-                try(var in=Soundtrack.class.getResourceAsStream("/daamky/music/"+FILES[i]+".pcm")) {
-                    if(in==null) throw new java.io.IOException(FILES[i]);
-                    data[i]=in.readAllBytes();
+    private static void updateMusic(Minecraft mc, long now) {
+        var manager = mc.getSoundManager();
+        boolean audible = mc.options.getSoundSourceVolume(SoundSource.MASTER) > 0
+                && mc.options.getSoundSourceVolume(SoundSource.UI) > 0;
+        for (int i = 0; i < tracks.length; i++) {
+            Track track = tracks[i];
+            if (track != null && (!audible || !manager.isActive(track))) {
+                manager.stop(track);
+                tracks[i] = track = null;
+            }
+            if (!audible) continue;
+            if (i == FIGHT && mode == FIGHT) {
+                if (track == null && now - pop >= 8_000_000_000L) clearCombat();
+                if (track != null && now >= track.end - 500_000_000L) {
+                    if (track.end - pop >= 8_000_000_000L) clearCombat();
+                    else if (now >= track.end) track.end += CYCLE_NS;
                 }
             }
-            audioReady=true;
-            int[] pos=new int[4];
-            double[] gain=new double[4];
-            long lastPop=0;
-            boolean ended=false;
-            byte[] out=new byte[2048];
-            float master=0;
-            while(!Thread.currentThread().isInterrupted()) {
-                int wanted=mode;
-                long stamp=pop;
-                if(wanted==FIGHT && stamp!=lastPop) {
-                    if(gain[FIGHT]==0) pos[FIGHT]=0;
-                    lastPop=stamp;
-                    ended=false;
-                }
-                if(wanted==FIGHT && ended) wanted=SILENT;
-                if(wanted==SILENT && gain[0]+gain[1]+gain[2]+gain[3]==0) {
-                    Thread.sleep(12);
+            if (track == null && i == mode && now >= retryAt[i]) {
+                track = new Track(i, now);
+                if (manager.play(track) == SoundEngine.PlayResult.NOT_STARTED) {
+                    if (retryAt[i] == 0) LogUtils.getLogger().warn("Daamky could not start {}", track.getIdentifier());
+                    retryAt[i] = now + 2_000_000_000L;
                     continue;
                 }
-                boolean repeat=stamp!=0 && System.nanoTime()-stamp<8_000_000_000L;
-                for(int n=0;n<out.length;n+=4) {
-                    master+=(volume-master)*0.001f;
-                    double l=0,r=0;
-                    for(int i=0;i<4;i++) {
-                        if(i!=wanted && gain[i]==0) continue;
-                        byte[] a=data[i];
-                        int p=pos[i];
-                        boolean loop=i!=FIGHT || repeat;
-                        int left=(a.length-p)/4;
-                        if(i==FIGHT && !loop && left<=22051 && i==wanted) {
-                            ended=true;
-                            wanted=SILENT;
-                        }
-                        double step=1.0/(i==FIGHT?22050:52920);
-                        gain[i]=i==wanted?Math.min(1,gain[i]+step):Math.max(0,gain[i]-step);
-                        if(gain[i]==0) {
-                            pos[i]=0;
-                            if(i==FIGHT && ended) completed=lastPop;
-                            continue;
-                        }
-                        double g=Math.sin(gain[i]*Math.PI/2);
-                        double x=sample(a,p),y=sample(a,p+2);
-                        if(loop && left<=4410) {
-                            int q=(4410-left)*4;
-                            double f=left/4410.0;
-                            x=x*f+sample(a,q)*(1-f);
-                            y=y*f+sample(a,q+2)*(1-f);
-                        }
-                        l+=g*x;r+=g*y;
-                        pos[i]=left>1?p+4:loop?4410*4:0;
-                    }
-                    int a=(int)Math.clamp(l*master,-32768,32767), b=(int)Math.clamp(r*master,-32768,32767);
-                    out[n]=(byte)a;out[n+1]=(byte)(a>>8);out[n+2]=(byte)b;out[n+3]=(byte)(b>>8);
-                }
-                line.write(out,0,out.length);
+                retryAt[i] = 0;
+                tracks[i] = track;
             }
-        } catch(Exception e) {audioReady=false; LogUtils.getLogger().warn("Daamky music unavailable",e);}
+            if (track == null) continue;
+            if (i == mode) mc.getMusicManager().stopPlaying();
+            if (!track.fade(i == mode)) {
+                manager.stop(track);
+                tracks[i] = null;
+            }
+        }
     }
 
-    private static int sample(byte[] bytes,int i) {return (bytes[i]&255)|(bytes[i+1]<<8);}
+    private static final class Track extends AbstractTickableSoundInstance {
+        private final int steps;
+        private int progress;
+        private long end;
+
+        Track(int index, long now) {
+            super(SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(
+                    "daamkydlc", "music." + FILES[index])), SoundSource.UI, SoundInstance.createUnseededRandom());
+            relative = true;
+            attenuation = SoundInstance.Attenuation.NONE;
+            looping = true;
+            volume = 0.001f;
+            steps = index == FIGHT ? 10 : 24;
+            end = now + CYCLE_NS;
+        }
+
+        // SoundEngine refreshes the gain of tickable instances. Advance all fades
+        // together from the client tick, including while no world is loaded.
+        @Override public void tick() {}
+
+        boolean fade(boolean selected) {
+            progress = Math.clamp(progress + (selected ? 1 : -1), 0, steps);
+            volume = 0.55f * (float)Math.sin(progress * Math.PI / (2 * steps));
+            return progress > 0;
+        }
+    }
 }

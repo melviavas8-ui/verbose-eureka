@@ -1,0 +1,34 @@
+{
+  "music.cycle": {
+    "sounds": [
+      {
+        "name": "daamkydlc:music/cycle",
+        "stream": true
+      }
+    ]
+  },
+  "music.loading": {
+    "sounds": [
+      {
+        "name": "daamkydlc:music/loading",
+        "stream": true
+      }
+    ]
+  },
+  "music.mainmenu": {
+    "sounds": [
+      {
+        "name": "daamkydlc:music/mainmenu",
+        "stream": true
+      }
+    ]
+  },
+  "music.server": {
+    "sounds": [
+      {
+        "name": "daamkydlc:music/server",
+        "stream": true
+      }
+    ]
+  }
+}
