@@ -42,7 +42,9 @@ public final class Training {
     private final Tier tier;
     private final boolean regeneration, strength;
     private ServerPlayer fighter;
-    private int eatingTicks, nextApple;
+    private int eatingSlot = -1, eatingCount, eatingStarted, nextApple;
+    private Object actionPack;
+    private java.lang.reflect.Method stopActions;
     private volatile MinecraftServer server;
     private volatile UUID opponent;
     private String name;
@@ -150,7 +152,7 @@ public final class Training {
             owner.setGameMode(GameType.SURVIVAL);
             owner.teleportTo(server.overworld(), -3.5, 34, -22.5, Set.of(), -90, 0, true);
             equip(owner);
-            owner.connection.send(new ClientboundSetHeldSlotPacket(2));
+            owner.connection.send(new ClientboundSetHeldSlotPacket(0));
             command("bot spawn " + name + " sword " + tier.preset + " at 4.5 34 -22.5");
             return;
         }
@@ -168,7 +170,9 @@ public final class Training {
             // Its death timestamp survives this reset. Keep Carpet optional at startup.
             try {
                 diedTick = bot.getClass().getMethod("diedTick");
-            } catch (NoSuchMethodException e) {
+                actionPack = bot.getClass().getMethod("getActionPack").invoke(bot);
+                stopActions = actionPack.getClass().getMethod("stopAll");
+            } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException("Expected Carpet PvP 19 fake player", e);
             }
             fighter = bot;
@@ -230,29 +234,64 @@ public final class Training {
         }
     }
 
+    /** Suppress Carpet's action updates during a real vanilla food-use cycle. */
+    public static boolean isEating(Object pack) {
+        Training t = active;
+        return t != null && !t.finished && t.actionPack == pack && t.eatingSlot >= 0;
+    }
+
     private void eatIfNeeded(ServerPlayer bot) {
         var inv = bot.getInventory();
-        if (eatingTicks > 0) {
-            if (--eatingTicks > 0 && bot.isUsingItem()) return;
-            bot.stopUsingItem();
-            inv.setSelectedSlot(2);
-            command("bot option " + name + " combat true");
-            nextApple = server.getTickCount() + 80;
+        int tick = server.getTickCount();
+        if (eatingSlot >= 0) {
+            ItemStack stack = inv.getItem(eatingSlot);
+            if (stack.getCount() < eatingCount) {
+                // Vanilla has finished consuming the apple and applied its effects.
+                finishEating(bot, tick);
+                return;
+            }
+            if (tick - eatingStarted > 160) {
+                // Recover from an unexpected inventory or item-use failure.
+                finishEating(bot, tick);
+                return;
+            }
+            // A hit or inventory change can interrupt use. Restart the entire
+            // vanilla use cycle instead of treating an interruption as a meal.
+            inv.setSelectedSlot(eatingSlot);
+            if (!bot.isUsingItem()) bot.startUsingItem(InteractionHand.MAIN_HAND);
             return;
         }
-        if (server.getTickCount() < nextApple || bot.isUsingItem() || bot.getHealth() > 15) return;
+        if (tick < nextApple || bot.isUsingItem() || bot.getHealth() > 15) return;
         boolean urgent = bot.getHealth() <= 9 && bot.getAbsorptionAmount() < 4;
         if (!urgent && bot.getAbsorptionAmount() >= 2) return;
-        int slot = urgent && inv.getItem(1).is(Items.ENCHANTED_GOLDEN_APPLE) ? 1 : 0;
-        if (slot == 0 && !inv.getItem(0).is(Items.GOLDEN_APPLE)) {
-            if (!inv.getItem(1).is(Items.ENCHANTED_GOLDEN_APPLE)) return;
-            slot = 1;
+        int slot = urgent && inv.getItem(2).is(Items.ENCHANTED_GOLDEN_APPLE) ? 2 : 1;
+        if (slot == 1 && !inv.getItem(1).is(Items.GOLDEN_APPLE)) {
+            if (!inv.getItem(2).is(Items.ENCHANTED_GOLDEN_APPLE)) return;
+            slot = 2;
         }
-        // Suspend the sword planner while vanilla consumes one real item.
+        // Stop queued attacks/use actions before beginning the meal. The mixin
+        // pauses Carpet's controller until the actual apple count decreases.
         command("bot stop " + name);
+        try {
+            stopActions.invoke(actionPack);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Could not pause Carpet action pack", e);
+        }
+        bot.stopUsingItem();
+        bot.setSprinting(false);
+        eatingSlot = slot;
+        eatingCount = inv.getItem(slot).getCount();
+        eatingStarted = tick;
         inv.setSelectedSlot(slot);
         bot.startUsingItem(InteractionHand.MAIN_HAND);
-        eatingTicks = bot.getMainHandItem().getUseDuration(bot) + 4;
+    }
+
+    private void finishEating(ServerPlayer bot, int tick) {
+        eatingSlot = -1;
+        bot.stopUsingItem();
+        bot.getInventory().setSelectedSlot(0);
+        command("bot option " + name + " combat true");
+        nextApple = tick + 80;
     }
 
     private boolean died(ServerPlayer bot) {
@@ -273,12 +312,12 @@ public final class Training {
         p.removeAllEffects();
         p.setHealth(p.getMaxHealth());
         var ench = p.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-        inv.setItem(0, new ItemStack(Items.GOLDEN_APPLE, 64));
-        inv.setItem(1, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, 16));
+        inv.setItem(1, new ItemStack(Items.GOLDEN_APPLE, 64));
+        inv.setItem(2, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, 16));
         ItemStack sword = new ItemStack(Items.NETHERITE_SWORD);
         sword.enchant(ench.getOrThrow(Enchantments.SHARPNESS), 5);
-        inv.setItem(2, sword);
-        inv.setSelectedSlot(2);
+        inv.setItem(0, sword);
+        inv.setSelectedSlot(0);
         for (int i = 3; i < 36; i++) inv.setItem(i, new ItemStack(Items.TOTEM_OF_UNDYING));
         armor(p, EquipmentSlot.HEAD, Items.NETHERITE_HELMET);
         armor(p, EquipmentSlot.CHEST, Items.NETHERITE_CHESTPLATE);

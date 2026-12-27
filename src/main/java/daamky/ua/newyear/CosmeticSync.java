@@ -128,6 +128,25 @@ public final class CosmeticSync {
         INSTANCE.dirty = true;
     }
 
+    public static boolean loginPending() { return INSTANCE.busy; }
+
+    public static boolean menuReady() {
+        return !INSTANCE.busy && connected() && INSTANCE.session != null && !INSTANCE.session.isBlank();
+    }
+
+    public static void menuLogin() {
+        if (INSTANCE.busy) return;
+        INSTANCE.session = null;
+        INSTANCE.hasData = false;
+        INSTANCE.stopped = false;
+        try {
+            uwukozhurok.daamky.cosmetics.DaamkyWardrobe.mirror();
+            INSTANCE.send(Minecraft.getInstance(), ownNick(), Set.of(), System.currentTimeMillis());
+        } catch (RuntimeException ex) {
+            INSTANCE.busy = false;
+        }
+    }
+
     public static boolean connected() {
         return INSTANCE.hasData && !INSTANCE.stopped;
     }

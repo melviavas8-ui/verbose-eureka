@@ -264,6 +264,7 @@ public abstract class ClientPacketListenerMixin {
       cancellable = true
    )
    private void daamky$onEntityEvent(ClientboundEntityEventPacket packet, CallbackInfo ci) {
+      daamky.intro.Soundtrack.event(packet);
       PacketEvent event = Manager.postEvent(new PacketEvent(PacketEvent.Type.RECEIVE, packet));
       if (event.isCancelled()) {
          ci.cancel();

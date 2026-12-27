@@ -300,6 +300,11 @@ public final class MainMenuScreen extends Screen {
          context3.nextStratum();
          drawTraining(canvas2, amount11);
       }
+      if (Welcome.active()) {
+         this.a_recovered1.ia();
+         if (this.hy >= 0 && Minecraft.getInstance().getOverlay() == null)
+            Welcome.draw(canvas2, this.a_recovered1);
+      }
       this.a_recovered1.ds();
       this.a_recovered1.j(amount11);
       if (this.hw >= 0.0F) {
@@ -1064,6 +1069,10 @@ public final class MainMenuScreen extends Screen {
 
    @Override
    public boolean keyPressed(KeyEvent input) {
+      if (Welcome.active()) {
+         Welcome.key(input.key());
+         return true;
+      }
       if (training != null) {
          if (!training.loading) {
             switch (input.key()) {

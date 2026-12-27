@@ -92,6 +92,8 @@ public abstract class MultiPlayerGameModeMixin {
       InteractEntityEvent interactEvent = Manager.postEvent(new InteractEntityEvent(target));
       if (attackEvent.isCancelled() || interactEvent.isCancelled()) {
          ci.cancel();
+      } else {
+         daamky.intro.Soundtrack.attack(target);
       }
    }
 

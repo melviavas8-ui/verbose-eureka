@@ -9,6 +9,11 @@ import net.minecraft.client.Minecraft;
 
 @Mixin({Minecraft.class})
 public abstract class MinecraftMixin {
+   @Inject(method = "setScreen", at = @At("HEAD"))
+   private void daamky$musicScreen(net.minecraft.client.gui.screens.Screen screen, CallbackInfo ci) {
+      daamky.intro.Soundtrack.screen(screen);
+   }
+
    public MinecraftMixin() {
    }
 
