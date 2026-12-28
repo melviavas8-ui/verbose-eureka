@@ -105,7 +105,6 @@ import daamky.ua.api.module.impl.visual.GlassHands;
 import daamky.ua.api.module.impl.visual.GoldHPIndicator;
 import daamky.ua.api.module.impl.visual.HolMyItems;
 import daamky.ua.api.module.impl.visual.Hud;
-import daamky.ua.api.module.impl.visual.InventoryPreview;
 import daamky.ua.api.module.impl.visual.ItemPhysics;
 import daamky.ua.api.module.impl.visual.JumpCircle;
 import daamky.ua.api.module.impl.visual.KillEffect;
@@ -260,6 +259,7 @@ public final class ModuleManager {
          this.register(new AuraModule());
          this.register(new BackTracks());
          this.register(new AutoCrystal());
+         this.register(daamky.ua.api.module.impl.combat.meowz3r.CrystalAuraModule.INSTANCE);
          this.register(new AutoExplosion());
          this.register(new ElyaysxAutoExplosion());
          this.register(new AutoGApple());
@@ -317,7 +317,6 @@ public final class ModuleManager {
          this.register(new GlassHands());
          this.register(new ShaderHand());
          this.register(new Hud());
-         this.register(new InventoryPreview());
          this.register(new ItemPhysics());
          this.register(new KillEffect());
          this.register(new NewKillEffect());

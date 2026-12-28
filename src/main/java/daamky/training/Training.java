@@ -28,6 +28,8 @@ import java.util.Comparator;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.Properties;
 import java.util.zip.ZipInputStream;
 
 public final class Training {
@@ -37,7 +39,9 @@ public final class Training {
         Tier(String label, String preset) { this.label = label; this.preset = preset; }
     }
 
-    private static volatile Training active;
+    private static final AtomicReference<Training> active = new AtomicReference<>();
+    private static final String PREFIX = "Daamky-Training-";
+    private static final String SETTINGS = ".daamky-training.properties";
     private final Path folder;
     private final Tier tier;
     private final boolean regeneration, strength;
@@ -60,20 +64,19 @@ public final class Training {
     }
 
     public static boolean isOpponent(LivingEntity entity) {
-        Training t = active;
+        Training t = active.get();
         return t != null && entity.getUUID().equals(t.opponent)
             && Minecraft.getInstance().getSingleplayerServer() == t.server;
     }
 
     public static void register() {
         ServerLifecycleEvents.SERVER_STARTING.register(s -> {
-            Training t = active;
-            if (t != null && !s.isDedicatedServer() && t.folder.equals(
-                    s.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize())) t.server = s;
+            Training t = active.get();
+            if (t != null) t.bind(s);
         });
         ServerTickEvents.END_SERVER_TICK.register(s -> {
-            Training t = active;
-            if (t != null && s == t.server && !t.finished) {
+            Training t = active.get();
+            if (t != null && t.bind(s) && !t.finished) {
                 try { t.tick(); }
                 catch (RuntimeException ex) {
                     t.finished = true;
@@ -83,9 +86,9 @@ public final class Training {
             }
         });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
-            Training t = active;
+            Training t = active.get();
             if (t != null && t.server == s) {
-                active = null;
+                active.compareAndSet(t, null);
                 // Wait for the integrated server to close the level lock.
                 CompletableFuture.runAsync(() -> {
                     try { s.getRunningThread().join(); t.cleanup(); }
@@ -95,13 +98,58 @@ public final class Training {
         });
     }
 
+    private boolean bind(MinecraftServer s) {
+        if (s.isDedicatedServer()) return false;
+        if (server != null) return server == s;
+        Path path = s.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
+        boolean matches = folder.equals(path);
+        if (!matches) {
+            try { matches = Files.isSameFile(folder, path); }
+            catch (IOException ignored) {}
+        }
+        if (matches) server = s;
+        return matches;
+    }
+
+    public static boolean isArenaId(String id) {
+        return id != null && id.matches("(?i)Daamky-Training-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+    }
+
+    // Even the vanilla world list or a cached quick-play link must never resume
+    // an exhausted training arena. Open a new copy with the previous settings.
+    public static boolean redirectOldArena(Minecraft mc, String id, Runnable failed) {
+        if (!isArenaId(id)) return false;
+        Path path = mc.getLevelSource().getLevelPath(id).toAbsolutePath().normalize();
+        Training t = active.get();
+        if (t != null && t.server == null && t.folder.equals(path)) return false;
+        Properties settings = new Properties();
+        try (var in = Files.newInputStream(path.resolve(SETTINGS))) {
+            settings.load(in);
+        } catch (IOException | IllegalArgumentException ignored) {}
+        Tier tier;
+        try { tier = Tier.valueOf(settings.getProperty("tier", "NORMAL")); }
+        catch (IllegalArgumentException ex) { tier = Tier.NORMAL; }
+        open(mc, mc.screen, tier, Boolean.parseBoolean(settings.getProperty("regeneration")),
+                Boolean.parseBoolean(settings.getProperty("strength")), failed);
+        return true;
+    }
+
     static void open(Minecraft mc, Screen screen, Tier tier, boolean regen, boolean strength, Runnable failed) {
-        String id = "Daamky-Training-" + UUID.randomUUID();
+        String id = PREFIX + UUID.randomUUID();
         Training t = new Training(mc.getLevelSource().getLevelPath(id).toAbsolutePath().normalize(), tier, regen, strength);
         CompletableFuture.runAsync(() -> {
             try {
                 Files.createDirectory(t.folder);
-                try { t.extract(); }
+                try {
+                    t.extract();
+                    Properties settings = new Properties();
+                    settings.setProperty("tier", tier.name());
+                    settings.setProperty("regeneration", Boolean.toString(regen));
+                    settings.setProperty("strength", Boolean.toString(strength));
+                    try (var out = Files.newOutputStream(t.folder.resolve(SETTINGS))) {
+                        settings.store(out, "Daamky training");
+                    }
+                }
                 catch (IOException | RuntimeException e) { t.cleanup(); throw e; }
             } catch (IOException e) { throw new java.io.UncheckedIOException(e); }
         }).whenCompleteAsync((unused, failure) -> {
@@ -111,9 +159,9 @@ public final class Training {
                 return;
             }
             if (mc.screen != screen) { t.cleanup(); return; }
-            active = t;
+            active.set(t);
             mc.createWorldOpenFlows().openWorld(id, () -> {
-                if (active == t && t.server == null) { active = null; t.cleanup(); }
+                if (t.server == null && active.compareAndSet(t, null)) t.cleanup();
                 failed.run();
             });
         }, mc);
@@ -144,15 +192,16 @@ public final class Training {
 
     private void tick() {
         var profile = server.getSingleplayerProfile();
-        if (profile == null) return;
-        ServerPlayer owner = server.getPlayerList().getPlayer(profile.id());
+        ServerPlayer owner = profile == null ? null : server.getPlayerList().getPlayer(profile.id());
+        if (owner == null) {
+            owner = server.getPlayerList().getPlayers().stream()
+                    .filter(p -> server.isSingleplayerOwner(p.nameAndId())).findFirst().orElse(null);
+        }
         if (owner == null) return;
         if (name == null) {
-            name = profile.name().equalsIgnoreCase("DaamkyBot") ? "ArenaBot" : "DaamkyBot";
-            owner.setGameMode(GameType.SURVIVAL);
-            owner.teleportTo(server.overworld(), -3.5, 34, -22.5, Set.of(), -90, 0, true);
-            equip(owner);
-            owner.connection.send(new ClientboundSetHeldSlotPacket(0));
+            name = owner.getGameProfile().name().equalsIgnoreCase("DaamkyBot") ? "ArenaBot" : "DaamkyBot";
+            prepareOwner(owner);
+            LogUtils.getLogger().info("Preparing fresh training arena {} ({})", folder.getFileName(), tier);
             command("bot spawn " + name + " sword " + tier.preset + " at 4.5 34 -22.5");
             return;
         }
@@ -160,7 +209,11 @@ public final class Training {
         if (opponent == null) {
             // Carpet applies the built-in sword kit on login, sometimes asynchronously.
             if (bot == null || ++joinedTicks < 3) {
-                if (++waited > 600) {
+                ++waited;
+                if (bot == null && (waited == 100 || waited == 300)) {
+                    command("bot spawn " + name + " sword " + tier.preset + " at 4.5 34 -22.5");
+                }
+                if (waited > 600) {
                     finished = true;
                     owner.sendSystemMessage(Component.literal("Бот не появился. Проверь настройки Carpet PvP."));
                 }
@@ -176,6 +229,9 @@ public final class Training {
                 throw new IllegalStateException("Expected Carpet PvP 19 fake player", e);
             }
             fighter = bot;
+            // Reapply both kits after Carpet's asynchronous login/kit setup.
+            prepareOwner(owner);
+            bot.teleportTo(server.overworld(), 4.5, 34, -22.5, Set.of(), 90, 0, true);
             equip(bot);
             command("bot option " + name + " autofood false");
             command("bot option " + name + " autototem true");
@@ -208,7 +264,7 @@ public final class Training {
 
     // Carpet schedules a teleport and health reset even when a disconnect is pending.
     public static boolean preventRespawn(Object player) {
-        Training t = active;
+        Training t = active.get();
         if (t == null || t.fighter != player) return false;
         if (!t.finished) {
             t.finished = true;
@@ -236,7 +292,7 @@ public final class Training {
 
     /** Suppress Carpet's action updates during a real vanilla food-use cycle. */
     public static boolean isEating(Object pack) {
-        Training t = active;
+        Training t = active.get();
         return t != null && !t.finished && t.actionPack == pack && t.eatingSlot >= 0;
     }
 
@@ -306,11 +362,28 @@ public final class Training {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(), cmd);
     }
 
+    private void prepareOwner(ServerPlayer owner) {
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.teleportTo(server.overworld(), -3.5, 34, -22.5, Set.of(), -90, 0, true);
+        equip(owner);
+        owner.connection.send(new ClientboundSetHeldSlotPacket(0));
+    }
+
     private static void equip(ServerPlayer p) {
         var inv = p.getInventory();
+        p.stopUsingItem();
         inv.clearContent();
         p.removeAllEffects();
+        p.setAbsorptionAmount(0);
+        p.clearFire();
+        p.setAirSupply(p.getMaxAirSupply());
+        p.setDeltaMovement(0, 0, 0);
+        p.resetFallDistance();
         p.setHealth(p.getMaxHealth());
+        p.getFoodData().setFoodLevel(20);
+        p.getFoodData().setSaturation(20);
+        p.setExperienceLevels(0);
+        p.setExperiencePoints(0);
         var ench = p.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         inv.setItem(1, new ItemStack(Items.GOLDEN_APPLE, 64));
         inv.setItem(2, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, 16));
@@ -323,7 +396,9 @@ public final class Training {
         armor(p, EquipmentSlot.CHEST, Items.NETHERITE_CHESTPLATE);
         armor(p, EquipmentSlot.LEGS, Items.NETHERITE_LEGGINGS);
         armor(p, EquipmentSlot.FEET, Items.NETHERITE_BOOTS);
-        p.inventoryMenu.broadcastChanges();
+        p.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.TOTEM_OF_UNDYING));
+        p.inventoryMenu.broadcastFullState();
+        p.resetSentInfo();
     }
 
     private static void armor(ServerPlayer p, EquipmentSlot slot, Item item) {

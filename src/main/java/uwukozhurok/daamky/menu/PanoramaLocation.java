@@ -54,7 +54,7 @@ public final class PanoramaLocation {
    static CompletableFuture<PanoramaLocation.Data> a_method141(Minecraft client2) {
       PanoramaLocation.Data data = a();
       LevelStorageSource levelStorage = client2.getLevelSource();
-      if (data == null || data.kind() != PanoramaLocation.Mode.SERVER && !levelStorage.levelExists(data.id())) {
+      if (data == null || data.kind() != PanoramaLocation.Mode.SERVER && (daamky.training.Training.isArenaId(data.id()) || !levelStorage.levelExists(data.id()))) {
          try {
             return levelStorage.loadLevelSummaries(levelStorage.findLevelCandidates()).thenApply(PanoramaLocation::a).exceptionally(exception2 -> null);
          } catch (Exception exception3) {
@@ -67,7 +67,7 @@ public final class PanoramaLocation {
 
    private static PanoramaLocation.@Nullable Data a(List<LevelSummary> items) {
       return items.stream()
-         .filter(levelSummary -> !levelSummary.isDisabled())
+         .filter(levelSummary -> !levelSummary.isDisabled() && !daamky.training.Training.isArenaId(levelSummary.getLevelId()))
          .max(Comparator.comparingLong(LevelSummary::getLastPlayed))
          .map(
             levelSummary2 -> new PanoramaLocation.Data(
@@ -88,7 +88,7 @@ public final class PanoramaLocation {
       if (server2 != null) {
          Path path = server2.getWorldPath(LevelResource.ROOT).toAbsolutePath().normalize();
          Path fileName = path.getFileName();
-         if (fileName == null) {
+         if (fileName == null || daamky.training.Training.isArenaId(fileName.toString())) {
             return null;
          }
 

@@ -3,6 +3,14 @@
   "package": "daamky.ua.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "meowz3r.CrystalAuraCoordination",
+    "meowz3r.CrystalGameAccess",
+    "meowz3r.CrystalInputAccess",
+    "meowz3r.CrystalLevelMixin",
+    "meowz3r.CrystalMotionMixin",
+    "meowz3r.CrystalPacketMixin",
+    "meowz3r.CrystalTickMixin",
+
     "AbstractButtonMixin",
     "AbstractSelectionListMixin",
     "AbstractSliderButtonMixin",
@@ -44,7 +52,6 @@
     "HeldItemRendererHmiMixin",
     "ItemLayerRenderStateMaterialMixin",
     "ItemMixin",
-    "ItemStackPreviewMixin",
     "JoinMultiplayerScreenMixin",
     "KeyboardHandlerMixin",
     "KeyboardInputMixin",

@@ -63,6 +63,9 @@ public class AutoTotem extends Module {
    private long lastEquipAttemptMs;
    private AutoTotem.Phase phase = AutoTotem.Phase.READY;
 
+   public boolean isCrystalSwapPending() { return phase != Phase.READY; }
+   public float crystalHealthThreshold() { return healthThreshold.getFloat(); }
+
    public AutoTotem() {
       super("Auto Totem", "Automatically equips totems.", ModuleCategory.COMBAT);
       this.crystalDistance.visibleWhen(() -> this.triggers.isSelected("Crystal"));
@@ -129,6 +132,7 @@ public class AutoTotem extends Module {
 
    private void startLegitEquip(Minecraft client) {
       this.captureKeyStates(client);
+      daamky.ua.api.module.impl.combat.meowz3r.CrystalAuraModule.INSTANCE.method5927("смена предмета на тотем");
       this.phase = AutoTotem.Phase.SLOWING_DOWN;
       this.actionStartTime = System.currentTimeMillis();
       this.keysOverridden = false;
@@ -279,6 +283,11 @@ public class AutoTotem extends Module {
    }
 
    private boolean checkCrystalDanger(Minecraft client) {
+      var crystals = daamky.ua.api.module.impl.combat.meowz3r.CrystalAuraModule.INSTANCE;
+      if (crystals.isEnabled() && crystals.method5742() > 0.0F
+            && client.player.getHealth() + client.player.getAbsorptionAmount() - crystals.method5742() <= healthThreshold.getFloat()) {
+         return true;
+      }
       double maxHorizontal = this.crystalDistance.getValue();
       double maxVertical = this.crystalHeight.getValue();
 
