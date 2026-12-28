@@ -381,7 +381,7 @@ public class DaamkyClickGui extends Screen {
         grad(7, 7, 34, 34, 9);
         ico(Icons.ATOM, 12, 12, 24, WHITE);
         tb("Daamky", 48, ty(23, 15), 15, WHITE);
-        tr("1.2 RELEASE", 49, ty(36, 6.5f), 6.5f, ACCENT_TXT);
+        tr("1.3 RELEASE", 49, ty(36, 6.5f), 6.5f, ACCENT_TXT);
 
         tr("Модули", 10, ty(56, 8), 8, DIM);
         tr("Настройки", 10, ty(234, 8), 8, DIM);
@@ -559,7 +559,7 @@ public class DaamkyClickGui extends Screen {
         grad(x, y, PANEL_W, 30, 9);
         ico(Icons.ATOM, x + 10, y + 8, 13, WHITE);
         tb("DAAMKY", x + 30, ty(y + 15, 10), 10, WHITE);
-        tb("1.2 RELEASE", x + PANEL_W - 65, ty(y + 15, 7), 7, 0xFFD1E6FF);
+        tb("1.3 RELEASE", x + PANEL_W - 65, ty(y + 15, 7), 7, 0xFFD1E6FF);
         float cy = y + 86;
         float titleW = Txt.wBold("Выбери модуль", 12);
         tb("Выбери модуль", x + (PANEL_W - titleW) / 2f, ty(cy, 12), 12, WHITE);
@@ -567,7 +567,7 @@ public class DaamkyClickGui extends Screen {
         tb("Настройки появятся здесь", x + (PANEL_W - hintW) / 2f, ty(cy + 22, 8), 8, DIM);
         fill(x + 18, cy + 42, PANEL_W - 36, 1, 0, 0xFF20314A);
         tb("INTERFACE TEST", x + 14, cy + 60, 7, ACCENT_TXT);
-        tb("daamkydlc v1.2", x + 14, cy + 78, 8, 0xFFD7E5F6);
+        tb("daamkydlc v1.3", x + 14, cy + 78, 8, 0xFFD7E5F6);
         tb("клиент полностью бесплатный", x + 14, cy + 94, 8, 0xFFD7E5F6);
         tb("t.me/daamkydlc", x + 14, cy + 122, 8, DIM);
     }
