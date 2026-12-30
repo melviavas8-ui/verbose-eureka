@@ -8,7 +8,7 @@ public final class AuraConfig {
     private AuraConfig() {}
 
     public static void applySpookyTime(AuraModule a) {
-        a.mode.setValue("SpookyTime2");
+        a.mode.setValue("FunTime New");
         a.attackRange.setValue(3.1);
         a.lookRange.setValue(0.9);
         a.keepTargetRange.setValue(4.4);
@@ -29,7 +29,22 @@ public final class AuraConfig {
     }
 
     public static void applyFunTime(AuraModule a) {
-        a.mode.setValue("Legit Snap");
+        applyFunTimeSettings(a, "FunTime New");
+        ChatMessage.brandmessage("Applied FunTime Preset");
+    }
+
+    public static void applySpaceTimes(AuraModule a) {
+        applyFunTimeSettings(a, "HolyWorld New");
+        ChatMessage.brandmessage("Applied SpaceTimes Preset");
+    }
+
+    public static void applyHolyWorld(AuraModule a) {
+        applyFunTimeSettings(a, "HolyWorld New");
+        ChatMessage.brandmessage("Applied HolyWorld Preset");
+    }
+
+    private static void applyFunTimeSettings(AuraModule a, String rotation) {
+        a.mode.setValue(rotation);
         a.attackRange.setValue(3.1);
         a.lookRange.setValue(0.9);
         a.keepTargetRange.setValue(4.4);
@@ -46,7 +61,6 @@ public final class AuraConfig {
         a.staticFall.setValue(0.0);
         a.maxDamage.setValue(false);
         a.legitfov.setValue(true);
-        ChatMessage.brandmessage("Applied FunTime Preset");
     }
 
     public static void applyReallyWorld(AuraModule a) {

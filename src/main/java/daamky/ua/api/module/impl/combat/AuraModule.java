@@ -113,7 +113,7 @@ public class AuraModule extends Module {
     public final ModeSetting presetSelector = this.register(
         new ModeSetting(
             "Preset", "Ready-made Aura configs", "Not Selected",
-            "Not Selected", "SpookyTime", "FunTime", "ReallyWorld", "HypeMC"
+            "Not Selected", "SpookyTime", "FunTime", "ReallyWorld", "HypeMC", "SpaceTimes", "HolyWorld"
         )
     );
 
@@ -260,6 +260,8 @@ public class AuraModule extends Module {
         switch (selected) {
             case "SpookyTime" -> AuraConfig.applySpookyTime(this);
             case "FunTime" -> AuraConfig.applyFunTime(this);
+            case "SpaceTimes" -> AuraConfig.applySpaceTimes(this);
+            case "HolyWorld" -> AuraConfig.applyHolyWorld(this);
             case "FunTime2" -> new FunTime2Angle();
             case "ReallyWorld" -> AuraConfig.applyReallyWorld(this);
             case "HypeMC" -> AuraConfig.applyHypeMC(this);
