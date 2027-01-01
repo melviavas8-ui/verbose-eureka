@@ -13,16 +13,20 @@ import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import daamky.ua.api.events.Cancellable;
 import daamky.ua.api.events.Event;
 import daamky.ua.api.events.annotation.SubscribeEvent;
 import daamky.ua.api.events.exception.EventDispatchException;
 import daamky.ua.api.events.exception.EventRegistrationException;
+import daamky.ua.api.events.impl.PacketEvent;
 import daamky.ua.api.events.listener.EventListener;
 import daamky.ua.api.events.listener.RegisteredListener;
 import daamky.ua.api.events.types.EventPriority;
 
 public final class EventBus {
+   private static final Logger LOGGER = LoggerFactory.getLogger("Daamky/EventBus");
    private final Map<Class<? extends Event>, CopyOnWriteArrayList<RegisteredListener<?>>> listeners = new ConcurrentHashMap<>();
    private final Map<Class<? extends Event>, RegisteredListener<?>[]> listenerCache = new ConcurrentHashMap<>();
    private final Map<Object, List<EventSubscription>> ownerSubscriptions = Collections.synchronizedMap(new IdentityHashMap<>());
@@ -173,10 +177,27 @@ public final class EventBus {
    }
 
    private void invoke(RegisteredListener<?> listener, Event event) {
+      boolean wasCancelled = event instanceof PacketEvent packet && packet.isCancelled();
       try {
          ((EventListener<Event>)listener.getListener()).invoke(event);
-      } catch (Throwable var4) {
-         throw new EventDispatchException(event, var4);
+      } catch (Throwable failure) {
+         // A failing optional packet listener must not disconnect the entire connection.
+         // Keep cancellation decisions from successful listeners; report the original cause.
+         if (event instanceof PacketEvent packet && (failure instanceof Exception || failure instanceof LinkageError)
+             && !(failure instanceof InterruptedException)) {
+            packet.setCancelled(wasCancelled);
+            if (listener.shouldLogPacketError()) {
+               String packetName = packet.getPacket() == null ? "null" : packet.getPacket().getClass().getName();
+               LOGGER.error("PacketEvent listener {} failed for {} {} (dispatch continues)",
+                  listener.getOwner().getClass().getName(), packet.getType(), packetName, failure);
+            }
+            return;
+         }
+
+         if (failure instanceof InterruptedException) {
+            Thread.currentThread().interrupt();
+         }
+         throw new EventDispatchException(event, failure);
       }
    }
 }
