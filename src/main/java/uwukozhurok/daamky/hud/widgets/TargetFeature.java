@@ -107,7 +107,7 @@ public final class TargetFeature extends Feature implements HudRenderer {
    }
 
    private @Nullable LivingEntity a(Minecraft client2) {
-      return CombatEvents.a(client2, this.av.a() == TargetFeature.Mode.PLAYERS);
+      return CombatEvents.targetForHud(client2, this.av.a() == TargetFeature.Mode.PLAYERS);
    }
 
    @Override
