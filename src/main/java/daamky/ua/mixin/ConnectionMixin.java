@@ -29,6 +29,11 @@ public abstract class ConnectionMixin {
       cancellable = true
    )
    private void daamky$onSendPacket(Packet<?> packet, ChannelFutureListener listener, boolean flush, CallbackInfo ci) {
+      // Connection is also used by the integrated server. Only dispatch client-to-server packets.
+      if (((Connection)(Object)this).getSending() != PacketFlow.SERVERBOUND) {
+         return;
+      }
+
       PacketEvent event = Manager.postEvent(new PacketEvent(PacketEvent.Type.SEND, packet));
       if (event.isCancelled()) {
          ci.cancel();
