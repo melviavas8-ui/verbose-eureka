@@ -38,12 +38,6 @@
   "jars": [
     { "file": "META-INF/jars/training/carpet-pvp-1.21.11-19.jar" },
     {
-      "file": "META-INF/jars/jna-5.14.0.jar"
-    },
-    {
-      "file": "META-INF/jars/jna-platform-5.14.0.jar"
-    },
-    {
       "file": "META-INF/jars/media-player-info-0.1.0.jar"
     },
     {
