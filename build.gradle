@@ -27,8 +27,10 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
     
-    compileOnly fileTree(dir: 'src/main/resources/META-INF/jars', include: ['*.jar'])
-    runtimeOnly fileTree(dir: 'src/main/resources/META-INF/jars', include: ['*.jar'])
+    // Minecraft supplies its own matched JNA/JNA-platform versions. Loading the old
+    // bundled 5.14.0 pair shadows those libraries and breaks OSHI on Windows.
+    compileOnly fileTree(dir: 'src/main/resources/META-INF/jars', include: ['*.jar'], exclude: ['jna-*.jar'])
+    runtimeOnly fileTree(dir: 'src/main/resources/META-INF/jars', include: ['*.jar'], exclude: ['jna-*.jar'])
 
     compileOnly 'org.projectlombok:lombok:1.18.36'
     annotationProcessor 'org.projectlombok:lombok:1.18.36'
@@ -70,6 +72,7 @@ sourceSets.main.resources.srcDir(daamkyBakedRoot)
 tasks.named('processResources') {
     dependsOn 'bakeDaamkyFonts'
     inputs.property('version', project.version)
+    exclude 'META-INF/jars/jna-*.jar'
     filesMatching('fabric.mod.json') {
         expand(version: project.version)
     }
