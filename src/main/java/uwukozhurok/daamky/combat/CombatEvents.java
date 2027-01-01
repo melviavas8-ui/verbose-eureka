@@ -47,6 +47,15 @@ public final class CombatEvents {
    }
 
    public static @Nullable LivingEntity a(Minecraft client2, boolean enabled2) {
+      return resolveTarget(client2, enabled2, false);
+   }
+
+   /** The HUD keeps showing an already selected target even if it becomes invisible. */
+   public static @Nullable LivingEntity targetForHud(Minecraft client, boolean playersOnly) {
+      return resolveTarget(client, playersOnly, true);
+   }
+
+   private static @Nullable LivingEntity resolveTarget(Minecraft client2, boolean enabled2, boolean allowInvisible) {
       LocalPlayer player3 = client2.player;
       if (player3 != null && client2.level != null) {
          LivingEntity livingEntity2 = null;
@@ -64,7 +73,7 @@ public final class CombatEvents {
             livingEntity2 = livingEntity4;
          }
 
-         if (livingEntity2 != null && (livingEntity2.isInvisibleTo(player3) || enabled2 && !(livingEntity2 instanceof Player))) {
+         if (livingEntity2 != null && ((!allowInvisible && livingEntity2.isInvisibleTo(player3)) || (enabled2 && !(livingEntity2 instanceof Player)))) {
             livingEntity2 = null;
          }
 
